@@ -6,7 +6,9 @@ const record = (
   startsAt: string,
   completedAt: string | null,
   rating: number | null = null,
+  dog = { id: "dog-a", name: "Bára" },
 ) => ({
+  dog,
   startsAt: new Date(startsAt),
   completedAt: completedAt ? new Date(completedAt) : null,
   rating,
@@ -42,7 +44,7 @@ describe("training stats", () => {
       weekEnd: "2026-10-25",
       plannedExercises: 0,
       completedExercises: 0,
-      streakDays: 0,
+      dogProgress: [],
       trainingMinutes: 0,
       satisfaction: null,
       successRate: null,
@@ -51,7 +53,7 @@ describe("training stats", () => {
     });
   });
 
-  it("keeps yesterday's streak active, breaks on missing days, and averages only rated completions", () => {
+  it("counts this week's completions and averages only rated ones", () => {
     const calendar = localCalendar(new Date("2026-10-28T12:00:00Z"), "UTC");
     expect(
       trainingStats(
@@ -66,7 +68,6 @@ describe("training stats", () => {
     ).toMatchObject({
       completedExercises: 3,
       plannedExercises: 3,
-      streakDays: 2,
       trainingMinutes: 60,
       satisfaction: 4,
     });
@@ -94,8 +95,10 @@ describe("training stats", () => {
       weekEnd: "2026-11-01",
       completedExercises: 1,
       plannedExercises: 3,
+      dogProgress: [
+        { dog: { id: "dog-a", name: "Bára" }, completed: 1, planned: 3 },
+      ],
       trainingMinutes: 20,
-      streakDays: 2,
       satisfaction: 5,
       successRate: null,
       successHistory: expect.any(Array),
@@ -118,18 +121,28 @@ describe("training stats", () => {
     ).toEqual([{ weekStart: "2026-09-21", rating: 5 }]);
   });
 
-  it("does not count streak history beyond the statistics window", () => {
-    const today = new Date("2026-10-26T12:00:00Z");
-    const records = Array.from({ length: 60 }, (_, index) => {
-      const day = new Date(today.getTime() - index * 86400000).toISOString();
-      return record(day, day, 4);
-    });
+  it("splits this week's completed and planned trainings per dog, sorted by name", () => {
+    const calendar = localCalendar(new Date("2026-10-28T12:00:00Z"), "UTC");
+    const cyril = { id: "dog-c", name: "Cyril" };
+    const ada = { id: "dog-b", name: "Ada" };
     expect(
-      trainingStats(records, localCalendar(today, "Europe/Prague")).streakDays,
-    ).toBe(42);
+      trainingStats(
+        [
+          record("2026-10-27T09:00:00Z", "2026-10-27T09:00:00Z", 4, cyril),
+          record("2026-10-29T09:00:00Z", null, null, cyril),
+          record("2026-10-30T09:00:00Z", null, null, ada),
+          // Last week's completion belongs to no dog's row.
+          record("2026-10-20T09:00:00Z", "2026-10-20T09:00:00Z", 4),
+        ],
+        calendar,
+      ).dogProgress,
+    ).toEqual([
+      { dog: ada, completed: 0, planned: 1 },
+      { dog: cyril, completed: 1, planned: 2 },
+    ]);
   });
 
-  it("counts a completed lesson with a trainer without a rating and keeps the streak with it", () => {
+  it("counts a completed lesson with a trainer without a rating", () => {
     const calendar = localCalendar(new Date("2026-10-28T12:00:00Z"), "UTC");
     expect(
       trainingStats(
@@ -144,7 +157,6 @@ describe("training stats", () => {
     ).toMatchObject({
       completedExercises: 2,
       plannedExercises: 3,
-      streakDays: 2,
       satisfaction: 4,
     });
   });

@@ -4,6 +4,7 @@ import {
   localCalendar,
   localDayOf,
   shiftDay,
+  weekStartOf,
 } from "./local-calendar";
 
 describe("local calendar", () => {
@@ -36,6 +37,12 @@ describe("local calendar", () => {
   it("shifts days by whole calendar days across DST", () => {
     expect(shiftDay("2026-10-24", 2)).toBe("2026-10-26");
     expect(shiftDay("2026-03-30", -1)).toBe("2026-03-29");
+  });
+
+  it("finds the Monday of any day", () => {
+    expect(
+      ["2026-10-26", "2026-10-28", "2026-11-01", "2026-03-29"].map(weekStartOf),
+    ).toEqual(["2026-10-26", "2026-10-26", "2026-10-26", "2026-03-23"]);
   });
 
   it("includes both ends of the week", () => {

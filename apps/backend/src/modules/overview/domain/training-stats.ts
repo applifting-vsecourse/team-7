@@ -5,6 +5,7 @@ import {
 } from "@/shared/domain/local-calendar";
 
 export type TrainingRecord = {
+  dog: { id: string; name: string };
   startsAt: Date;
   completedAt: Date | null;
   durationMinutes: number;
@@ -27,21 +28,16 @@ export function trainingStats(
   calendar: LocalCalendar,
 ) {
   const { dayOf, today, streakStart, weekStart, weekEnd } = calendar;
+  const openThisWeek = records.filter(
+    (record) =>
+      !record.completedAt && isThisWeek(calendar, dayOf(record.startsAt)),
+  );
   const completed = records.flatMap((record) => {
     if (!record.completedAt) return [];
     const day = dayOf(record.completedAt);
     return day >= streakStart && day <= today ? [{ ...record, day }] : [];
   });
   const thisWeek = completed.filter(({ day }) => isThisWeek(calendar, day));
-  const trainingDays = new Set(completed.map(({ day }) => day));
-  let streakDays = 0;
-  // A fixed 42-day window keeps long streaks bounded without a weekly reset.
-  // Yesterday's streak stays active until the handler has a chance to train today.
-  let streakDay = trainingDays.has(today) ? today : shiftDay(today, -1);
-  while (trainingDays.has(streakDay)) {
-    streakDays++;
-    streakDay = shiftDay(streakDay, -1);
-  }
   const satisfactionHistory = Array.from({ length: 6 }, (_, index) => {
     const start = shiftDay(weekStart, (index - 5) * 7);
     const end = shiftDay(start, 7);
@@ -84,13 +80,8 @@ export function trainingStats(
     weekEnd,
     completedExercises: thisWeek.length,
     // Events belong to the day they were completed, as in the calendar API.
-    plannedExercises:
-      thisWeek.length +
-      records.filter(
-        (record) =>
-          !record.completedAt && isThisWeek(calendar, dayOf(record.startsAt)),
-      ).length,
-    streakDays,
+    plannedExercises: thisWeek.length + openThisWeek.length,
+    dogProgress: dogProgress(thisWeek, openThisWeek),
     trainingMinutes: thisWeek.reduce(
       (sum, record) => sum + record.durationMinutes,
       0,
@@ -102,4 +93,25 @@ export function trainingStats(
     successRate: successRate(thisWeek),
     successHistory,
   };
+}
+
+/** This week's completed / planned trainings per dog that has any (US-007). */
+function dogProgress(completed: TrainingRecord[], open: TrainingRecord[]) {
+  const byDog = new Map<
+    string,
+    { dog: TrainingRecord["dog"]; completed: number; planned: number }
+  >();
+  for (const record of [...completed, ...open]) {
+    const entry = byDog.get(record.dog.id) ?? {
+      dog: record.dog,
+      completed: 0,
+      planned: 0,
+    };
+    entry.planned++;
+    if (record.completedAt) entry.completed++;
+    byDog.set(record.dog.id, entry);
+  }
+  return [...byDog.values()].sort((a, b) =>
+    a.dog.name.localeCompare(b.dog.name, "cs"),
+  );
 }

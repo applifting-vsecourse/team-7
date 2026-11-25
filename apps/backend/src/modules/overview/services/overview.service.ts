@@ -3,6 +3,7 @@ import { PrismaService } from "@/core/prisma/prisma.service";
 import type { Prisma } from "@/generated/prisma/client";
 import { trainingStats } from "@/modules/overview/domain/training-stats";
 import { upcomingEvents } from "@/modules/overview/domain/upcoming-events";
+import { weeklyStreak } from "@/modules/overview/domain/weekly-streak";
 import { withEventFlags } from "@/shared/domain/event-videos";
 import {
   dayMs,
@@ -35,21 +36,39 @@ export class OverviewService {
         ? [access.activeDogId]
         : [];
     const scope = { userId, dogIds: visibleDogIds };
+    // The streak belongs to the handler: every visible dog, whatever the filter.
+    const streakScope = {
+      userId,
+      dogIds: access.isPlus
+        ? undefined
+        : access.activeDogId
+          ? [access.activeDogId]
+          : [],
+    };
     // One snapshot: a dog deleted meanwhile (e.g. in another tab) would
     // otherwise vanish between the queries and fail its required relations.
     return this.prisma.$transaction(
       async (tx) => {
-        const [records, candidates, plannable] = await Promise.all([
-          this.findRecords(tx, scope, calendar),
-          this.findCandidates(tx, scope, calendar),
-          this.neglected.findPlannable(userId, visibleDogIds, tx),
-        ]);
+        const [records, candidates, completions, plannable] = await Promise.all(
+          [
+            this.findRecords(tx, scope, calendar),
+            this.findCandidates(tx, scope, calendar),
+            this.findCompletions(tx, streakScope, calendar),
+            this.neglected.findPlannable(userId, visibleDogIds, tx),
+          ],
+        );
         const stats = trainingStats(records, calendar);
+        const streak = weeklyStreak(
+          completions.map(({ completedAt }) => calendar.dayOf(completedAt!)),
+          calendar.weekStart,
+        );
         return {
           today: calendar.today,
           tomorrow: calendar.tomorrow,
           stats: {
             ...stats,
+            streakWeeks: streak.weeks,
+            streakPaused: streak.paused,
             // Free gets no real trend values; the locked charts use sample data.
             satisfactionHistory: access.isPlus ? stats.satisfactionHistory : [],
             successHistory: access.isPlus ? stats.successHistory : [],
@@ -100,6 +119,7 @@ export class OverviewService {
       },
       select: {
         dogId: true,
+        dog: { select: { id: true, name: true } },
         startsAt: true,
         completedAt: true,
         durationMinutes: true,
@@ -108,6 +128,18 @@ export class OverviewService {
         totalAttempts: true,
         exercise: { select: { goal: { select: { disciplineId: true } } } },
       },
+    });
+  }
+
+  /** Every completion up to now, for the weekly streak; history is small per handler. */
+  private findCompletions(
+    db: Prisma.TransactionClient,
+    scope: Scope,
+    { now }: LocalCalendar,
+  ) {
+    return db.scheduledExercise.findMany({
+      where: { ...this.where(scope), completedAt: { not: null, lte: now } },
+      select: { completedAt: true },
     });
   }
 
