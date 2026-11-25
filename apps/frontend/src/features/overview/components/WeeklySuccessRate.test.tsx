@@ -9,7 +9,7 @@ const stats = overviewSchema.shape.stats.parse({
   weekEnd: "2026-11-01",
   completedExercises: 0,
   plannedExercises: 0,
-  streakDays: 0,
+  streakWeeks: 0,
   trainingMinutes: 0,
   satisfaction: null,
   satisfactionHistory: [],

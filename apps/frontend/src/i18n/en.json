@@ -192,7 +192,10 @@
     "emptySuccessHistory": "Success rates from previous weeks will appear here.",
     "weeklySatisfaction": "Weekly satisfaction",
     "emptyHistory": "Satisfaction from previous weeks will appear here.",
-    "days": "{{value}}",
+    "streakValue": "{{value}}",
+    "streakPaused": "Last week was a break. Train this week to keep your streak.",
+    "dogProgress": "{{completed}}/{{total}}",
+    "dogProgressLabel": "Progress by dog",
     "remaining": "{{count}} exercises left before Sunday.",
     "remainingOne": "{{count}} exercise left before Sunday.",
     "remainingFew": "{{count}} exercises left before Sunday."

@@ -62,7 +62,7 @@ const data = {
     weekEnd: "2026-11-01",
     completedExercises: 2,
     plannedExercises: 5,
-    streakDays: 3,
+    streakWeeks: 3,
     trainingMinutes: 80,
     satisfaction: 4,
     satisfactionHistory: [

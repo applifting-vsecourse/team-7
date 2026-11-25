@@ -192,7 +192,10 @@
     "emptySuccessHistory": "Zde se zobrazí úspěšnost z předchozích týdnů.",
     "weeklySatisfaction": "Spokojenost po týdnech",
     "emptyHistory": "Zde se zobrazí spokojenost z předchozích týdnů.",
-    "days": "{{value}}",
+    "streakValue": "{{value}}",
+    "streakPaused": "Minulý týden byla pauza. Zatrénuj si tento týden, ať série nespadne.",
+    "dogProgress": "{{completed}}/{{total}}",
+    "dogProgressLabel": "Splnění po psech",
     "remaining": "Do neděle zbývá {{count}} cvičení.",
     "remainingOne": "Do neděle zbývá {{count}} cvičení.",
     "remainingFew": "Do neděle zbývají {{count}} cvičení."

@@ -1,6 +1,13 @@
 import { type CSSProperties, useId } from "react";
 import type { WeeklyStatsData } from "../api/overviewQueryOptions";
-import { ChartLine, Clock, Flame, Star, Target } from "@gravity-ui/icons";
+import {
+  ChartLine,
+  CircleCheck,
+  Clock,
+  Flame,
+  Star,
+  Target,
+} from "@gravity-ui/icons";
 import { Chip, ProgressCircle, Separator } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
@@ -17,7 +24,7 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
   const trendId = useId();
   const locale = i18n.resolvedLanguage ?? "cs";
   // The headline numbers count up when the overview opens.
-  const streakDays = Math.round(useCountUp(data.streakDays));
+  const streakWeeks = Math.round(useCountUp(data.streakWeeks));
   const trainingMinutes = Math.round(useCountUp(data.trainingMinutes));
   const satisfaction = useCountUp(data.satisfaction ?? 0);
   const successRate = useCountUp(data.successRate ?? 0);
@@ -64,12 +71,12 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
       label: t(($) => $.weeklyStats.streak),
       icon: Flame,
       color: "text-warning",
-      value: t(($) => $.weeklyStats.days, {
+      value: t(($) => $.weeklyStats.streakValue, {
         value: new Intl.NumberFormat(locale, {
           style: "unit",
-          unit: "day",
+          unit: "week",
           unitDisplay: "long",
-        }).format(streakDays),
+        }).format(streakWeeks),
       }),
     },
     {
@@ -148,6 +155,31 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
             <p className="text-sm leading-6 font-medium">{completedLabel}</p>
           </div>
           <p className="text-sm leading-6 text-muted">{remainingLabel}</p>
+          {/* One row would only repeat the circle (US-007). */}
+          {data.dogProgress.length > 1 && (
+            <ul
+              aria-label={t(($) => $.weeklyStats.dogProgressLabel)}
+              className="flex flex-col gap-1 text-sm leading-6"
+            >
+              {data.dogProgress.map(({ dog, completed, planned }) => (
+                <li key={dog.id} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate">{dog.name}</span>
+                  {completed === planned && (
+                    <CircleCheck
+                      className="size-4 shrink-0 text-success"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="shrink-0 text-muted tabular-nums">
+                    {t(($) => $.weeklyStats.dogProgress, {
+                      completed,
+                      total: planned,
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="flex h-3 items-center">
@@ -168,6 +200,11 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
             </div>
           ))}
         </dl>
+        {data.streakPaused && (
+          <p className="text-sm leading-6 text-muted">
+            {t(($) => $.weeklyStats.streakPaused)}
+          </p>
+        )}
 
         <div className="flex h-3 items-center">
           <Separator variant="secondary" />

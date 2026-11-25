@@ -13,7 +13,18 @@ const weeklyStatsSchema = z.object({
   weekEnd: z.string(),
   completedExercises: z.number(),
   plannedExercises: z.number(),
-  streakDays: z.number(),
+  streakWeeks: z.number(),
+  // Last week was empty; the next empty week breaks the streak (US-007).
+  streakPaused: z.boolean().default(false),
+  dogProgress: z
+    .array(
+      z.object({
+        dog: z.object({ id: z.string(), name: z.string() }),
+        completed: z.number(),
+        planned: z.number(),
+      }),
+    )
+    .default([]),
   trainingMinutes: z.number(),
   satisfaction: z.number().nullable(),
   // Older APIs do not yet expose measured attempts. Missing data is not 0%.
