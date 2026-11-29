@@ -13,8 +13,8 @@ import {
   startOfDay,
   startOfWeek,
 } from "date-fns";
-import type { DropItem } from "react-aria";
 import { isTextDropItem, mergeRefs, useDrop } from "react-aria";
+import type { DropItem } from "react-aria";
 import { useTranslation } from "react-i18next";
 
 import {
