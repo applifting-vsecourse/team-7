@@ -1,3 +1,4 @@
+import type { RepeatRule } from "../schemas/scheduleSchema";
 import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -25,8 +26,11 @@ export type EventAction =
       startsAt: string;
       durationMinutes: number;
       timeZone: string;
+      repeat?: RepeatRule | null;
+      scope?: "single" | "following";
     }
-  | { type: "delete" | "reopen" };
+  | { type: "delete"; scope?: "single" | "following" }
+  | { type: "reopen" };
 
 export function useEventAction(id: string, onClose: () => void) {
   const { user } = useSession();
@@ -79,25 +83,40 @@ export function useEventAction(id: string, onClose: () => void) {
     mutationFn: async (action: EventAction) => {
       if (action.type === "delete") {
         return z
-          .object({ token: z.string() })
-          .parse(await api.delete(path).json());
+          .object({ token: z.string(), count: z.number().optional() })
+          .parse(
+            await api
+              .delete(path, {
+                searchParams: { scope: action.scope ?? "single" },
+              })
+              .json(),
+          );
       }
       if (action.type === "reopen") {
         return z
-          .object({ token: z.string() })
+          .object({ token: z.string(), count: z.number().optional() })
           .parse(await api.post(`${path}/reopen`).json());
       }
       const { type, ...body } = action;
-      await api.patch(`${path}/${type}`, { json: body });
-      return null;
+      const response = await api
+        .patch(`${path}/${type}`, { json: body })
+        .json();
+      const undoResult = z
+        .object({ token: z.string(), count: z.number().optional() })
+        .safeParse(response);
+      return undoResult.success ? undoResult.data : null;
     },
     onSuccess: async (result, action) => {
       // The toast lives beyond the event tile that invalidation may unmount.
       if (result) {
         showUndo(
           action.type === "delete"
-            ? t(($) => $.training.deleted)
-            : t(($) => $.training.reopened),
+            ? result.count && result.count > 1
+              ? t(($) => $.recurrence.removed, { count: result.count })
+              : t(($) => $.training.deleted)
+            : action.type === "schedule"
+              ? t(($) => $.training.moved)
+              : t(($) => $.training.reopened),
           result.token,
         );
       } else {

@@ -316,6 +316,8 @@ enum ScheduledExerciseKind {
 
 model ScheduledExercise {
   videos Video[]
+  seriesId String?
+  series ExerciseSeries? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
   id String @id @default(cuid())
   kind ScheduledExerciseKind @default(exercise)
   dogId String
@@ -335,6 +337,7 @@ model ScheduledExercise {
   undoState Json?
   createdAt DateTime @default(now())
 
+  @@index([seriesId, startsAt])
   @@index([dogId, startsAt])
   @@index([exerciseId])
   @@map("scheduled_exercise")
@@ -355,4 +358,20 @@ model Subscription {
   cardLast4 String @default("4242")
 
   @@map("subscription")
+}
+
+// Recurrence owns scheduling rules only. Results and media remain on occurrences.
+model ExerciseSeries {
+  id String @id @default(cuid())
+  days Int[]
+  endType String
+  weeks Int
+  until String
+  timeZone String
+  time String
+  durationMinutes Int
+  startsAt DateTime
+  occurrences ScheduledExercise[]
+
+  @@map("exercise_series")
 }

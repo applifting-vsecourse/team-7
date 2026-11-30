@@ -137,6 +137,38 @@ describe("exercise planning dialog", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: eventsKey("user-a") });
     expect(store.get(selectedDogIdsAtom)).toEqual(["dog-b"]);
   });
+  it("plans all repeated occurrences and sends the weekly rule", async () => {
+    const { user, close } = setup();
+    await user.click(await screen.findByRole("radio", { name: /Mája/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Recall" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("switch", { name: "Repeat" }));
+    expect(
+      screen.getByRole("textbox", { name: "Number of weeks" }),
+    ).toHaveValue("4");
+    expect(
+      screen.getByRole("button", { name: "Sun", pressed: true }),
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Schedule 4 exercises" }),
+    );
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(state.post).toHaveBeenCalledWith("events", {
+      json: {
+        dogId: "dog-a",
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        exercises: [
+          {
+            exerciseId: "e1",
+            startsAt: new Date("2099-10-25T07:15").toISOString(),
+            durationMinutes: 10,
+            repeat: { days: [7], endType: "weeks", weeks: 4 },
+          },
+        ],
+      },
+    });
+  });
   it.each([null, [], ["dog-a", "dog-b"]])(
     "preserves the dog filter %j after scheduling",
     async (selection) => {

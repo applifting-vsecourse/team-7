@@ -12,6 +12,8 @@ import {
   eachDayOfInterval,
   endOfMonth,
   format,
+  isBefore,
+  startOfDay,
   isSameDay,
   isSameMonth,
   startOfMonth,
@@ -157,10 +159,13 @@ export function MonthlyCalendar({
                   })}
                   aria-current={isToday ? "date" : undefined}
                   className={cn(
-                    "flex min-h-24 w-full min-w-0 flex-col gap-2 rounded-2xl p-3 text-muted transition-colors",
+                    "flex min-h-24 w-full min-w-0 flex-col gap-2 rounded-2xl p-3 state-colors",
                     isToday
-                      ? "bg-accent text-accent-foreground"
-                      : "bg-surface-secondary hover:bg-surface-tertiary",
+                      ? "bg-accent-soft text-accent-soft-foreground"
+                      : isBefore(day, startOfDay(today)) ||
+                          !isSameMonth(day, monthStart)
+                        ? "text-muted"
+                        : "bg-surface-secondary text-foreground hover:bg-surface-tertiary",
                     !isToday && !isSameMonth(day, monthStart) && "opacity-60",
                   )}
                 >
@@ -210,7 +215,13 @@ export function MonthlyCalendar({
                     <>
                       {formattedDate}
                       {eventsOf(fromCalendarDate(day)).length > 0 ? (
-                        <Calendar.CellIndicator />
+                        <Calendar.CellIndicator
+                          className={
+                            isBefore(fromCalendarDate(day), startOfDay(today))
+                              ? "bg-muted"
+                              : "bg-accent"
+                          }
+                        />
                       ) : null}
                     </>
                   )}

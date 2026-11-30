@@ -1,5 +1,6 @@
 import type { ScheduledEvent } from "../api/eventsQueryOptions";
-import { Calendar, Clock } from "@gravity-ui/icons";
+import { ArrowsRotateRight, Calendar, Clock, Flag } from "@gravity-ui/icons";
+import { Chip } from "@heroui/react";
 import { format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
@@ -7,75 +8,115 @@ import { cn } from "@/lib/utils";
 
 import { DogAvatar } from "@/features/dogs/components/DogAvatar";
 
-/**
- * When the training happens, where it sits in the plan and which dog it is
- * for, shared by the training dialogs. Date and time are grouped by icon and spacing rather than
- * dots; discipline and goal are labelled so it's clear which name is which.
- */
-export function TrainingMeta({ event }: { event: ScheduledEvent }) {
+/** The exercise's shared context card, also used by schedule and scope forms. */
+export function TrainingMeta({
+  event,
+  showName = false,
+  showSchedule = true,
+}: {
+  event: ScheduledEvent;
+  showName?: boolean;
+  showSchedule?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "cs";
-  const date = parseISO(event.completedAt ?? event.startsAt);
-
+  const date = parseISO(event.startsAt);
+  const weekdays = [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+  ] as const;
   return (
-    // Trainer sessions keep the dog on its own row at every screen size (Figma L5).
-    <div
-      className={cn(
-        "flex flex-col gap-5",
-        event.kind !== "lesson" &&
-          "sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-10",
-      )}
-    >
-      <div className="flex min-w-0 flex-col gap-1">
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base leading-7 font-medium">
-          <span className="flex items-center gap-2">
-            <Calendar
-              className="size-4 shrink-0 text-muted"
-              aria-hidden="true"
-            />
-            <time dateTime={format(date, "yyyy-MM-dd")}>
-              {new Intl.DateTimeFormat(locale, {
-                weekday: "short",
-                day: "numeric",
-                month: "numeric",
-              }).format(date)}
-            </time>
-          </span>
-          <span className="flex items-center gap-2">
-            <Clock className="size-4 shrink-0 text-muted" aria-hidden="true" />
-            {t(($) => $.events.timeAndDuration, {
-              time: format(date, "HH:mm"),
-              duration: new Intl.NumberFormat(locale).format(
-                event.durationMinutes,
-              ),
-            })}
-          </span>
+    <div className="flex flex-col gap-3 rounded-2xl bg-surface p-4 text-sm">
+      {showName && (
+        <p className="text-lg font-medium">
+          {event.exercise?.name ?? t(($) => $.lesson.title)}
         </p>
-        {/* Labelled pairs ("Disciplína: Agility   Cíl: …"), separated by space
-          like the date line: a bare "Agility › cíl" didn't say what the two
-          names were. */}
-        {/* A lesson with a trainer has no place in the plan (Figma L5). */}
-        {event.exercise && (
-          <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-6">
-            <div className="flex min-w-0 gap-1">
-              <dt className="shrink-0 text-muted">
-                {t(($) => $.training.disciplineLabel)}:
-              </dt>
-              <dd>{event.exercise.goal.discipline.name}</dd>
-            </div>
-            <div className="flex min-w-0 gap-1">
-              <dt className="shrink-0 text-muted">
-                {t(($) => $.training.goalLabel)}:
-              </dt>
-              <dd>{event.exercise.goal.name}</dd>
-            </div>
-          </dl>
+      )}
+      {event.exercise && (
+        <p className="flex flex-wrap items-center gap-1.5">
+          <span>{event.exercise.goal.discipline.name}</span>
+          <span aria-hidden="true">·</span>
+          <Flag className="size-4 shrink-0 text-warning" aria-hidden="true" />
+          <span>{event.exercise.goal.name}</span>
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {showSchedule && (
+          <>
+            <span className="flex items-center gap-2">
+              <Calendar className="size-4 shrink-0" aria-hidden="true" />
+              <time dateTime={format(date, "yyyy-MM-dd")}>
+                {new Intl.DateTimeFormat(locale, {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "numeric",
+                }).format(date)}
+              </time>
+            </span>
+            <span className="flex items-center gap-2">
+              <Clock className="size-4 shrink-0" aria-hidden="true" />
+              {t(($) => $.events.timeAndDuration, {
+                time: format(date, "HH:mm"),
+                duration: new Intl.NumberFormat(locale).format(
+                  event.durationMinutes,
+                ),
+              })}
+            </span>
+          </>
         )}
+        <span className="flex items-center gap-2">
+          <DogAvatar dog={event.dog} className="size-6" />
+          {event.dog.name}
+        </span>
       </div>
-      <div className="flex w-fit max-w-full min-w-48 items-center gap-3 rounded-3xl bg-default px-3 py-1.5">
-        <DogAvatar dog={event.dog} />
-        <span className="min-w-0 text-sm font-medium">{event.dog.name}</span>
-      </div>
+      {event.series && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          aria-label={t(($) => $.recurrence.repeat)}
+        >
+          <ArrowsRotateRight className="size-4 shrink-0" aria-hidden="true" />
+          <div className="flex gap-1">
+            {weekdays.map((key, index) => {
+              const selected = event.series!.days.includes(index + 1);
+              return (
+                <span
+                  key={key}
+                  className={cn(
+                    "flex size-6 items-center justify-center rounded-full text-xs font-medium",
+                    selected && "bg-accent-soft text-accent-soft-foreground",
+                  )}
+                >
+                  <span aria-hidden="true">
+                    {t(($) => $.recurrence.weekdays[key])}
+                  </span>
+                  <span className="sr-only">
+                    {new Intl.DateTimeFormat(locale, {
+                      weekday: "long",
+                    }).format(new Date(2026, 10, 30 + index))}
+                    {selected ? ` · ${t(($) => $.recurrence.repeat)}` : ""}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+          <Chip size="sm" variant="secondary">
+            <Calendar className="size-3" aria-hidden="true" />
+            <Chip.Label>
+              {t(($) => $.recurrence.until, {
+                date: new Intl.DateTimeFormat(locale, {
+                  day: "numeric",
+                  month: "numeric",
+                }).format(parseISO(event.series.until)),
+              })}
+            </Chip.Label>
+          </Chip>
+        </div>
+      )}
     </div>
   );
 }

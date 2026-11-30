@@ -1,7 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Type } from "class-transformer";
 import {
   IsDateString,
   IsInt,
+  IsIn,
+  ValidateNested,
   IsOptional,
   IsString,
   IsTimeZone,
@@ -10,6 +13,7 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
+import { RepeatInputDto } from "./schedule-input.dto";
 
 export class CompleteEventDto {
   @ApiPropertyOptional({ minimum: 0, nullable: true })
@@ -50,7 +54,19 @@ export class CompleteEventDto {
   @MaxLength(1000)
   note?: string;
 }
-export class MoveEventDto {
+export class EventScopeDto {
+  @ApiPropertyOptional({ enum: ["single", "following"] })
+  @IsOptional()
+  @IsIn(["single", "following"])
+  scope?: "single" | "following";
+}
+export class MoveEventDto extends EventScopeDto {
+  @ApiPropertyOptional({ type: RepeatInputDto, nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RepeatInputDto)
+  repeat?: RepeatInputDto | null;
+
   @ApiProperty({ format: "date-time" })
   @IsDateString({ strict: true })
   startsAt!: string;

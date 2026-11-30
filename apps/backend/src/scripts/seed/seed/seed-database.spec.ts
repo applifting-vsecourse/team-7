@@ -6,10 +6,12 @@ import { BetterAuth } from "@/shared/auth/providers/better-auth.provider";
 import { Config } from "@/shared/config/config.service";
 import { createUser } from "./create-user";
 import { seedDatabase } from "./seed-database";
+import { seedRecurrence } from "./seed-recurrence";
 
 vi.mock("./create-user", () => ({ createUser: vi.fn() }));
 vi.mock("./seed-disciplines", () => ({ seedDisciplines: vi.fn() }));
 vi.mock("./seed-events", () => ({ seedEvents: vi.fn() }));
+vi.mock("./seed-recurrence", () => ({ seedRecurrence: vi.fn() }));
 
 describe("seedDatabase dog ownership", () => {
   const config = mockDeep<Config>();
@@ -35,6 +37,7 @@ describe("seedDatabase dog ownership", () => {
     await seedDatabase(prisma, config, auth);
 
     expect(createUser).toHaveBeenCalledTimes(6);
+    expect(seedRecurrence).toHaveBeenCalledWith(prisma);
     expect(prisma.dog.createMany).toHaveBeenCalledWith({
       data: [
         { userId: "admin", name: "Admin's dog" },
@@ -59,6 +62,7 @@ describe("seedDatabase dog ownership", () => {
     expect(prisma.dog.createMany).toHaveBeenCalledWith({
       data: [{ userId: "owner-without-dog", name: "Owner's dog" }],
     });
+    expect(seedRecurrence).toHaveBeenCalledWith(prisma);
     expect(createUser).not.toHaveBeenCalled();
     expect(prisma.$executeRawUnsafe).not.toHaveBeenCalled();
   });
@@ -72,6 +76,7 @@ describe("seedDatabase dog ownership", () => {
     await seedDatabase(prisma, config, auth);
 
     expect(prisma.dog.createMany).not.toHaveBeenCalled();
+    expect(seedRecurrence).toHaveBeenCalledWith(prisma);
     expect(createUser).not.toHaveBeenCalled();
     expect(prisma.$executeRawUnsafe).not.toHaveBeenCalled();
   });

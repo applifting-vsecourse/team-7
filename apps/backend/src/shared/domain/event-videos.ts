@@ -25,14 +25,52 @@ async function sessionsWithVideo(
 
 /** What a calendar tile shows besides the training itself: paused, video. */
 export async function withEventFlags<
-  T extends { id: string; dogId: string; exerciseId: string | null },
+  T extends {
+    id: string;
+    dogId: string;
+    exerciseId: string | null;
+    seriesId?: string | null;
+    startsAt?: Date;
+  },
 >(prisma: Prisma.TransactionClient, userId: string, events: T[]) {
   const [paused, videos] = await Promise.all([
     withPaused(prisma, events),
     sessionsWithVideo(prisma, userId, events),
   ]);
-  return paused.map((event) => ({
-    ...event,
-    hasVideo: videos.has(`${event.id}:${event.dogId}`),
-  }));
+  const seriesIds = [
+    ...new Set(
+      events.flatMap((event) => (event.seriesId ? [event.seriesId] : [])),
+    ),
+  ];
+  const series = seriesIds.length
+    ? await prisma.exerciseSeries.findMany({
+        where: { id: { in: seriesIds } },
+        include: {
+          occurrences: {
+            where: { deletedAt: null, dog: { userId } },
+            select: { startsAt: true, completedAt: true },
+          },
+        },
+      })
+    : [];
+  return paused.map((event) => {
+    const rule = series.find((item) => item.id === event.seriesId);
+    const { occurrences = [], ...details } = rule ?? {};
+    return {
+      ...event,
+      seriesId: event.seriesId ?? null,
+      series: rule ? details : null,
+      seriesRemainingCount: occurrences.filter(
+        (item) =>
+          !item.completedAt &&
+          (!event.startsAt || item.startsAt >= event.startsAt),
+      ).length,
+      seriesLastAt: occurrences.length
+        ? new Date(
+            Math.max(...occurrences.map((item) => item.startsAt.getTime())),
+          ).toISOString()
+        : null,
+      hasVideo: videos.has(`${event.id}:${event.dogId}`),
+    };
+  });
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { CirclePause, Plus } from "@gravity-ui/icons";
 import {
   Button,
@@ -8,6 +8,7 @@ import {
   Modal,
   Radio,
   RadioGroup,
+  Separator,
   Tabs,
   toast,
 } from "@heroui/react";
@@ -15,7 +16,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useSetAtom } from "jotai";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { api } from "@/lib/api-client";
@@ -37,10 +38,12 @@ import {
   planningExercisesQueryOptions,
   type PlanningExercise,
 } from "../api/eventsQueryOptions";
+import { recurrenceDates } from "../lib/recurrence";
 import {
   futureScheduleSchema,
   type ScheduleValues,
 } from "../schemas/scheduleSchema";
+import { RepeatFields } from "./RepeatFields";
 import { ScheduleFields } from "./ScheduleFields";
 
 export function ScheduleExerciseDialog({
@@ -94,6 +97,7 @@ export function ScheduleExerciseDialog({
             exerciseId: item.exerciseId,
             startsAt: new Date(`${item.date}T${item.time}`).toISOString(),
             durationMinutes: item.durationMinutes,
+            ...(item.repeat ? { repeat: item.repeat } : {}),
           })),
         },
       });
@@ -121,6 +125,7 @@ export function ScheduleExerciseDialog({
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           startsAt: new Date(`${row.date}T${row.time}`).toISOString(),
           durationMinutes: row.durationMinutes,
+          ...(row.repeat ? { repeat: row.repeat } : {}),
         },
       });
     },
@@ -131,6 +136,15 @@ export function ScheduleExerciseDialog({
       tour.complete("schedule");
     },
   });
+  const planned = useWatch({ control: form.control, name: "exercises" });
+  const lessonPlanned = useWatch({
+    control: lessonForm.control,
+    name: "exercises",
+  });
+  const occurrenceCount = (lesson ? lessonPlanned : planned).reduce(
+    (sum, item) => sum + recurrenceDates(item).length,
+    0,
+  );
   const isPending = save.isPending || saveLesson.isPending;
   const startDate =
     format(date, "yyyy-MM-dd") < today ? today : format(date, "yyyy-MM-dd");
@@ -396,12 +410,19 @@ export function ScheduleExerciseDialog({
                       <h3 className="min-w-0 text-lg leading-7 font-medium tracking-tight wrap-break-word sm:w-50 sm:shrink-0">
                         {t(($) => $.lesson.title)}
                       </h3>
-                      <ScheduleFields
-                        control={lessonForm.control}
-                        index={0}
-                        isDisabled={saveLesson.isPending}
-                        minDate={today}
-                      />
+                      <div className="flex min-w-0 flex-1 flex-col gap-3">
+                        <ScheduleFields
+                          control={lessonForm.control}
+                          index={0}
+                          isDisabled={saveLesson.isPending}
+                          minDate={today}
+                        />
+                        <RepeatFields
+                          control={lessonForm.control}
+                          index={0}
+                          isDisabled={saveLesson.isPending}
+                        />
+                      </div>
                     </div>
                   ) : step === 2 ? (
                     <>
@@ -522,43 +543,50 @@ export function ScheduleExerciseDialog({
                         ))}
                     </>
                   ) : (
-                    <div className="flex flex-col gap-8">
+                    <div className="flex flex-col">
                       {selectedExercises.map((item, index) => (
-                        <div
-                          key={item.id}
-                          className="flex flex-col gap-3 sm:flex-row sm:items-start"
-                        >
-                          <div className="min-w-0 sm:w-50 sm:shrink-0">
-                            {/* One step above the field labels (text-sm), so
+                        <Fragment key={item.id}>
+                          {index > 0 && <Separator className="my-6" />}
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                            <div className="min-w-0 sm:w-50 sm:shrink-0">
+                              {/* One step above the field labels (text-sm), so
                                 each exercise reads as the heading of its fields. */}
-                            <h3 className="text-lg leading-7 font-medium tracking-tight">
-                              {item.name}
-                            </h3>
-                            <p className="text-sm leading-6 text-muted">
-                              {item.disciplineName} · {item.goalName}
-                            </p>
+                              <h3 className="text-lg leading-7 font-medium tracking-tight">
+                                {item.name}
+                              </h3>
+                              <p className="text-sm leading-6">
+                                {item.disciplineName} · {item.goalName}
+                              </p>
+                            </div>
+                            <div className="flex min-w-0 flex-1 flex-col gap-3">
+                              <ScheduleFields
+                                control={form.control}
+                                index={index}
+                                isDisabled={save.isPending}
+                                minDate={today}
+                              />
+                              <RepeatFields
+                                control={form.control}
+                                index={index}
+                                isDisabled={save.isPending}
+                              />
+                            </div>
                           </div>
-                          <ScheduleFields
-                            control={form.control}
-                            index={index}
-                            isDisabled={save.isPending}
-                            minDate={today}
-                          />
-                        </div>
+                        </Fragment>
                       ))}
                     </div>
                   )}
                 </>
               )}
               {selectionError && (
-                <p role="alert" className="text-sm text-danger">
+                <p role="alert" className="text-sm text-danger-soft-foreground">
                   {step === 1
                     ? t(($) => $.planning.chooseDog)
                     : t(($) => $.planning.chooseExercises)}
                 </p>
               )}
               {(save.isError || saveLesson.isError) && (
-                <p role="alert" className="text-sm text-danger">
+                <p role="alert" className="text-sm text-danger-soft-foreground">
                   {t(($) => $.planning.error)}
                 </p>
               )}
@@ -589,11 +617,9 @@ export function ScheduleExerciseDialog({
               >
                 {step !== lastStep
                   ? t(($) => $.planning.next)
-                  : lesson
+                  : lesson && !lessonPlanned[0]?.repeat
                     ? t(($) => $.planning.scheduleLesson)
-                    : t(($) => $.planning.schedule, {
-                        count: selectedExercises.length,
-                      })}
+                    : t(($) => $.planning.schedule, { count: occurrenceCount })}
               </Button>
             </Modal.Footer>
           </Form>

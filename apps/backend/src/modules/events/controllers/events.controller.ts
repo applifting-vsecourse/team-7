@@ -18,6 +18,7 @@ import { Identity } from "@/shared/auth/domain/identity";
 import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.guard";
 import {
   CompleteEventDto,
+  EventScopeDto,
   MoveEventDto,
   UndoEventDto,
 } from "./dto/event-action.dto";
@@ -96,8 +97,12 @@ export class EventsController {
 
   @Delete(":id")
   @ApiOperation({ summary: "Delete an owned exercise with an undo token" })
-  remove(@User() user: Identity, @Param("id") id: string) {
-    return this.events.discard(user.id, id, "delete");
+  remove(
+    @User() user: Identity,
+    @Param("id") id: string,
+    @Query() query: EventScopeDto,
+  ) {
+    return this.events.discard(user.id, id, "delete", query.scope);
   }
 
   @Post(":id/reopen")
