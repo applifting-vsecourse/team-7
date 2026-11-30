@@ -16,6 +16,7 @@ import {
 } from "@/features/subscription/hooks/useSubscription";
 
 import { overviewQueryOptions } from "../api/overviewQueryOptions";
+import { MonthlyRecap } from "./MonthlyRecap";
 import { NeglectedDisciplines } from "./NeglectedDisciplines";
 import { OverviewEvents } from "./OverviewEvents";
 import { WeeklyRecap } from "./WeeklyRecap";
@@ -117,6 +118,9 @@ export function OverviewContent() {
           recap={query.data.weeklyRecap}
           weekStart={query.data.stats.weekStart}
         />
+      )}
+      {query.data.monthlyRecap && (
+        <MonthlyRecap recap={query.data.monthlyRecap} />
       )}
       <NeglectedDisciplines
         items={query.data.neglected}

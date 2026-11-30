@@ -1075,5 +1075,24 @@
     "nothingToCopy": "There was nothing to copy from last week.",
     "alreadyPlanned": "That week already has a plan.",
     "copyThisWeek": "Copy this week"
+  },
+  "monthlyRecap": {
+    "title": "{{month}} at a glance",
+    "new": "New",
+    "trainings": {
+      "one": "training over {{days}}",
+      "few": "trainings over {{days}}",
+      "other": "trainings over {{days}}"
+    },
+    "more": "+{{count}} on last month",
+    "less": "−{{count}} on last month",
+    "same": "Same as last month",
+    "calendar": "Trainings in {{month}}: {{count}} over {{days}}",
+    "dayTitle": "{{date}}: {{count}}",
+    "legendLess": "Less",
+    "legendMore": "More",
+    "bestDay": "Best day",
+    "topExercise": "Most often",
+    "successRate": "Success rate"
   }
 }

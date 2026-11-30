@@ -1075,5 +1075,24 @@
     "nothingToCopy": "Z minulého týdne nebylo co zkopírovat.",
     "alreadyPlanned": "Týden už má plán.",
     "copyThisWeek": "Zkopírovat tento týden"
+  },
+  "monthlyRecap": {
+    "title": "{{month}} v kostce",
+    "new": "Nové",
+    "trainings": {
+      "one": "trénink za {{days}}",
+      "few": "tréninky za {{days}}",
+      "other": "tréninků za {{days}}"
+    },
+    "more": "+{{count}} oproti minulému měsíci",
+    "less": "−{{count}} oproti minulému měsíci",
+    "same": "Stejně jako minulý měsíc",
+    "calendar": "Tréninky v měsíci {{month}}: {{count}} za {{days}}",
+    "dayTitle": "{{date}}: {{count}}",
+    "legendLess": "Méně",
+    "legendMore": "Více",
+    "bestDay": "Nejlepší den",
+    "topExercise": "Nejčastěji",
+    "successRate": "Úspěšnost"
   }
 }

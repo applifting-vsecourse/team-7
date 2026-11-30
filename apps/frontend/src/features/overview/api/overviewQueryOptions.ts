@@ -64,11 +64,27 @@ const weeklyRecapSchema = z.object({
 });
 export type WeeklyRecapData = z.infer<typeof weeklyRecapSchema>;
 
+const monthlyRecapSchema = z.object({
+  month: z.string(),
+  perDay: z.array(z.number()),
+  completed: z.number(),
+  activeDays: z.number(),
+  previousCompleted: z.number(),
+  bestDay: z.string(),
+  topExercise: z
+    .object({ id: z.string(), name: z.string(), count: z.number() })
+    .nullable(),
+  successRate: z.number().min(0).max(1).nullable(),
+});
+export type MonthlyRecapData = z.infer<typeof monthlyRecapSchema>;
+
 export const overviewSchema = z.object({
   today: z.string(),
   tomorrow: z.string(),
   // US-011: Sunday to Tuesday only, otherwise null.
   weeklyRecap: weeklyRecapSchema.nullable().default(null),
+  // US-012: the first week of a month only, otherwise null.
+  monthlyRecap: monthlyRecapSchema.nullable().default(null),
   stats: weeklyStatsSchema,
   events: z.array(eventSchema),
   // In-progress disciplines with nothing planned this week (#19), never trained first.

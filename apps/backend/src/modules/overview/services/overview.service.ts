@@ -1,6 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import type { Prisma } from "@/generated/prisma/client";
+import {
+  monthlyRecap,
+  recapMonth,
+} from "@/modules/overview/domain/monthly-recap";
 import { trainingStats } from "@/modules/overview/domain/training-stats";
 import { upcomingEvents } from "@/modules/overview/domain/upcoming-events";
 import {
@@ -54,13 +58,15 @@ export class OverviewService {
     return this.prisma.$transaction(
       async (tx) => {
         const recapStart = recapWeekStart(calendar);
-        const [records, candidates, completions, plannable, recap] =
+        const month = recapMonth(calendar);
+        const [records, candidates, completions, plannable, recap, monthly] =
           await Promise.all([
             this.findRecords(tx, scope, calendar),
             this.findCandidates(tx, scope, calendar),
             this.findCompletions(tx, streakScope, calendar),
             this.neglected.findPlannable(userId, visibleDogIds, tx),
             recapStart && this.findRecap(tx, streakScope, calendar, recapStart),
+            month && this.findMonths(tx, streakScope, month.previous),
           ]);
         const stats = trainingStats(records, calendar);
         const streak = weeklyStreak(
@@ -79,6 +85,11 @@ export class OverviewService {
                   recapStart,
                   calendar.dayOf,
                 )
+              : null,
+          // US-012: the first week of a month, a recap of the last one.
+          monthlyRecap:
+            month && monthly
+              ? monthlyRecap(monthly, month, calendar.dayOf)
               : null,
           stats: {
             ...stats,
@@ -200,6 +211,22 @@ export class OverviewService {
       }),
     ]);
     return { completions, planned };
+  }
+
+  /** Completions from the start of `from` (local month, padded) up to now. */
+  private findMonths(db: Prisma.TransactionClient, scope: Scope, from: string) {
+    return db.scheduledExercise.findMany({
+      where: {
+        ...this.where(scope),
+        completedAt: { gte: new Date(Date.parse(from) - dayMs), not: null },
+      },
+      select: {
+        exercise: { select: { id: true, name: true } },
+        completedAt: true,
+        successfulAttempts: true,
+        totalAttempts: true,
+      },
+    });
   }
 
   /** Trainings that may fall in the today/tomorrow list, overdue ones included. */
