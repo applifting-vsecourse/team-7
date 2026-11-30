@@ -1015,5 +1015,36 @@
     },
     "firstTrainingReached": "{{name}} má za sebou první trénink!",
     "trainingReached": "{{name}} má za sebou {{count}}. trénink!"
+  },
+  "playground": {
+    "title": "Ukázka gamifikace",
+    "intro": "Vývojová stránka se skutečnými komponentami a smyšlenými daty. Přepni scénář a vyzkoušej akce; nic se neukládá.",
+    "scenario": "Scénář",
+    "completeTraining": "Dokončit trénink",
+    "week": {
+      "title": "Týden a série",
+      "description": "Série v týdnech: jeden prázdný týden ji nepřeruší, dva po sobě ano. Rozpad po psech se ukáže u víc psů.",
+      "active": "Aktivní série",
+      "paused": "Po pauze",
+      "broken": "Série přerušená",
+      "dogs": "Počet psů",
+      "oneDog": "1 pes",
+      "threeDogs": "3 psi"
+    },
+    "mastery": {
+      "title": "Zvládnuté cvičení a splněný cíl",
+      "description": "Výzva ke zvládnutí po 3 změřených trénincích nad 80 % a nabídka splnění cíle, když jsou zvládnutá všechna cvičení.",
+      "near": "Těsně pod hranicí",
+      "ready": "Připraveno na zvládnutí",
+      "goal": "Cíl připraven ke splnění",
+      "nearHint": "Jeden z posledních 3 změřených tréninků má 79 %, výzva se proto neukáže."
+    },
+    "milestones": {
+      "title": "Milníky psa",
+      "description": "Tréninky 1, 5, 10, 25, 50 a pak každý 50., splněné cíle a výročí od prvního tréninku.",
+      "fresh": "Nový pes",
+      "almost": "Těsně před 25.",
+      "year": "Víc než rok spolu"
+    }
   }
 }

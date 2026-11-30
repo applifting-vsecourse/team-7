@@ -18,6 +18,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as DevGamificationRouteImport } from './routes/dev/gamification'
 import { Route as DisciplinesIndexRouteImport } from './routes/disciplines/index'
 import { Route as DisciplinesDisciplineIdRouteImport } from './routes/disciplines/$disciplineId'
 import { Route as DogsDogIdRouteImport } from './routes/dogs/$dogId'
@@ -70,6 +71,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DevGamificationRoute = DevGamificationRouteImport.update({
+  id: '/dev/gamification',
+  path: '/dev/gamification',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DisciplinesIndexRoute = DisciplinesIndexRouteImport.update({
   id: '/disciplines/',
   path: '/disciplines/',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/dev/gamification': typeof DevGamificationRoute
   '/disciplines/$disciplineId': typeof DisciplinesDisciplineIdRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/dogs/archive': typeof DogsArchiveRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/dev/gamification': typeof DevGamificationRoute
   '/disciplines/$disciplineId': typeof DisciplinesDisciplineIdRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/dogs/archive': typeof DogsArchiveRoute
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/dev/gamification': typeof DevGamificationRoute
   '/disciplines/$disciplineId': typeof DisciplinesDisciplineIdRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/dogs/archive': typeof DogsArchiveRoute
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/verify-email'
+    | '/dev/gamification'
     | '/disciplines/$disciplineId'
     | '/dogs/$dogId'
     | '/dogs/archive'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/verify-email'
+    | '/dev/gamification'
     | '/disciplines/$disciplineId'
     | '/dogs/$dogId'
     | '/dogs/archive'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/verify-email'
+    | '/dev/gamification'
     | '/disciplines/$disciplineId'
     | '/dogs/$dogId'
     | '/dogs/archive'
@@ -219,6 +231,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SignupRoute: typeof SignupRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  DevGamificationRoute: typeof DevGamificationRoute
   DisciplinesDisciplineIdRoute: typeof DisciplinesDisciplineIdRoute
   DogsDogIdRoute: typeof DogsDogIdRoute
   DogsArchiveRoute: typeof DogsArchiveRoute
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dev/gamification': {
+      id: '/dev/gamification'
+      path: '/dev/gamification'
+      fullPath: '/dev/gamification'
+      preLoaderRoute: typeof DevGamificationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/disciplines/': {
       id: '/disciplines/'
       path: '/disciplines'
@@ -347,6 +367,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SignupRoute: SignupRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  DevGamificationRoute: DevGamificationRoute,
   DisciplinesDisciplineIdRoute: DisciplinesDisciplineIdRoute,
   DogsDogIdRoute: DogsDogIdRoute,
   DogsArchiveRoute: DogsArchiveRoute,

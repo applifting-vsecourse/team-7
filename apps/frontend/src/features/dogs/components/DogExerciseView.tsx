@@ -28,7 +28,6 @@ import { useTranslation } from "react-i18next";
 
 import { useJustChanged } from "@/hooks/useJustChanged";
 import { api } from "@/lib/api-client";
-import { cn } from "@/lib/utils";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { disciplinesKey } from "@/features/disciplines/api/disciplinesQueryOptions";
@@ -54,6 +53,7 @@ import { masteryReady } from "../lib/mastery";
 import { ActionsMenu, type MenuAction } from "./ActionsMenu";
 import { DogStat } from "./DogStat";
 import { ExerciseTrendChart } from "./ExerciseTrendChart";
+import { MasteredChip, MasteryPrompt } from "./MasteryPrompt";
 
 export function DogExerciseView({
   detail,
@@ -254,17 +254,7 @@ export function DogExerciseView({
               {exercise.name}
             </h1>
             {status === "mastered" ? (
-              <Chip
-                color="success"
-                size="sm"
-                className={cn(justMastered && "animate-celebrate")}
-              >
-                <CircleCheck
-                  className={cn("size-3", justMastered && "animate-pop")}
-                  aria-hidden="true"
-                />
-                <Chip.Label>{t(($) => $.status.mastered)}</Chip.Label>
-              </Chip>
+              <MasteredChip celebrate={justMastered} />
             ) : status === "paused" || goalStatus === "paused" ? (
               // Says why: its own pause, or only its goal's.
               <Chip size="sm">
@@ -308,24 +298,11 @@ export function DogExerciseView({
         {exercise.procedure || t(($) => $.training.noProcedure)}
       </p>
       {offerMastery && (
-        <Alert status="success">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>
-              {t(($) => $.mastery.exerciseReady, { name: dog.name })}
-            </Alert.Title>
-            <Button
-              size="sm"
-              variant="secondary"
-              className="mt-2"
-              isDisabled={setStatus.isPending}
-              onPress={() => changeStatus("mastered")}
-            >
-              <CircleCheck className="size-4" aria-hidden="true" />
-              {t(($) => $.status.markMastered)}
-            </Button>
-          </Alert.Content>
-        </Alert>
+        <MasteryPrompt
+          dogName={dog.name}
+          isPending={setStatus.isPending}
+          onMaster={() => changeStatus("mastered")}
+        />
       )}
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-10">
         <DogStat

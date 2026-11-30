@@ -28,6 +28,7 @@ const dogMilestonesSchema = z.object({
   items: z.array(milestoneSchema),
   next: z.object({ count: z.number(), remaining: z.number() }),
 });
+export type DogMilestones = z.infer<typeof dogMilestonesSchema>;
 
 /** US-009. Keyed under the profile, so every profile invalidation refreshes it. */
 export const dogMilestonesQueryOptions = (

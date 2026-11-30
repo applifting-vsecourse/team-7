@@ -1015,5 +1015,36 @@
     },
     "firstTrainingReached": "{{name}} has completed their first training!",
     "trainingReached": "{{name}} has completed training no. {{count}}!"
+  },
+  "playground": {
+    "title": "Gamification preview",
+    "intro": "A development page with the real components and made-up data. Switch scenarios and try the actions; nothing is saved.",
+    "scenario": "Scenario",
+    "completeTraining": "Complete a training",
+    "week": {
+      "title": "Week and streak",
+      "description": "Streak in weeks: one empty week doesn't break it, two in a row do. The per-dog breakdown shows with more dogs.",
+      "active": "Active streak",
+      "paused": "After a break",
+      "broken": "Broken streak",
+      "dogs": "Number of dogs",
+      "oneDog": "1 dog",
+      "threeDogs": "3 dogs"
+    },
+    "mastery": {
+      "title": "Mastered exercise and achieved goal",
+      "description": "The mastery prompt after 3 measured sessions above 80%, and the goal hint once every exercise is mastered.",
+      "near": "Just below the line",
+      "ready": "Ready to master",
+      "goal": "Goal ready to complete",
+      "nearHint": "One of the last 3 measured sessions is at 79%, so the prompt doesn't show."
+    },
+    "milestones": {
+      "title": "Dog milestones",
+      "description": "Trainings 1, 5, 10, 25, 50 and then every 50th, completed goals and anniversaries of the first training.",
+      "fresh": "New dog",
+      "almost": "Just before the 25th",
+      "year": "Over a year together"
+    }
   }
 }
