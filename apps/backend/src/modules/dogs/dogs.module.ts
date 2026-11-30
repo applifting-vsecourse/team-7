@@ -6,6 +6,7 @@ import { DogAvatarsService } from "./avatars/avatars.service";
 import { DogExerciseDetailsController } from "./controllers/dog-exercise-details.controller";
 import { DogMilestonesController } from "./controllers/dog-milestones.controller";
 import { DogSelectionController } from "./controllers/dog-selection.controller";
+import { DogYearRecapController } from "./controllers/dog-year-recap.controller";
 import { DogsController } from "./controllers/dogs.controller";
 import { DogExerciseDetailsService } from "./services/dog-exercise-details.service";
 import { DogMilestonesService } from "./services/dog-milestones.service";
@@ -19,6 +20,7 @@ import { DogSelectionService } from "./services/dog-selection.service";
     DogSelectionController,
     DogExerciseDetailsController,
     DogMilestonesController,
+    DogYearRecapController,
   ],
   providers: [
     DogAvatarsService,

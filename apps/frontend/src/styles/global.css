@@ -61,6 +61,8 @@
   /* A tile acknowledges an achievement, e.g. a training marked completed. */
   --animate-celebrate: celebrate var(--motion-slow) var(--ease-enter);
   --animate-fade: fade var(--motion-draw) var(--ease-enter) backwards;
+  /* A headline number lands with a slam (the year recap story, US-016). */
+  --animate-slam: slam calc(var(--motion-slow) * 2) var(--ease-spring) backwards;
   /* Onboarding tour (#72): the screen dims and the ring settles on its target. */
   --animate-dim: fade var(--motion-tour) var(--ease-enter) backwards;
   /* …and clears when the tour ends. */
@@ -71,6 +73,12 @@
     from {
       opacity: 0;
       translate: 0 0.75rem;
+    }
+  }
+  @keyframes slam {
+    from {
+      opacity: 0;
+      scale: 1.9;
     }
   }
   @keyframes pop {
@@ -321,6 +329,18 @@
       transparent 60%
     ),
     var(--background);
+}
+
+/* The current segment of a story's progress bar fills while the slide is
+   shown (`--story-duration`). Components skip it under reduced motion. */
+@utility story-progress {
+  transform-origin: left;
+  animation: story-progress var(--story-duration, 6s) linear both;
+}
+@keyframes story-progress {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 /* An SVG line draws itself; the element needs pathLength="1". */

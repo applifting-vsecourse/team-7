@@ -67,6 +67,38 @@ describe("dog milestones", () => {
       next: { count: 5, remaining: 4 },
     });
   });
+  describe("year recap (US-016)", () => {
+    const training = (day: number) => ({
+      exercise: { id: "recall", name: "Recall" },
+      completedAt: new Date(Date.UTC(2026, 0, 5 + day * 7, 7)),
+      durationMinutes: 10,
+      successfulAttempts: null,
+      totalAttempts: null,
+    });
+
+    it("is not offered before December, without reading history", async () => {
+      prisma.dog.findFirst.mockResolvedValue({ id: "dog-a" } as never);
+      await expect(
+        service.yearRecap("user-a", "dog-a", "Europe/Prague"),
+      ).resolves.toEqual({ recap: null });
+      expect(prisma.scheduledExercise.findMany).not.toHaveBeenCalled();
+    });
+
+    it("sums the dog's year in December", async () => {
+      vi.setSystemTime(new Date("2026-12-05T12:00:00Z"));
+      prisma.dog.findFirst.mockResolvedValue({ id: "dog-a" } as never);
+      prisma.scheduledExercise.findMany.mockResolvedValue(
+        Array.from({ length: 24 }, (_, day) => training(day)) as never,
+      );
+      prisma.dogGoal.findMany.mockResolvedValue([]);
+      const { recap } = await service.yearRecap("user-a", "dog-a", "UTC");
+      expect(recap).toMatchObject({
+        year: 2026,
+        trainings: 24,
+        handlerType: { kind: "early" },
+      });
+    });
+  });
 });
 
 // Free/locked-dog boundaries are covered in subscription-access.spec.ts.

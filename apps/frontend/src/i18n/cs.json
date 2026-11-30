@@ -1141,5 +1141,47 @@
     "closeHint": "Zbývá doladit: {{name}}. Poslední dny se zaměř hlavně na to.",
     "readyHint": "{{name}} je připravená. Teď hlavně v klidu opakovat.",
     "dayHint": "Hodně štěstí vám oběma! Výsledek pak zapiš k cíli."
+  },
+  "yearRecap": {
+    "title": "{{name}}: váš rok {{year}}",
+    "teaser": "{{trainings}} tréninků a splněné cíle: {{goals}}. Podívej se, jak jste se posunuli.",
+    "play": "Přehrát ohlédnutí",
+    "intro": "{{name}}, tohle byl váš rok na cvičišti.",
+    "tapHint": "Klepni vpravo pro další",
+    "together": "Letos jste spolu odtrénovali",
+    "trainings": "tréninků",
+    "hours": "To je {{hours}} venku.",
+    "busiest": "Nejvíc jste trénovali v měsíci",
+    "perMonth": "Počet tréninků po měsících",
+    "top": "Vaše top cvičení",
+    "times": "{{count}}×",
+    "leap": "Největší posun roku",
+    "type": "Tvůj typ psovoda",
+    "types": {
+      "early": "Ranní ptáče",
+      "evening": "Večerní trenér",
+      "weekend": "Víkendový válečník",
+      "steady": "Vytrvalec"
+    },
+    "typeText": {
+      "early": "{{share}} % tréninků jste dali před devátou ráno.",
+      "evening": "{{share}} % tréninků jste dali po šesté večer.",
+      "weekend": "{{share}} % tréninků připadlo na víkend.",
+      "steady": "Trénovali jste průběžně, kdykoli to šlo."
+    },
+    "streak": "Nejdelší série: {{weeks}}",
+    "goals": "Splněné cíle",
+    "goalsShort": "splněné cíle",
+    "streakShort": "týdnů v sérii",
+    "hoursShort": "hodin venku",
+    "thanks": "Díky za skvělý rok, {{name}}!",
+    "share": "Sdílet",
+    "again": "Znovu",
+    "copied": "Shrnutí je zkopírované",
+    "shareText": "{{name}} a já v roce {{year}}: {{trainings}} tréninků, splněné cíle: {{goals}}, nejdelší série {{weeks}} týdnů. #TrainLoop",
+    "progress": "{{current}} / {{total}}",
+    "close": "Zavřít ohlédnutí",
+    "previous": "Předchozí",
+    "next": "Další"
   }
 }

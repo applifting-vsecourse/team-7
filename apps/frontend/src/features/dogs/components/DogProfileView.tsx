@@ -21,6 +21,7 @@ import { DogStat } from "./DogStat";
 import { DoneSection } from "./DoneSection";
 import { NewDogDisciplineDialog } from "./NewDogDisciplineDialog";
 import { RestoreDogButton } from "./RestoreDogButton";
+import { YearRecapTeaser } from "./YearRecapTeaser";
 
 export function DogProfileView({ dog }: { dog: DogProfile }) {
   const { t } = useTranslation();
@@ -189,6 +190,7 @@ export function DogProfileView({ dog }: { dog: DogProfile }) {
           )}
         </>
       )}
+      <YearRecapTeaser dogId={dog.id} dogName={dog.name} />
       <DogMilestones dogId={dog.id} />
       {dialog === "library" && (
         <AssignDisciplineDialog dog={dog} onClose={() => setDialog(null)} />

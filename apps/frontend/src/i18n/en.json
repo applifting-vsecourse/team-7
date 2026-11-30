@@ -1141,5 +1141,47 @@
     "closeHint": "Still to polish: {{name}}. Focus on it over the last days.",
     "readyHint": "{{name}} is ready. Now just keep repeating calmly.",
     "dayHint": "Good luck to you both! Log the result on the goal afterwards."
+  },
+  "yearRecap": {
+    "title": "{{name}}: your {{year}}",
+    "teaser": "{{trainings}} trainings and goals completed: {{goals}}. See how far you've come.",
+    "play": "Play the recap",
+    "intro": "{{name}}, this was your year on the field.",
+    "tapHint": "Tap right for the next one",
+    "together": "This year you trained together",
+    "trainings": "trainings",
+    "hours": "That's {{hours}} outside.",
+    "busiest": "Your busiest month was",
+    "perMonth": "Trainings per month",
+    "top": "Your top exercises",
+    "times": "{{count}}×",
+    "leap": "Biggest leap of the year",
+    "type": "Your handler type",
+    "types": {
+      "early": "Early bird",
+      "evening": "Evening trainer",
+      "weekend": "Weekend warrior",
+      "steady": "Steady one"
+    },
+    "typeText": {
+      "early": "{{share}} % of trainings before 9 am.",
+      "evening": "{{share}} % of trainings after 6 pm.",
+      "weekend": "{{share}} % of trainings on weekends.",
+      "steady": "You trained steadily, whenever you could."
+    },
+    "streak": "Longest streak: {{weeks}}",
+    "goals": "Completed goals",
+    "goalsShort": "completed goals",
+    "streakShort": "weeks in a row",
+    "hoursShort": "hours outside",
+    "thanks": "Thanks for a great year, {{name}}!",
+    "share": "Share",
+    "again": "Again",
+    "copied": "The summary is copied",
+    "shareText": "{{name}} and me in {{year}}: {{trainings}} trainings, goals completed: {{goals}}, longest streak {{weeks}} weeks. #TrainLoop",
+    "progress": "{{current}} / {{total}}",
+    "close": "Close the recap",
+    "previous": "Previous",
+    "next": "Next"
   }
 }
