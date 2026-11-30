@@ -198,7 +198,8 @@
     "dogProgressLabel": "Splnění po psech",
     "remaining": "Do neděle zbývá {{count}} cvičení.",
     "remainingOne": "Do neděle zbývá {{count}} cvičení.",
-    "remainingFew": "Do neděle zbývají {{count}} cvičení."
+    "remainingFew": "Do neděle zbývají {{count}} cvičení.",
+    "days": "{{value}}"
   },
   "theme": {
     "dark": "Tmavý",
@@ -989,5 +990,30 @@
     "exerciseReady": "{{name}} zvládá toto cvičení: poslední 3 změřené tréninky nad 80 %. Označit ho jako zvládnuté?",
     "goalReady": "Všechna cvičení jsou zvládnutá. Je cíl splněný?",
     "criterion": "Kritérium splnění: {{criterion}}"
+  },
+  "milestones": {
+    "title": "Milníky",
+    "empty": "První milník přijde s prvním dokončeným tréninkem.",
+    "loadError": "Milníky se nepodařilo načíst.",
+    "firstTraining": "První trénink",
+    "training": "{{count}}. trénink",
+    "goal": "Splněný cíl: {{name}}",
+    "months": {
+      "one": "{{count}} měsíc společného tréninku",
+      "few": "{{count}} měsíce společného tréninku",
+      "other": "{{count}} měsíců společného tréninku"
+    },
+    "years": {
+      "one": "{{count}} rok společného tréninku",
+      "few": "{{count}} roky společného tréninku",
+      "other": "{{count}} let společného tréninku"
+    },
+    "next": {
+      "one": "Do {{target}}. tréninku zbývá {{count}} trénink.",
+      "few": "Do {{target}}. tréninku zbývají {{count}} tréninky.",
+      "other": "Do {{target}}. tréninku zbývá {{count}} tréninků."
+    },
+    "firstTrainingReached": "{{name}} má za sebou první trénink!",
+    "trainingReached": "{{name}} má za sebou {{count}}. trénink!"
   }
 }

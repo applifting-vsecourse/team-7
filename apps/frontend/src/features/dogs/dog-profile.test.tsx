@@ -122,6 +122,10 @@ beforeEach(() => {
     ["disciplines", () => [summary]],
     ["disciplines/d1", () => discipline],
     ["dogs/dog-1/disciplines/d1/selection", () => ({ goals: [] })],
+    [
+      "dogs/dog-1/milestones",
+      () => ({ items: [], next: { count: 1, remaining: 1 } }),
+    ],
   ]);
   state.put.mockResolvedValue({});
   state.patch.mockResolvedValue({});
@@ -137,6 +141,68 @@ beforeEach(() => {
   }));
 });
 afterEach(() => vi.restoreAllMocks());
+
+describe("dog milestones", () => {
+  it("lists milestones newest first with the next training milestone", async () => {
+    state.get.set("dogs/dog-1/milestones", () => ({
+      items: [
+        { kind: "anniversary", months: 12, reachedAt: "2026-11-01T10:00:00Z" },
+        {
+          kind: "goal",
+          goal: { id: "g1", name: "Recall" },
+          reachedAt: "2026-10-01T10:00:00Z",
+        },
+        { kind: "trainings", count: 50, reachedAt: "2026-09-01T10:00:00Z" },
+        { kind: "anniversary", months: 3, reachedAt: "2026-02-01T10:00:00Z" },
+        { kind: "trainings", count: 1, reachedAt: "2025-11-01T10:00:00Z" },
+      ],
+      next: { count: 100, remaining: 7 },
+    }));
+    renderRoute();
+    const section = within(
+      (await screen.findByRole("heading", { name: "Milestones" })).closest(
+        "section",
+      )!,
+    );
+    expect(
+      await section.findByText("7 trainings left until training no. 100."),
+    ).toBeInTheDocument();
+    expect(
+      section
+        .getAllByRole("listitem")
+        .map((item) => item.firstChild?.nextSibling?.textContent),
+    ).toEqual([
+      "1 year of training together",
+      "Goal achieved: Recall",
+      "Training no. 50",
+      "3 months of training together",
+      "First training",
+    ]);
+  });
+
+  it("shows the empty state without the next-milestone line", async () => {
+    renderRoute();
+    expect(
+      await screen.findByText(
+        "The first milestone comes with the first completed training.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/left until training/)).not.toBeInTheDocument();
+  });
+
+  it("offers a retry when milestones fail to load", async () => {
+    state.get.set("dogs/dog-1/milestones", () => {
+      throw new Error("offline");
+    });
+    renderRoute();
+    expect(
+      await screen.findByText("Milestones could not be loaded."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+  });
+});
 
 describe("dog profile", () => {
   it("shows the discipline's 30-day average on its card and detail, preserving language", async () => {

@@ -11,6 +11,7 @@ import { withEventFlags } from "@/shared/domain/event-videos";
 import { dogExerciseOrder } from "@/shared/domain/exercise-order";
 import { plannableDogExercise } from "@/shared/domain/exercise-status";
 import { localDayOf } from "@/shared/domain/local-calendar";
+import { isTrainingMilestone } from "@/shared/domain/milestones";
 import {
   assertDogAccess,
   subscriptionAccess,
@@ -236,7 +237,7 @@ export class EventsService {
         throw new BadRequestException("A lesson has no rating or note");
       if (!lesson && result.rating === undefined)
         throw new BadRequestException("Rate the exercise from 1 to 5");
-      return tx.scheduledExercise.update({
+      const updated = await tx.scheduledExercise.update({
         where: { id },
         data: {
           rating: result.rating ?? null,
@@ -256,6 +257,20 @@ export class EventsService {
           undoState: Prisma.DbNull,
         },
       });
+      // US-009: only a first completion can reach a milestone, not an edit.
+      const count = event.completedAt
+        ? 0
+        : await tx.scheduledExercise.count({
+            where: {
+              dogId: event.dogId,
+              deletedAt: null,
+              completedAt: { not: null },
+            },
+          });
+      return {
+        ...updated,
+        milestone: isTrainingMilestone(count) ? { count } : null,
+      };
     });
   }
 

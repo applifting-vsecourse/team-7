@@ -4,9 +4,11 @@ import { AuthModule } from "@/shared/auth/auth.module";
 import { DogAvatarsController } from "./avatars/avatars.controller";
 import { DogAvatarsService } from "./avatars/avatars.service";
 import { DogExerciseDetailsController } from "./controllers/dog-exercise-details.controller";
+import { DogMilestonesController } from "./controllers/dog-milestones.controller";
 import { DogSelectionController } from "./controllers/dog-selection.controller";
 import { DogsController } from "./controllers/dogs.controller";
 import { DogExerciseDetailsService } from "./services/dog-exercise-details.service";
+import { DogMilestonesService } from "./services/dog-milestones.service";
 import { DogSelectionService } from "./services/dog-selection.service";
 
 @Module({
@@ -16,11 +18,13 @@ import { DogSelectionService } from "./services/dog-selection.service";
     DogAvatarsController,
     DogSelectionController,
     DogExerciseDetailsController,
+    DogMilestonesController,
   ],
   providers: [
     DogAvatarsService,
     DogSelectionService,
     DogExerciseDetailsService,
+    DogMilestonesService,
   ],
 })
 export class DogsModule {}

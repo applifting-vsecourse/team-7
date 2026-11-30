@@ -28,7 +28,12 @@ export type EventAction =
     }
   | { type: "delete" | "reopen" };
 
-export function useEventAction(id: string, onClose: () => void) {
+export function useEventAction(
+  id: string,
+  onClose: () => void,
+  /** For the milestone toast (US-009). */
+  dogName: string,
+) {
   const { user } = useSession();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -88,17 +93,30 @@ export function useEventAction(id: string, onClose: () => void) {
           .parse(await api.post(`${path}/reopen`).json());
       }
       const { type, ...body } = action;
-      await api.patch(`${path}/${type}`, { json: body });
-      return null;
+      const saved = await api.patch(`${path}/${type}`, { json: body }).json();
+      // US-009: a first completion may reach a training milestone.
+      return {
+        milestone:
+          z
+            .object({ milestone: z.object({ count: z.number() }).nullish() })
+            .safeParse(saved).data?.milestone ?? null,
+      };
     },
     onSuccess: async (result, action) => {
       // The toast lives beyond the event tile that invalidation may unmount.
-      if (result) {
+      if ("token" in result) {
         showUndo(
           action.type === "delete"
             ? t(($) => $.training.deleted)
             : t(($) => $.training.reopened),
           result.token,
+        );
+      } else if (result.milestone) {
+        const { count } = result.milestone;
+        toast.success(
+          count === 1
+            ? t(($) => $.milestones.firstTrainingReached, { name: dogName })
+            : t(($) => $.milestones.trainingReached, { name: dogName, count }),
         );
       } else {
         toast.success(

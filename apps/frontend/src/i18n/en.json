@@ -198,7 +198,8 @@
     "dogProgressLabel": "Progress by dog",
     "remaining": "{{count}} exercises left before Sunday.",
     "remainingOne": "{{count}} exercise left before Sunday.",
-    "remainingFew": "{{count}} exercises left before Sunday."
+    "remainingFew": "{{count}} exercises left before Sunday.",
+    "days": "{{value}}"
   },
   "theme": {
     "dark": "Dark",
@@ -989,5 +990,30 @@
     "exerciseReady": "{{name}} has got this exercise: the last 3 measured sessions were above 80%. Mark it as mastered?",
     "goalReady": "All exercises are mastered. Is the goal achieved?",
     "criterion": "Completion criterion: {{criterion}}"
+  },
+  "milestones": {
+    "title": "Milestones",
+    "empty": "The first milestone comes with the first completed training.",
+    "loadError": "Milestones could not be loaded.",
+    "firstTraining": "First training",
+    "training": "Training no. {{count}}",
+    "goal": "Goal achieved: {{name}}",
+    "months": {
+      "one": "{{count}} month of training together",
+      "few": "{{count}} months of training together",
+      "other": "{{count}} months of training together"
+    },
+    "years": {
+      "one": "{{count}} year of training together",
+      "few": "{{count}} years of training together",
+      "other": "{{count}} years of training together"
+    },
+    "next": {
+      "one": "{{count}} training left until training no. {{target}}.",
+      "few": "{{count}} trainings left until training no. {{target}}.",
+      "other": "{{count}} trainings left until training no. {{target}}."
+    },
+    "firstTrainingReached": "{{name}} has completed their first training!",
+    "trainingReached": "{{name}} has completed training no. {{count}}!"
   }
 }
