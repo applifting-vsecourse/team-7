@@ -23,6 +23,7 @@ import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
 import { displayedExerciseStatus } from "../lib/exerciseStatus";
 import { goalReady } from "../lib/mastery";
 import { ActionsMenu, type MenuAction } from "./ActionsMenu";
+import { GoalExam } from "./GoalExam";
 import { LastTraining } from "./LastTraining";
 
 export type GoalAction =
@@ -47,6 +48,7 @@ export function DogGoal({
   onStatus,
   onAddExercise,
   onRemove,
+  onExam,
   readOnly = false,
   celebrate = false,
 }: {
@@ -60,6 +62,8 @@ export function DogGoal({
   onStatus: (status: GoalStatus) => void;
   onAddExercise: () => void;
   onRemove: () => void;
+  /** Opens the exam or competition date dialog (US-015). */
+  onExam?: () => void;
   /** An archived dog's goals open, but nothing can be changed. */
   readOnly?: boolean;
   /** The handler has just completed this goal on screen (US-008). */
@@ -123,6 +127,17 @@ export function DogGoal({
   const menu: MenuAction[] = [
     ...(paused ? [resume, complete] : completed ? [resume, pause] : [pause]),
     { id: "add", icon: Plus, label: t(($) => $.disciplines.addExercise) },
+    ...(onExam && !completed
+      ? [
+          {
+            id: "exam",
+            icon: Flag,
+            label: assignment?.examDate
+              ? t(($) => $.exam.edit)
+              : t(($) => $.exam.add),
+          },
+        ]
+      : []),
     {
       id: "remove",
       icon: TrashBin,
@@ -243,6 +258,7 @@ export function DogGoal({
                     onAction={(key) => {
                       if (key === "remove") onRemove();
                       else if (key === "add") onAddExercise();
+                      else if (key === "exam") onExam?.();
                       else onStatus(key as GoalStatus);
                     }}
                   />
@@ -265,6 +281,15 @@ export function DogGoal({
               )}
             </Alert.Content>
           </Alert>
+        )}
+        {assignment && !completed && (
+          <GoalExam
+            assignment={assignment}
+            dogName={dogName}
+            exerciseNames={
+              new Map(goal.exercises.map((item) => [item.id, item.name]))
+            }
+          />
         )}
         {assignment && (
           <>

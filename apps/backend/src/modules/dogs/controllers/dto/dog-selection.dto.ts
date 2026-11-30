@@ -1,11 +1,15 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   ArrayUnique,
   IsArray,
   IsEnum,
   IsNotEmpty,
+  IsOptional,
   IsString,
+  Matches,
+  MaxLength,
+  ValidateIf,
   ValidateNested,
 } from "class-validator";
 import { DogExerciseStatus, DogGoalStatus } from "@/generated/prisma/client";
@@ -52,4 +56,21 @@ export class DogExerciseInputDto {
   @IsString()
   @IsNotEmpty()
   exerciseId!: string;
+}
+
+export class DogGoalExamDto {
+  @ApiProperty({
+    example: "2026-12-14",
+    nullable: true,
+    description: "Local date of the exam or competition; null removes it",
+  })
+  @ValidateIf((_, value) => value !== null)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  date!: string | null;
+
+  @ApiPropertyOptional({ maxLength: 100, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  name?: string | null;
 }

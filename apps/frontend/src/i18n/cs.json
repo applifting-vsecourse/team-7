@@ -1116,5 +1116,30 @@
     "easier": "Na rozjezd něco, co {{dog}} jde: {{exercise}}.",
     "schedule": "Zařadit na dnes",
     "scheduleFor": "Zařadit {{exercise}} na dnes"
+  },
+  "exam": {
+    "add": "Přidat termín zkoušky nebo závodu",
+    "edit": "Upravit termín zkoušky",
+    "dialogTitle": "Termín zkoušky nebo závodu",
+    "dialogHint": "K cíli {{goal}} se zobrazí odpočet a připravenost podle zvládnutých cvičení.",
+    "date": "Datum",
+    "dateRequired": "Vyberte datum.",
+    "name": "Název (nepovinné)",
+    "namePlaceholder": "Zkouška ZZO",
+    "save": "Uložit termín",
+    "remove": "Odebrat termín",
+    "saved": "Termín je uložený",
+    "removed": "Termín je odebraný",
+    "countdown": "Odpočet ke zkoušce",
+    "until": "Do zkoušky zbývá",
+    "today": "Dnes je den D",
+    "defaultName": "Zkouška nebo závod",
+    "chip": "{{count}} d",
+    "readiness": "Připravenost",
+    "mastered": "{{mastered}} z {{total}} cvičení zvládnuto",
+    "farHint": "Na zvládnutí zbývá {{count}} cvičení. Tempo si rozvrhni do týdnů před termínem.",
+    "closeHint": "Zbývá doladit: {{name}}. Poslední dny se zaměř hlavně na to.",
+    "readyHint": "{{name}} je připravená. Teď hlavně v klidu opakovat.",
+    "dayHint": "Hodně štěstí vám oběma! Výsledek pak zapiš k cíli."
   }
 }

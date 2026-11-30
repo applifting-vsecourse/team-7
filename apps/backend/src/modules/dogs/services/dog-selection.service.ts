@@ -301,6 +301,26 @@ export class DogSelectionService {
     });
   }
 
+  async setGoalExam(
+    tx: Prisma.TransactionClient,
+    scope: DogSelectionScope,
+    goalId: string,
+    exam: { date: string | null; name?: string | null },
+  ) {
+    await this.getGoal(tx, scope, goalId);
+    if (exam.date !== null && Number.isNaN(Date.parse(exam.date)))
+      throw new BadRequestException("Choose a valid date");
+    return tx.dogGoal.update({
+      where: { dogId_goalId: { dogId: scope.dogId, goalId } },
+      data: {
+        examDate: exam.date === null ? null : new Date(exam.date),
+        // A name without a date would show nowhere.
+        examName: exam.date === null ? null : exam.name?.trim() || null,
+      },
+      include: goalInclude,
+    });
+  }
+
   async setExerciseStatus(
     tx: Prisma.TransactionClient,
     scope: DogSelectionScope,

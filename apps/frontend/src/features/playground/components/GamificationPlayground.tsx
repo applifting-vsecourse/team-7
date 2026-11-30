@@ -220,6 +220,8 @@ function MasteryDemo() {
   const assignment: DogGoalAssignment = {
     goalId: goal.id,
     status: goalStatus,
+    examDate: null,
+    examName: null,
     exercises: [
       { exerciseId: "e1", status: first },
       { exerciseId: "e2", status: "mastered" },

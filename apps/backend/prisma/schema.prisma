@@ -166,6 +166,9 @@ model DogGoal {
   status      DogGoalStatus @default(in_progress)
   // When the goal was last completed; null unless status is completed (DB check).
   completedAt DateTime?
+  // US-015: a planned exam or competition for this goal; the countdown shows only with a date.
+  examDate    DateTime?     @db.Date
+  examName    String?
   exercises   DogExercise[]
   createdAt   DateTime      @default(now())
 

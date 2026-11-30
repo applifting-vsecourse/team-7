@@ -383,6 +383,32 @@ describe("dog discipline selections API", () => {
     expect(prisma.scheduledExercise.updateMany).not.toHaveBeenCalled();
   });
 
+  it("sets and clears an exam date with its name (US-015)", async () => {
+    expect(
+      (
+        await request("PUT", "/goals/g1/exam", {
+          date: "2026-12-14",
+          name: "  Zkouška ZZO ",
+        })
+      ).status,
+    ).toBe(200);
+    expect(prisma.dogGoal.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: { examDate: new Date("2026-12-14"), examName: "Zkouška ZZO" },
+      }),
+    );
+    expect(
+      (await request("PUT", "/goals/g1/exam", { date: null, name: "Kept?" }))
+        .status,
+    ).toBe(200);
+    expect(prisma.dogGoal.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ data: { examDate: null, examName: null } }),
+    );
+    expect(
+      (await request("PUT", "/goals/g1/exam", { date: "14. 12. 2026" })).status,
+    ).toBe(400);
+  });
+
   it.each(["in_progress", "paused", "mastered"])(
     "sets an exercise %s without touching its goal or trainings",
     async (status) => {

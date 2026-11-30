@@ -17,7 +17,10 @@ import { pluralForm } from "@/lib/plural";
 import { transitionName } from "@/lib/utils";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { disciplineQueryOptions } from "@/features/disciplines/api/disciplinesQueryOptions";
+import {
+  disciplineQueryOptions,
+  type Goal,
+} from "@/features/disciplines/api/disciplinesQueryOptions";
 import { DeleteDialog } from "@/features/disciplines/components/DeleteDialog";
 import { LibraryItemDialog } from "@/features/disciplines/components/LibraryItemDialog";
 import type { LibraryItemValues } from "@/features/disciplines/schemas/libraryItemSchema";
@@ -37,6 +40,7 @@ import { AverageRating } from "./AverageRating";
 import { DogGoal, type GoalAction } from "./DogGoal";
 import { DogStat } from "./DogStat";
 import { DoneSection } from "./DoneSection";
+import { GoalExamDialog } from "./GoalExamDialog";
 import { QueryFeedback } from "./QueryFeedback";
 
 export function DogDisciplineView({
@@ -60,6 +64,8 @@ export function DogDisciplineView({
     dogSelectionQueryOptions(user?.id, dog.id, disciplineId),
   );
   const [celebrating, setCelebrating] = useState<string | null>(null);
+  // US-015: the goal whose exam date is being edited.
+  const [examGoal, setExamGoal] = useState<Goal | null>(null);
   const [creating, setCreating] = useState<
     { type: "goal" } | { type: "exercise"; goalId: string } | null
   >(null);
@@ -170,6 +176,7 @@ export function DogDisciplineView({
         mutate.reset();
         setRemoving({ type: "goal", goalId: goal.id });
       }}
+      onExam={() => setExamGoal(goal)}
     />
   );
   return (
@@ -355,6 +362,23 @@ export function DogDisciplineView({
             <div className="flex flex-col gap-4">{done.map(goalCard)}</div>
           </DoneSection>
         </div>
+      )}
+      {examGoal && (
+        <GoalExamDialog
+          dogId={dog.id}
+          disciplineId={disciplineId}
+          goalId={examGoal.id}
+          goalName={examGoal.name}
+          initial={{
+            date:
+              assignments.find((item) => item.goalId === examGoal.id)
+                ?.examDate ?? null,
+            name:
+              assignments.find((item) => item.goalId === examGoal.id)
+                ?.examName ?? null,
+          }}
+          onClose={() => setExamGoal(null)}
+        />
       )}
       {creating && (
         <LibraryItemDialog

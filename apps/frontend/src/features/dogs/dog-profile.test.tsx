@@ -513,12 +513,14 @@ describe("goal status", () => {
     expect(await menuItems(user, "Recall")).toEqual([
       expect.stringMatching(/^Pause goal/),
       "Add exercise",
+      "Add an exam or competition date",
       expect.stringMatching(/^Unassign goal/),
     ]);
     expect(await menuItems(user, "Stay")).toEqual([
       expect.stringMatching(/^Return to in progress/),
       "Mark as completed",
       "Add exercise",
+      "Add an exam or competition date",
       expect.stringMatching(/^Unassign goal/),
     ]);
     expect(await menuItems(user, "Heel")).toEqual([

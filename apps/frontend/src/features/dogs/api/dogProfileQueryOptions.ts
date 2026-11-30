@@ -38,6 +38,12 @@ const dogGoalSchema = z.object({
   exercises: z.array(
     z.object({ exerciseId: z.string(), status: exerciseStatusSchema }),
   ),
+  // US-015: a planned exam or competition; the API sends a date-time at midnight UTC.
+  examDate: z
+    .string()
+    .nullish()
+    .transform((value) => value?.slice(0, 10) ?? null),
+  examName: z.string().nullish().default(null),
 });
 export type DogProfile = z.infer<typeof dogProfileSchema>;
 export type DogDiscipline = z.infer<typeof dogDisciplineSchema>;

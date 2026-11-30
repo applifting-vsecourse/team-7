@@ -38,6 +38,7 @@ import {
   DogExerciseInputDto,
   DogExerciseSelectionDto,
   DogExerciseStatusDto,
+  DogGoalExamDto,
   DogGoalSelectionDto,
   DogGoalStatusDto,
 } from "./dto/dog-selection.dto";
@@ -252,6 +253,22 @@ export class DogSelectionController {
     const scope = { ...params, userId: user.id };
     return this.selections.run(scope, (tx) =>
       this.selections.setGoalStatus(tx, scope, params.goalId, body.status),
+    );
+  }
+
+  @Put("goals/:goalId/exam")
+  @ApiOperation({
+    summary:
+      "Set or clear the date and name of an exam or competition for the dog's goal (US-015)",
+  })
+  setGoalExam(
+    @User() user: Identity,
+    @Param() params: SelectionParams,
+    @Body() body: DogGoalExamDto,
+  ) {
+    const scope = { ...params, userId: user.id };
+    return this.selections.run(scope, (tx) =>
+      this.selections.setGoalExam(tx, scope, params.goalId, body),
     );
   }
 

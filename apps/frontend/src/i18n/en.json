@@ -1116,5 +1116,30 @@
     "easier": "To warm up, something {{dog}} is good at: {{exercise}}.",
     "schedule": "Plan for today",
     "scheduleFor": "Plan {{exercise}} for today"
+  },
+  "exam": {
+    "add": "Add an exam or competition date",
+    "edit": "Edit the exam date",
+    "dialogTitle": "Exam or competition date",
+    "dialogHint": "The goal {{goal}} will show a countdown and readiness by mastered exercises.",
+    "date": "Date",
+    "dateRequired": "Choose a date.",
+    "name": "Name (optional)",
+    "namePlaceholder": "Obedience exam",
+    "save": "Save date",
+    "remove": "Remove date",
+    "saved": "The date is saved",
+    "removed": "The date is removed",
+    "countdown": "Exam countdown",
+    "until": "Exam in",
+    "today": "Today is the day",
+    "defaultName": "Exam or competition",
+    "chip": "{{count}} d",
+    "readiness": "Readiness",
+    "mastered": "{{mastered}} of {{total}} exercises mastered",
+    "farHint": "{{count}} exercises left to master. Spread them over the weeks before the date.",
+    "closeHint": "Still to polish: {{name}}. Focus on it over the last days.",
+    "readyHint": "{{name}} is ready. Now just keep repeating calmly.",
+    "dayHint": "Good luck to you both! Log the result on the goal afterwards."
   }
 }
