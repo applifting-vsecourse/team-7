@@ -3,6 +3,10 @@ import { PrismaService } from "@/core/prisma/prisma.service";
 import type { Prisma } from "@/generated/prisma/client";
 import { trainingStats } from "@/modules/overview/domain/training-stats";
 import { upcomingEvents } from "@/modules/overview/domain/upcoming-events";
+import {
+  recapWeekStart,
+  weeklyRecap,
+} from "@/modules/overview/domain/weekly-recap";
 import { weeklyStreak } from "@/modules/overview/domain/weekly-streak";
 import { withEventFlags } from "@/shared/domain/event-videos";
 import {
@@ -49,14 +53,15 @@ export class OverviewService {
     // otherwise vanish between the queries and fail its required relations.
     return this.prisma.$transaction(
       async (tx) => {
-        const [records, candidates, completions, plannable] = await Promise.all(
-          [
+        const recapStart = recapWeekStart(calendar);
+        const [records, candidates, completions, plannable, recap] =
+          await Promise.all([
             this.findRecords(tx, scope, calendar),
             this.findCandidates(tx, scope, calendar),
             this.findCompletions(tx, streakScope, calendar),
             this.neglected.findPlannable(userId, visibleDogIds, tx),
-          ],
-        );
+            recapStart && this.findRecap(tx, streakScope, calendar, recapStart),
+          ]);
         const stats = trainingStats(records, calendar);
         const streak = weeklyStreak(
           completions.map(({ completedAt }) => calendar.dayOf(completedAt!)),
@@ -65,6 +70,16 @@ export class OverviewService {
         return {
           today: calendar.today,
           tomorrow: calendar.tomorrow,
+          // US-011: Sunday to Tuesday, a recap of the handler's week, all dogs.
+          weeklyRecap:
+            recap && recapStart
+              ? weeklyRecap(
+                  recap.completions,
+                  recap.planned.map(({ startsAt }) => calendar.dayOf(startsAt)),
+                  recapStart,
+                  calendar.dayOf,
+                )
+              : null,
           stats: {
             ...stats,
             streakWeeks: streak.weeks,
@@ -141,6 +156,50 @@ export class OverviewService {
       where: { ...this.where(scope), completedAt: { not: null, lte: now } },
       select: { completedAt: true },
     });
+  }
+
+  /**
+   * The recap week's completions with eight weeks before it (for the biggest
+   * gain) and everything planned in the week after it.
+   */
+  private async findRecap(
+    db: Prisma.TransactionClient,
+    scope: Scope,
+    { now }: LocalCalendar,
+    weekStart: string,
+  ) {
+    const from = new Date(Date.parse(shiftDay(weekStart, -56)) - dayMs);
+    const nextWeek = shiftDay(weekStart, 7);
+    const [completions, planned] = await Promise.all([
+      db.scheduledExercise.findMany({
+        where: {
+          ...this.where(scope),
+          completedAt: { gte: from, lte: now },
+        },
+        select: {
+          dogId: true,
+          dog: { select: { id: true, name: true } },
+          exerciseId: true,
+          exercise: { select: { id: true, name: true } },
+          completedAt: true,
+          durationMinutes: true,
+          successfulAttempts: true,
+          totalAttempts: true,
+        },
+        orderBy: { completedAt: "asc" },
+      }),
+      db.scheduledExercise.findMany({
+        where: {
+          ...this.where(scope),
+          startsAt: {
+            gte: new Date(Date.parse(nextWeek) - dayMs),
+            lt: new Date(Date.parse(shiftDay(nextWeek, 7)) + dayMs),
+          },
+        },
+        select: { startsAt: true },
+      }),
+    ]);
+    return { completions, planned };
   }
 
   /** Trainings that may fall in the today/tomorrow list, overdue ones included. */

@@ -9,6 +9,7 @@ import {
   IsNotEmpty,
   IsString,
   IsTimeZone,
+  Matches,
   Max,
   Min,
   ValidateNested,
@@ -67,4 +68,17 @@ export class ScheduleInputDto {
   @ValidateNested({ each: true })
   @Type(() => ScheduledExerciseInputDto)
   exercises!: ScheduledExerciseInputDto[];
+}
+
+export class CopyWeekDto {
+  @ApiProperty({ example: "Europe/Prague" })
+  @IsTimeZone()
+  timeZone!: string;
+
+  @ApiProperty({
+    example: "2026-11-23",
+    description: "Monday of the week to copy",
+  })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  weekStart!: string;
 }

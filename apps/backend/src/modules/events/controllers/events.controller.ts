@@ -22,7 +22,11 @@ import {
   UndoEventDto,
 } from "./dto/event-action.dto";
 import { ListEventsDto } from "./dto/list-events.dto";
-import { LessonInputDto, ScheduleInputDto } from "./dto/schedule-input.dto";
+import {
+  CopyWeekDto,
+  LessonInputDto,
+  ScheduleInputDto,
+} from "./dto/schedule-input.dto";
 
 @ApiTags("events")
 @ApiCookieAuth()
@@ -61,6 +65,15 @@ export class EventsController {
   schedule(@User() user: Identity, @Body() input: ScheduleInputDto) {
     return this.events.schedule(user.id, input);
   }
+  @Post("copy-week")
+  @ApiOperation({
+    summary:
+      "Copy a week's plan of the handler's visible dogs to the next week (US-011)",
+  })
+  copyWeek(@User() user: Identity, @Body() input: CopyWeekDto) {
+    return this.events.copyWeek(user.id, input);
+  }
+
   @Post("lessons")
   @ApiOperation({
     summary: "Schedule a lesson with a trainer for an owned active dog",

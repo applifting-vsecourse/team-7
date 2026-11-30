@@ -44,9 +44,31 @@ const weeklyStatsSchema = z.object({
 });
 export type WeeklyStatsData = z.infer<typeof weeklyStatsSchema>;
 
+const weeklyRecapSchema = z.object({
+  weekStart: z.string(),
+  weekEnd: z.string(),
+  completed: z.number(),
+  minutes: z.number(),
+  dogs: z.array(z.object({ id: z.string(), name: z.string() })),
+  biggestGain: z
+    .object({
+      dog: z.object({ id: z.string(), name: z.string() }),
+      exercise: z.object({ id: z.string(), name: z.string() }),
+      delta: z.number(),
+    })
+    .nullable(),
+  nextWeek: z.object({
+    weekStart: z.string(),
+    planned: z.array(z.number()).length(7),
+  }),
+});
+export type WeeklyRecapData = z.infer<typeof weeklyRecapSchema>;
+
 export const overviewSchema = z.object({
   today: z.string(),
   tomorrow: z.string(),
+  // US-011: Sunday to Tuesday only, otherwise null.
+  weeklyRecap: weeklyRecapSchema.nullable().default(null),
   stats: weeklyStatsSchema,
   events: z.array(eventSchema),
   // In-progress disciplines with nothing planned this week (#19), never trained first.

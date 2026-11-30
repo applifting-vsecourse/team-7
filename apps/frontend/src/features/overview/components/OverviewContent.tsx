@@ -18,6 +18,7 @@ import {
 import { overviewQueryOptions } from "../api/overviewQueryOptions";
 import { NeglectedDisciplines } from "./NeglectedDisciplines";
 import { OverviewEvents } from "./OverviewEvents";
+import { WeeklyRecap } from "./WeeklyRecap";
 import { WeeklyStats } from "./WeeklyStats";
 
 export function OverviewContent() {
@@ -110,6 +111,12 @@ export function OverviewContent() {
             {t(($) => $.subscription.pay)}
           </Button>
         </Alert>
+      )}
+      {query.data.weeklyRecap && (
+        <WeeklyRecap
+          recap={query.data.weeklyRecap}
+          weekStart={query.data.stats.weekStart}
+        />
       )}
       <NeglectedDisciplines
         items={query.data.neglected}

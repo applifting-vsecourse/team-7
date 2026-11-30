@@ -261,6 +261,71 @@ describe("exercise scheduling", () => {
   });
 });
 
+describe("copy a week (US-011)", () => {
+  const prisma = mockDeep<PrismaService>();
+  const service = new EventsService(prisma);
+  const input = { weekStart: "2099-11-23", timeZone: "Europe/Prague" };
+  const planned = (
+    startsAt: string,
+    exerciseId: string | null = "recall",
+    dogId = "dog-a",
+  ) => ({
+    kind: exerciseId ? "exercise" : "lesson",
+    dogId,
+    exerciseId,
+    startsAt: new Date(startsAt),
+    durationMinutes: 15,
+  });
+  beforeEach(() => {
+    vi.resetAllMocks();
+    prisma.$transaction.mockImplementation(async (callback: unknown) =>
+      (callback as (tx: unknown) => Promise<unknown>)(prisma),
+    );
+    prisma.subscription.findUnique.mockResolvedValue(null);
+    prisma.dog.findMany.mockResolvedValue([]);
+    prisma.scheduledExercise.createMany.mockResolvedValue({ count: 0 });
+  });
+
+  it("copies plannable trainings and lessons a week later, as open trainings", async () => {
+    prisma.scheduledExercise.findMany
+      .mockResolvedValueOnce([]) // the next week is empty
+      .mockResolvedValueOnce([
+        planned("2099-11-23T07:00:00Z"),
+        planned("2099-11-24T16:00:00Z", null),
+        planned("2099-11-25T07:00:00Z", "mastered"),
+        planned("2099-11-22T22:30:00Z"), // Sunday before, outside the week
+      ] as never);
+    prisma.dogExercise.findMany.mockResolvedValue([
+      { dogId: "dog-a", exerciseId: "recall" },
+    ] as never);
+    await expect(service.copyWeek("user-a", input)).resolves.toEqual({
+      created: 2,
+    });
+    expect(prisma.scheduledExercise.createMany).toHaveBeenCalledWith({
+      data: [
+        { ...planned("2099-11-30T07:00:00Z") },
+        { ...planned("2099-12-01T16:00:00Z", null) },
+      ],
+    });
+  });
+
+  it("leaves a week that already has a plan alone", async () => {
+    prisma.scheduledExercise.findMany.mockResolvedValueOnce([
+      { startsAt: new Date("2099-12-02T07:00:00Z") },
+    ] as never);
+    await expect(service.copyWeek("user-a", input)).rejects.toThrow(
+      "already has a plan",
+    );
+    expect(prisma.scheduledExercise.createMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects a day that is not a Monday", async () => {
+    await expect(
+      service.copyWeek("user-a", { ...input, weekStart: "2099-11-24" }),
+    ).rejects.toThrow("Monday");
+  });
+});
+
 describe("scheduled exercise actions", () => {
   afterEach(() => {
     vi.useRealTimers();

@@ -10,7 +10,12 @@ import { Prisma, type ScheduledExercise } from "@/generated/prisma/client";
 import { withEventFlags } from "@/shared/domain/event-videos";
 import { dogExerciseOrder } from "@/shared/domain/exercise-order";
 import { plannableDogExercise } from "@/shared/domain/exercise-status";
-import { localDayOf } from "@/shared/domain/local-calendar";
+import {
+  dayMs,
+  localDayOf,
+  shiftDay,
+  weekStartOf,
+} from "@/shared/domain/local-calendar";
 import { isTrainingMilestone } from "@/shared/domain/milestones";
 import {
   assertDogAccess,
@@ -146,6 +151,88 @@ export class EventsService {
       });
     });
   }
+  /**
+   * US-011: copies every training planned in a local week (completed or not,
+   * lessons included) to the same weekday and time a week later, as open
+   * trainings. Only the handler's visible dogs, only exercises still
+   * plannable. A week that already has a plan is left alone (409), so a
+   * double tap can't duplicate it.
+   */
+  async copyWeek(
+    userId: string,
+    { weekStart, timeZone }: { weekStart: string; timeZone: string },
+  ) {
+    if (
+      Number.isNaN(Date.parse(weekStart)) ||
+      weekStartOf(weekStart) !== weekStart
+    )
+      throw new BadRequestException("weekStart must be a Monday");
+    const dayOf = localDayOf(timeZone);
+    const nextWeek = shiftDay(weekStart, 7);
+    const range = (start: string) => ({
+      gte: new Date(Date.parse(start) - dayMs),
+      lt: new Date(Date.parse(shiftDay(start, 7)) + dayMs),
+    });
+    const inWeek = (start: string) => (date: Date) => {
+      const day = dayOf(date);
+      return day >= start && day <= shiftDay(start, 6);
+    };
+    return this.prisma.$transaction(async (tx) => {
+      const access = await subscriptionAccess(tx, userId);
+      const where = {
+        dog: { userId, archivedAt: null },
+        ...(!access.isPlus ? { dogId: access.activeDogId ?? "" } : {}),
+        deletedAt: null,
+      };
+      const target = await tx.scheduledExercise.findMany({
+        where: { ...where, startsAt: range(nextWeek) },
+        select: { startsAt: true },
+      });
+      if (target.some(({ startsAt }) => inWeek(nextWeek)(startsAt)))
+        throw new ConflictException("The next week already has a plan");
+      const source = (
+        await tx.scheduledExercise.findMany({
+          where: { ...where, startsAt: range(weekStart) },
+          select: {
+            kind: true,
+            dogId: true,
+            exerciseId: true,
+            startsAt: true,
+            durationMinutes: true,
+          },
+          orderBy: { startsAt: "asc" },
+        })
+      ).filter(({ startsAt }) => inWeek(weekStart)(startsAt));
+      const exerciseIds = [
+        ...new Set(source.flatMap(({ exerciseId }) => exerciseId ?? [])),
+      ];
+      const plannable = new Set(
+        (
+          await tx.dogExercise.findMany({
+            where: {
+              exerciseId: { in: exerciseIds },
+              ...plannableDogExercise(userId),
+            },
+            select: { dogId: true, exerciseId: true },
+          })
+        ).map(({ dogId, exerciseId }) => `${dogId}:${exerciseId}`),
+      );
+      const data = source
+        .filter(
+          ({ kind, dogId, exerciseId }) =>
+            kind === "lesson" || plannable.has(`${dogId}:${exerciseId}`),
+        )
+        .map((event) => ({
+          ...event,
+          startsAt: new Date(event.startsAt.getTime() + 7 * dayMs),
+        }))
+        // Copies of trainings that would land in the past are dropped.
+        .filter(({ startsAt }) => startsAt.getTime() > Date.now());
+      if (data.length > 0) await tx.scheduledExercise.createMany({ data });
+      return { created: data.length };
+    });
+  }
+
   async scheduleLesson(
     userId: string,
     input: Omit<ScheduleInput, "exercises"> & {

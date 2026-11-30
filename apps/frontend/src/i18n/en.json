@@ -1051,5 +1051,29 @@
       "almost": "Just before the 25th",
       "year": "Over a year together"
     }
+  },
+  "weeklyRecap": {
+    "thisWeek": "Your week at a glance",
+    "lastWeek": "Last week at a glance",
+    "subtitle": "{{dogs}} · {{start}} – {{end}}",
+    "trainings": "Trainings",
+    "time": "Time on the field",
+    "biggestGain": "Biggest gain",
+    "gainExercise": "{{dog}}: {{exercise}}",
+    "planNextWeek": "Next week",
+    "planThisWeek": "This week",
+    "dayPlan": "{{day}}: {{count}} planned",
+    "ready": {
+      "one": "{{count}} exercise planned over {{days}}. Have a great week!",
+      "few": "{{count}} exercises planned over {{days}}. Have a great week!",
+      "other": "{{count}} exercises planned over {{days}}. Have a great week!"
+    },
+    "empty": "Nothing is planned yet.",
+    "copy": "Copy last week",
+    "planManually": "Plan manually",
+    "copied": "The plan is ready",
+    "nothingToCopy": "There was nothing to copy from last week.",
+    "alreadyPlanned": "That week already has a plan.",
+    "copyThisWeek": "Copy this week"
   }
 }

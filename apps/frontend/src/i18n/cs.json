@@ -1051,5 +1051,29 @@
       "almost": "Těsně před 25.",
       "year": "Víc než rok spolu"
     }
+  },
+  "weeklyRecap": {
+    "thisWeek": "Tvůj týden v kostce",
+    "lastWeek": "Minulý týden v kostce",
+    "subtitle": "{{dogs}} · {{start}} – {{end}}",
+    "trainings": "Tréninky",
+    "time": "Čas na cvičišti",
+    "biggestGain": "Největší posun",
+    "gainExercise": "{{dog}}: {{exercise}}",
+    "planNextWeek": "Příští týden",
+    "planThisWeek": "Tento týden",
+    "dayPlan": "{{day}}: {{count}} naplánováno",
+    "ready": {
+      "one": "Naplánováno {{count}} cvičení na {{days}}. Hezký týden!",
+      "few": "Naplánována {{count}} cvičení na {{days}}. Hezký týden!",
+      "other": "Naplánováno {{count}} cvičení na {{days}}. Hezký týden!"
+    },
+    "empty": "Zatím tu nic naplánovaného není.",
+    "copy": "Zkopírovat minulý týden",
+    "planManually": "Naplánovat ručně",
+    "copied": "Plán je připravený",
+    "nothingToCopy": "Z minulého týdne nebylo co zkopírovat.",
+    "alreadyPlanned": "Týden už má plán.",
+    "copyThisWeek": "Zkopírovat tento týden"
   }
 }
