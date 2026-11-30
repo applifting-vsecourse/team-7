@@ -64,7 +64,7 @@ describe("dog milestones", () => {
         },
         { kind: "trainings", count: 1, reachedAt: first },
       ],
-      next: { count: 50, remaining: 49 },
+      next: { count: 5, remaining: 4 },
     });
   });
 });

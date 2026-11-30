@@ -356,8 +356,13 @@ describe("scheduled exercise actions", () => {
   });
   it.each([
     [0, { count: 1 }],
+    [4, { count: 5 }],
+    [9, { count: 10 }],
+    [24, { count: 25 }],
     [49, { count: 50 }],
     [50, null],
+    [74, null],
+    [99, { count: 100 }],
   ])(
     "reports a training milestone reached by a first completion (%i before)",
     async (before, milestone) => {
