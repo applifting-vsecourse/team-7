@@ -59,6 +59,7 @@ export function DogDisciplineView({
   const selection = useQuery(
     dogSelectionQueryOptions(user?.id, dog.id, disciplineId),
   );
+  const [celebrating, setCelebrating] = useState<string | null>(null);
   const [creating, setCreating] = useState<
     { type: "goal" } | { type: "exercise"; goalId: string } | null
   >(null);
@@ -142,6 +143,7 @@ export function DogDisciplineView({
     <DogGoal
       key={goal.id}
       readOnly={archived}
+      celebrate={celebrating === goal.id}
       dogId={dog.id}
       dogName={dog.name}
       goal={goal}
@@ -153,15 +155,16 @@ export function DogDisciplineView({
           offer({ reason: "goals", onSuccess: () => mutate.mutate(action) });
         } else mutate.mutate(action);
       }}
-      onStatus={(status) =>
+      onStatus={(status) => {
+        setCelebrating(status === "completed" ? goal.id : null);
         setStatus.mutate({
           kind: "goal",
           disciplineId,
           goalId: goal.id,
           name: goal.name,
           status,
-        })
-      }
+        });
+      }}
       onAddExercise={() => setCreating({ type: "exercise", goalId: goal.id })}
       onRemove={() => {
         mutate.reset();

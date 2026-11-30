@@ -984,5 +984,10 @@
     "videosStored": "You can delete saved videos. Playing them requires Plus.",
     "chooseDogLoadError": "Could not load your dogs.",
     "chooseDogEmpty": "You have no dog to choose."
+  },
+  "mastery": {
+    "exerciseReady": "{{name}} has got this exercise: the last 3 measured sessions were above 80%. Mark it as mastered?",
+    "goalReady": "All exercises are mastered. Is the goal achieved?",
+    "criterion": "Completion criterion: {{criterion}}"
   }
 }
