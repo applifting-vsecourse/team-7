@@ -34,7 +34,9 @@ test("schedule a lesson with a trainer, complete it, delete it and undo", async 
   await test.step("Delete it and undo the deletion", async () => {
     await calendar.lesson(training.dog).getByRole("button").click();
     await dialog.getByRole("button", { name: "Training actions" }).click();
-    await page.getByRole("menuitem", { name: "Delete training" }).click();
+    await page
+      .getByRole("menuitem", { name: "Delete exercise", exact: true })
+      .click();
     await expect(calendar.lesson(training.dog)).toBeHidden();
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(calendar.lesson(training.dog)).toBeVisible();

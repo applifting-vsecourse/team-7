@@ -37,7 +37,9 @@ test("a discipline without training this week is flagged until it is scheduled",
       .trainingDialog(training.exercise)
       .getByRole("button", { name: "Training actions" })
       .click();
-    await page.getByRole("menuitem", { name: "Delete training" }).click();
+    await page
+      .getByRole("menuitem", { name: "Delete exercise", exact: true })
+      .click();
     await expect(calendar.event(training.exercise)).toBeHidden();
     await app.overviewLink.click();
     await expect(row).toBeVisible();

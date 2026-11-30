@@ -1,4 +1,5 @@
 import {
+  type APIRequestContext,
   expect,
   test as base,
   type Page,
@@ -87,7 +88,8 @@ export const test = base.extend<Fixtures>({
     try {
       await login.signIn(credentials.email, credentials.password);
       await expect(app.overviewHeading).toBeVisible();
-      if (await ensurePlus(page.request)) {
+      const upgraded = await ensurePlus(page.request);
+      if ((await removeStaleDogs(page.request)) || upgraded) {
         await page.reload();
         await expect(app.overviewHeading).toBeVisible();
       }
@@ -110,6 +112,37 @@ export const test = base.extend<Fixtures>({
 });
 
 export { expect };
+
+/**
+ * Parallel workers fill the Plus dog limit, so a dog left behind by an
+ * interrupted run blocks adding one. Only dogs older than any running test
+ * are removed, never those of the other workers.
+ */
+async function removeStaleDogs(request: APIRequestContext) {
+  const url = "http://localhost:4050/api/dogs";
+  const response = await request.get(url);
+  expect(response.ok(), "Load test account dogs").toBeTruthy();
+  const dogs = (await response.json()) as {
+    id: string;
+    name: string;
+    createdAt: string;
+  }[];
+  const cutoff = Date.now() - 5 * 60_000;
+  const stale = dogs.filter(
+    (dog) =>
+      dog.name.startsWith("E2E dog ") &&
+      new Date(dog.createdAt).getTime() < cutoff,
+  );
+  for (const dog of stale) {
+    const removed = await request.delete(`${url}/${dog.id}`);
+    // Another worker may have removed it first.
+    expect(
+      removed.ok() || removed.status() === 404,
+      `Removing stale ${dog.name} failed (${removed.status()})`,
+    ).toBeTruthy();
+  }
+  return stale.length > 0;
+}
 
 /** A new dog training a new discipline with one goal and one exercise. */
 export async function trainingPlan(
