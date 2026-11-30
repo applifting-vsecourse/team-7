@@ -73,6 +73,10 @@ describe("dog exercise details", () => {
         rating: 4,
         paused: false,
         hasVideo: true,
+        series: null,
+        seriesId: null,
+        seriesLastAt: null,
+        seriesRemainingCount: 0,
       },
     ]);
     expect(prisma.scheduledExercise.findMany).toHaveBeenCalledWith(

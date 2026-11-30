@@ -22,6 +22,7 @@ import {
   Stopwatch,
 } from "@gravity-ui/icons";
 import {
+  Alert,
   Button,
   buttonVariants,
   Chip,
@@ -57,11 +58,13 @@ import { ExerciseVideos } from "@/features/videos/components/ExerciseVideos";
 
 import { useEventAction } from "../hooks/useEventAction";
 import { isDuplicateDayError } from "../hooks/useMoveEvent";
+import { recurrenceDates } from "../lib/recurrence";
 import {
   eventResultSchema,
   type EventResultValues,
 } from "../schemas/eventResultSchema";
 import { futureScheduleSchema } from "../schemas/scheduleSchema";
+import { RepeatFields } from "./RepeatFields";
 import { ScheduleFields } from "./ScheduleFields";
 import { TrainingMeta } from "./TrainingMeta";
 
@@ -78,7 +81,7 @@ export function ScheduledExerciseDialog({
   onSaved?: () => void;
   onStartClicker?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useSession();
   const [activeClicker, setActiveClicker] = useAtom(clickerAtom);
   const [measurement, setMeasurement] = useState<Measurement | null>(
@@ -100,6 +103,10 @@ export function ScheduledExerciseDialog({
   );
   const [today] = useState(() => new Date());
   const [mode, setMode] = useState<"result" | "schedule">("result");
+  const [scopeDialog, setScopeDialog] = useState<"delete" | "schedule" | null>(
+    null,
+  );
+  const [scope, setScope] = useState<"single" | "following">("single");
   const action = useEventAction(event.id, () => {
     onSaved?.();
     onClose();
@@ -128,10 +135,56 @@ export function ScheduledExerciseDialog({
           date: format(parseISO(event.startsAt), "yyyy-MM-dd"),
           time: format(parseISO(event.startsAt), "HH:mm"),
           durationMinutes: event.durationMinutes,
+          repeat: event.series
+            ? {
+                days: event.series.days,
+                endType: event.series.endType,
+                weeks: event.series.weeks,
+                until: event.series.until.slice(0, 10),
+              }
+            : null,
         },
       ],
     },
   });
+  const row = useWatch({ control: schedule.control, name: "exercises.0" });
+  const ruleChanged =
+    Boolean(event.series) &&
+    (!row.repeat ||
+      row.repeat.endType !== event.series!.endType ||
+      (row.repeat.endType === "date"
+        ? row.repeat.until !== event.series!.until.slice(0, 10)
+        : row.repeat.weeks !== event.series!.weeks) ||
+      [...row.repeat.days].sort((a, b) => a - b).join() !==
+        [...event.series!.days].sort((a, b) => a - b).join());
+  const occurrences = recurrenceDates(row);
+  const last = occurrences.at(-1);
+  const impact =
+    ruleChanged && row.repeat && last
+      ? t(($) => $.recurrence.ruleImpact, {
+          count: Math.max(0, occurrences.length - 1),
+          last: new Intl.DateTimeFormat(i18n.resolvedLanguage ?? "cs", {
+            weekday: "short",
+            day: "numeric",
+            month: "numeric",
+          }).format(parseISO(last)),
+        })
+      : undefined;
+  const saveSchedule = (selectedScope: "single" | "following") => {
+    const value = schedule.getValues().exercises[0]!;
+    action.mutate({
+      type: "schedule",
+      startsAt: new Date(`${value.date}T${value.time}`).toISOString(),
+      durationMinutes: value.durationMinutes,
+      timeZone:
+        event.series?.timeZone ??
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ...(event.seriesId ? { scope: selectedScope } : {}),
+      ...(ruleChanged || (!event.series && value.repeat)
+        ? { repeat: value.repeat ?? null }
+        : {}),
+    });
+  };
   const rating = useWatch({ control: result.control, name: "rating" });
   const closeDialog = () => {
     const resultDraft = result.getValues();
@@ -198,6 +251,29 @@ export function ScheduledExerciseDialog({
     setFillFrom(shownRating);
     setShownRating(rating);
   }
+  if (scopeDialog) {
+    return (
+      <EventScopeDialog
+        event={event}
+        kind={scopeDialog}
+        scope={scope}
+        time={row.time}
+        onScopeChange={setScope}
+        busy={busy}
+        error={action.isError}
+        onBack={() => {
+          action.reset();
+          setScopeDialog(null);
+        }}
+        onClose={closeDialog}
+        onConfirm={() =>
+          scopeDialog === "delete"
+            ? action.mutate({ type: "delete", scope })
+            : saveSchedule(scope)
+        }
+      />
+    );
+  }
   return (
     <Modal.Backdrop
       isOpen
@@ -220,7 +296,9 @@ export function ScheduledExerciseDialog({
           <Modal.Header className="flex-row items-start justify-between gap-3 pr-8">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <Modal.Heading className="text-2xl font-semibold tracking-tight">
-                {event.exercise?.name ?? t(($) => $.lesson.title)}
+                {mode === "schedule"
+                  ? t(($) => $.recurrence.editTitle)
+                  : (event.exercise?.name ?? t(($) => $.lesson.title))}
               </Modal.Heading>
               {mode === "result" && (completed || overdue) && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -273,6 +351,10 @@ export function ScheduledExerciseDialog({
                       if (key === "schedule") {
                         action.reset();
                         setMode("schedule");
+                      } else if (key === "delete" && event.seriesId) {
+                        action.reset();
+                        setScope("single");
+                        setScopeDialog("delete");
                       } else if (key === "delete" || key === "reopen") {
                         action.mutate({ type: key });
                       }
@@ -294,7 +376,7 @@ export function ScheduledExerciseDialog({
                             : t(($) => $.training.reopen)}
                         </Label>
                       </Dropdown.Item>
-                    ) : (
+                    ) : !overdue ? (
                       <Dropdown.Item
                         id="schedule"
                         textValue={t(($) => $.training.move)}
@@ -302,7 +384,7 @@ export function ScheduledExerciseDialog({
                         <Calendar className="size-4" aria-hidden="true" />
                         <Label>{t(($) => $.training.move)}</Label>
                       </Dropdown.Item>
-                    )}
+                    ) : null}
                     <Dropdown.Item
                       id="delete"
                       variant="danger"
@@ -326,13 +408,19 @@ export function ScheduledExerciseDialog({
               }
               if (mode === "schedule") {
                 void schedule.handleSubmit((values) => {
-                  const row = values.exercises[0]!;
-                  action.mutate({
-                    type: "schedule",
-                    startsAt: new Date(`${row.date}T${row.time}`).toISOString(),
-                    durationMinutes: row.durationMinutes,
-                    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                  });
+                  const value = values.exercises[0]!;
+                  const timingChanged =
+                    new Date(`${value.date}T${value.time}`).toISOString() !==
+                      new Date(event.startsAt).toISOString() ||
+                    value.durationMinutes !== event.durationMinutes;
+                  if (event.seriesId && !ruleChanged && !timingChanged) {
+                    closeDialog();
+                  } else if (event.seriesId && !ruleChanged && timingChanged) {
+                    setScope("single");
+                    setScopeDialog("schedule");
+                  } else {
+                    saveSchedule("following");
+                  }
                 })(formEvent);
               } else if (lesson) {
                 formEvent.preventDefault();
@@ -356,7 +444,11 @@ export function ScheduledExerciseDialog({
             }}
           >
             <Modal.Body className="flex flex-col gap-5">
-              <TrainingMeta event={event} />
+              <TrainingMeta
+                event={event}
+                showName={mode === "schedule"}
+                showSchedule={mode !== "schedule"}
+              />
               {mode === "result" && event.exercise && (
                 <section
                   className="flex flex-col gap-2"
@@ -464,12 +556,51 @@ export function ScheduledExerciseDialog({
                 </section>
               )}
               {mode === "schedule" ? (
-                <ScheduleFields
-                  control={schedule.control}
-                  index={0}
-                  isDisabled={busy}
-                  minDate={format(today, "yyyy-MM-dd")}
-                />
+                <div className="flex flex-col gap-5">
+                  <ScheduleFields
+                    control={schedule.control}
+                    index={0}
+                    isDisabled={busy}
+                    minDate={format(today, "yyyy-MM-dd")}
+                  />
+                  <RepeatFields
+                    control={schedule.control}
+                    index={0}
+                    isDisabled={busy}
+                    summary={
+                      impact ??
+                      (event.series && !ruleChanged
+                        ? t(($) => $.recurrence.summary, {
+                            count:
+                              event.seriesRemainingCount ?? occurrences.length,
+                            last: new Intl.DateTimeFormat(
+                              i18n.resolvedLanguage ?? "cs",
+                              {
+                                weekday: "short",
+                                day: "numeric",
+                                month: "numeric",
+                              },
+                            ).format(
+                              parseISO(
+                                event.seriesLastAt ?? event.series.until,
+                              ),
+                            ),
+                          })
+                        : undefined)
+                    }
+                    firstOccurrence={!event.seriesId}
+                  />
+                  {event.seriesId && !row.repeat && (
+                    <Alert status="warning">
+                      <Alert.Indicator />
+                      <Alert.Content>
+                        <Alert.Title>
+                          {t(($) => $.recurrence.stopWarning)}
+                        </Alert.Title>
+                      </Alert.Content>
+                    </Alert>
+                  )}
+                </div>
               ) : (
                 event.exercise && (
                   <>
@@ -585,7 +716,7 @@ export function ScheduledExerciseDialog({
                 )
               )}
               {action.isError && (
-                <p role="alert" className="text-sm text-danger">
+                <p role="alert" className="text-sm text-danger-soft-foreground">
                   {mode === "schedule" && isDuplicateDayError(action.error)
                     ? t(($) => $.training.duplicateDay)
                     : t(($) => $.training.error)}
@@ -631,7 +762,11 @@ export function ScheduledExerciseDialog({
                     }
                   >
                     {mode === "schedule"
-                      ? t(($) => $.training.move)
+                      ? ruleChanged && row.repeat
+                        ? t(($) => $.recurrence.save, {
+                            count: occurrences.length,
+                          })
+                        : t(($) => $.recurrence.saveSingle)
                       : completed
                         ? t(($) => $.training.save)
                         : t(($) => $.training.complete)}
@@ -706,5 +841,139 @@ function ExerciseProcedure({ text }: { text: string }) {
         </Button>
       )}
     </section>
+  );
+}
+
+function EventScopeDialog({
+  event,
+  kind,
+  time,
+  scope,
+  onScopeChange,
+  busy,
+  error,
+  onBack,
+  onClose,
+  onConfirm,
+}: {
+  event: ScheduledEvent;
+  kind: "delete" | "schedule";
+  time: string;
+  scope: "single" | "following";
+  onScopeChange: (scope: "single" | "following") => void;
+  busy: boolean;
+  error: boolean;
+  onBack: () => void;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const { t } = useTranslation();
+  const deleting = kind === "delete";
+  return (
+    <Modal.Backdrop
+      isOpen
+      isDismissable={!busy}
+      isKeyboardDismissDisabled={busy}
+      onOpenChange={(open) => {
+        if (!open && !busy) onClose();
+      }}
+    >
+      <Modal.Container size="lg" scroll="outside">
+        <Modal.Dialog className="bg-background sm:max-w-160">
+          <Modal.CloseTrigger
+            isDisabled={busy}
+            aria-label={t(($) => $.training.close)}
+          />
+          <Modal.Header>
+            <Modal.Heading
+              className={
+                deleting ? undefined : "text-2xl font-semibold tracking-tight"
+              }
+            >
+              {deleting
+                ? t(($) => $.recurrence.deleteTitle)
+                : t(($) => $.recurrence.changeTitle)}
+            </Modal.Heading>
+          </Modal.Header>
+          <Modal.Body className="flex flex-col gap-6">
+            <TrainingMeta event={event} showName />
+            <RadioGroup
+              aria-label={
+                deleting
+                  ? t(($) => $.recurrence.deleteTitle)
+                  : t(($) => $.recurrence.changeTitle)
+              }
+              value={scope}
+              onChange={(value) =>
+                onScopeChange(value as "single" | "following")
+              }
+              isDisabled={busy}
+            >
+              <Radio value="single">
+                <Radio.Content>
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
+                  <Label>{t(($) => $.recurrence.onlyThis)}</Label>
+                </Radio.Content>
+              </Radio>
+              {!event.completedAt && (
+                <Radio value="following">
+                  <Radio.Content>
+                    <Radio.Control>
+                      <Radio.Indicator />
+                    </Radio.Control>
+                    <Label>{t(($) => $.recurrence.thisAndFollowing)}</Label>
+                  </Radio.Content>
+                </Radio>
+              )}
+            </RadioGroup>
+            {scope === "following" && (
+              <Alert role="alert" status={deleting ? "warning" : "accent"}>
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Title>
+                    {t(($) => $.recurrence.followingCount, {
+                      count: event.seriesRemainingCount ?? 1,
+                    })}
+                  </Alert.Title>
+                  <Alert.Description>
+                    {deleting
+                      ? t(($) => $.recurrence.deleteWarning)
+                      : t(($) => $.recurrence.changeWarning, { time })}
+                  </Alert.Description>
+                </Alert.Content>
+              </Alert>
+            )}
+            {error && (
+              <p role="alert" className="text-sm text-danger-soft-foreground">
+                {t(($) => $.training.error)}
+              </p>
+            )}
+          </Modal.Body>
+          <Modal.Footer className="flex-wrap">
+            <Button
+              variant="secondary"
+              className="flex-auto sm:flex-none"
+              isDisabled={busy}
+              onPress={onBack}
+            >
+              {t(($) => $.training.back)}
+            </Button>
+            <Button
+              variant={deleting ? "danger" : "primary"}
+              className="flex-auto sm:flex-none"
+              isPending={busy}
+              isDisabled={busy}
+              onPress={onConfirm}
+            >
+              {deleting
+                ? t(($) => $.training.delete)
+                : t(($) => $.recurrence.saveSingle)}
+            </Button>
+          </Modal.Footer>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
   );
 }

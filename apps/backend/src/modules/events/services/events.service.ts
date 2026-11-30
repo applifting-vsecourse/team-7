@@ -10,7 +10,14 @@ import { Prisma, type ScheduledExercise } from "@/generated/prisma/client";
 import { withEventFlags } from "@/shared/domain/event-videos";
 import { dogExerciseOrder } from "@/shared/domain/exercise-order";
 import { plannableDogExercise } from "@/shared/domain/exercise-status";
+import { shiftDay } from "@/shared/domain/local-calendar";
 import { localDayOf } from "@/shared/domain/local-calendar";
+import {
+  recurrenceDates,
+  localTimeOf,
+  atLocalTime,
+  type RepeatInput,
+} from "@/shared/domain/recurrence";
 import {
   assertDogAccess,
   subscriptionAccess,
@@ -21,6 +28,7 @@ export type ScheduleInput = {
   timeZone: string;
   exercises: {
     exerciseId: string;
+    repeat?: RepeatInput;
     startsAt: string;
     durationMinutes: number;
   }[];
@@ -137,11 +145,35 @@ export class EventsService {
           "Exercise is not assigned to this dog, or it or its goal is not in progress",
         );
       return tx.scheduledExercise.createMany({
-        data: input.exercises.map((item) => ({
-          ...item,
-          dogId: dog.id,
-          startsAt: new Date(item.startsAt),
-        })),
+        data: (
+          await Promise.all(
+            input.exercises.map(async ({ repeat, ...item }) => {
+              const startsAt = new Date(item.startsAt);
+              if (!repeat) return [{ ...item, dogId: dog.id, startsAt }];
+              const { dates, until, time } = recurrenceDates(
+                startsAt,
+                repeat,
+                input.timeZone,
+              );
+              const series = await tx.exerciseSeries.create({
+                data: {
+                  ...repeat,
+                  until,
+                  time,
+                  timeZone: input.timeZone,
+                  startsAt,
+                  durationMinutes: item.durationMinutes,
+                },
+              });
+              return dates.map((date) => ({
+                ...item,
+                dogId: dog.id,
+                startsAt: date,
+                seriesId: series.id,
+              }));
+            }),
+          )
+        ).flat(),
       });
     });
   }
@@ -150,6 +182,7 @@ export class EventsService {
     input: Omit<ScheduleInput, "exercises"> & {
       startsAt: string;
       durationMinutes: number;
+      repeat?: RepeatInput;
     },
   ) {
     this.validateDate(input.startsAt, input.timeZone);
@@ -159,6 +192,34 @@ export class EventsService {
       select: { id: true },
     });
     if (!dog) throw new NotFoundException("Dog not found");
+    if (input.repeat)
+      return this.prisma.$transaction(async (tx) => {
+        const startsAt = new Date(input.startsAt);
+        const { dates, until, time } = recurrenceDates(
+          startsAt,
+          input.repeat!,
+          input.timeZone,
+        );
+        const series = await tx.exerciseSeries.create({
+          data: {
+            ...input.repeat!,
+            until,
+            time,
+            timeZone: input.timeZone,
+            startsAt,
+            durationMinutes: input.durationMinutes,
+          },
+        });
+        return tx.scheduledExercise.createMany({
+          data: dates.map((date) => ({
+            kind: "lesson",
+            dogId: dog.id,
+            startsAt: date,
+            durationMinutes: input.durationMinutes,
+            seriesId: series.id,
+          })),
+        });
+      });
     return this.prisma.scheduledExercise.create({
       data: {
         kind: "lesson",
@@ -268,7 +329,13 @@ export class EventsService {
   async move(
     userId: string,
     id: string,
-    input: { startsAt: string; durationMinutes: number; timeZone: string },
+    input: {
+      startsAt: string;
+      durationMinutes: number;
+      timeZone: string;
+      repeat?: RepeatInput | null;
+      scope?: "single" | "following";
+    },
   ) {
     this.validateDate(input.startsAt, input.timeZone);
     const startsAt = new Date(input.startsAt);
@@ -276,6 +343,28 @@ export class EventsService {
       const event = await this.owned(tx, userId, id);
       if (event.completedAt)
         throw new ConflictException("Completed exercises cannot be moved");
+      if (
+        localDayOf(input.timeZone)(event.startsAt) <
+        localDayOf(input.timeZone)(new Date())
+      )
+        throw new ConflictException("Past exercises cannot be moved");
+      const series = event.seriesId
+        ? await tx.exerciseSeries.findUnique({ where: { id: event.seriesId } })
+        : null;
+      const ruleChanged =
+        input.repeat !== undefined &&
+        (input.repeat === null
+          ? !!series
+          : !series ||
+            [...input.repeat.days].sort((a, b) => a - b).join() !==
+              [...series.days].sort((a, b) => a - b).join() ||
+            input.repeat.endType !== series.endType ||
+            (input.repeat.endType === "weeks"
+              ? input.repeat.weeks !== series.weeks
+              : input.repeat.until !== series.until));
+      if (ruleChanged || (series && input.scope === "following")) {
+        return this.moveFollowing(tx, event, input, series, ruleChanged);
+      }
       // A move must not give the dog the same exercise twice on one day in the
       // handler's timezone. 26 hours either side covers DST days. Lessons have
       // no exercise, so any number of them may share a day.
@@ -314,8 +403,237 @@ export class EventsService {
     });
   }
 
+  private async moveFollowing(
+    tx: Prisma.TransactionClient,
+    event: ScheduledExercise,
+    input: {
+      startsAt: string;
+      durationMinutes: number;
+      timeZone: string;
+      repeat?: RepeatInput | null;
+    },
+    series: {
+      id: string;
+      days: number[];
+      endType: string;
+      weeks: number;
+      until: string;
+      timeZone: string;
+    } | null,
+    ruleChanged: boolean,
+  ) {
+    const startsAt = new Date(input.startsAt);
+    const events = series
+      ? await tx.scheduledExercise.findMany({
+          where: {
+            seriesId: series.id,
+            completedAt: null,
+            deletedAt: null,
+            startsAt: { gte: event.startsAt },
+          },
+          orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+        })
+      : [event];
+    if (input.repeat === null) {
+      const token = randomUUID();
+      await this.checkOccurrenceDates(
+        tx,
+        event,
+        events,
+        [startsAt],
+        input.timeZone,
+      );
+      for (const item of events)
+        await tx.scheduledExercise.update({
+          where: { id: item.id },
+          data: {
+            ...(item.id === event.id
+              ? {
+                  startsAt,
+                  durationMinutes: input.durationMinutes,
+                  seriesId: null,
+                }
+              : { deletedAt: new Date() }),
+            undoToken: token,
+            undoState: this.snapshot(item),
+          },
+        });
+      return { token, count: Math.max(0, events.length - 1) };
+    }
+    if (!ruleChanged && series) {
+      const dayOf = localDayOf(input.timeZone);
+      const delta = Math.round(
+        (Date.parse(dayOf(startsAt)) - Date.parse(dayOf(event.startsAt))) /
+          86400000,
+      );
+      const time = localTimeOf(startsAt, input.timeZone);
+      const dates = events.map((item) =>
+        atLocalTime(
+          shiftDay(dayOf(item.startsAt), delta),
+          time,
+          input.timeZone,
+        ),
+      );
+      await this.checkOccurrenceDates(tx, event, events, dates, input.timeZone);
+      const next = await tx.exerciseSeries.create({
+        data: {
+          days: series.days.map(
+            (day) => ((((day - 1 + delta) % 7) + 7) % 7) + 1,
+          ),
+          endType: series.endType,
+          weeks: series.weeks,
+          until: shiftDay(series.until, delta),
+          time,
+          timeZone: input.timeZone,
+          startsAt,
+          durationMinutes: input.durationMinutes,
+        },
+      });
+      await tx.exerciseSeries.update({
+        where: { id: series.id },
+        data: {
+          until: shiftDay(localDayOf(series.timeZone)(event.startsAt), -1),
+        },
+      });
+      for (const [index, item] of events.entries())
+        await tx.scheduledExercise.update({
+          where: { id: item.id },
+          data: {
+            startsAt: dates[index]!,
+            seriesId: next.id,
+            durationMinutes: input.durationMinutes,
+            undoToken: null,
+            undoState: Prisma.DbNull,
+          },
+        });
+      return { count: events.length };
+    }
+    const repeat = input.repeat!;
+    const generated = recurrenceDates(startsAt, repeat, input.timeZone);
+    const { until, time } = generated;
+    const dates = await this.checkOccurrenceDates(
+      tx,
+      event,
+      events,
+      generated.dates,
+      input.timeZone,
+      true,
+    );
+    // Split the rule, leaving previous and completed occurrences linked to their
+    // original rule. Reuse unfinished rows to preserve their videos and notes.
+    const next = await tx.exerciseSeries.create({
+      data: {
+        ...repeat,
+        until,
+        time,
+        timeZone: input.timeZone,
+        startsAt,
+        durationMinutes: input.durationMinutes,
+      },
+    });
+    if (series)
+      await tx.exerciseSeries.update({
+        where: { id: series.id },
+        data: {
+          until: shiftDay(localDayOf(series.timeZone)(event.startsAt), -1),
+        },
+      });
+    // Keep the selected occurrence as the first row even if it is an exception.
+    const ordered = [event, ...events.filter((item) => item.id !== event.id)];
+    for (
+      let index = 0;
+      index < Math.max(ordered.length, dates.length);
+      index++
+    ) {
+      const item = ordered[index];
+      const date = dates[index];
+      if (item)
+        await tx.scheduledExercise.update({
+          where: { id: item.id },
+          data: date
+            ? {
+                startsAt: date,
+                durationMinutes: input.durationMinutes,
+                seriesId: next.id,
+                undoToken: null,
+                undoState: Prisma.DbNull,
+              }
+            : {
+                deletedAt: new Date(),
+                undoToken: null,
+                undoState: Prisma.DbNull,
+              },
+        });
+      else if (date)
+        await tx.scheduledExercise.create({
+          data: {
+            dogId: event.dogId,
+            exerciseId: event.exerciseId,
+            kind: event.kind,
+            startsAt: date,
+            durationMinutes: input.durationMinutes,
+            seriesId: next.id,
+          },
+        });
+    }
+    return { count: dates.length };
+  }
+
+  /** Match the existing single-occurrence move constraint before writing any
+   * rows. Completed sessions in the same series survive rule regeneration and
+   * already satisfy that day's occurrence. */
+  private async checkOccurrenceDates(
+    tx: Prisma.TransactionClient,
+    event: ScheduledExercise,
+    changing: ScheduledExercise[],
+    dates: Date[],
+    timeZone: string,
+    preserveCompleted = false,
+  ) {
+    if (event.kind === "lesson" || !dates.length) return dates;
+    const excluded = new Set(changing.map((item) => item.id));
+    const existing = await tx.scheduledExercise.findMany({
+      where: {
+        dogId: event.dogId,
+        exerciseId: event.exerciseId,
+        deletedAt: null,
+        id: { notIn: [...excluded] },
+        startsAt: {
+          gt: new Date(Math.min(...dates.map(Number)) - 26 * 3600000),
+          lt: new Date(Math.max(...dates.map(Number)) + 26 * 3600000),
+        },
+      },
+    });
+    const dayOf = localDayOf(timeZone);
+    const seen = new Set<string>();
+    return dates.filter((date, index) => {
+      const day = dayOf(date);
+      const other = existing.filter(
+        (item) => !excluded.has(item.id) && dayOf(item.startsAt) === day,
+      );
+      if (
+        preserveCompleted &&
+        index > 0 &&
+        other.length &&
+        other.every(
+          (item) => item.seriesId === event.seriesId && item.completedAt,
+        )
+      )
+        return false;
+      if (other.length || seen.has(day))
+        throw new ConflictException(
+          "This dog already has this exercise scheduled on that day",
+        );
+      seen.add(day);
+      return true;
+    });
+  }
+
   private snapshot(event: ScheduledExercise) {
     return {
+      startsAt: event.startsAt.toISOString(),
+      durationMinutes: event.durationMinutes,
+      seriesId: event.seriesId ?? null,
       rating: event.rating,
       successfulAttempts: event.successfulAttempts ?? null,
       totalAttempts: event.totalAttempts ?? null,
@@ -326,57 +644,106 @@ export class EventsService {
     };
   }
 
-  discard(userId: string, id: string, action: "delete" | "reopen") {
+  discard(
+    userId: string,
+    id: string,
+    action: "delete" | "reopen",
+    scope: "single" | "following" = "single",
+  ) {
     return this.prisma.$transaction(async (tx) => {
       const event = await this.owned(tx, userId, id);
       if (action === "reopen" && !event.completedAt)
         throw new ConflictException("Exercise is not completed");
       const token = randomUUID();
-      await tx.scheduledExercise.update({
-        where: { id },
-        data: {
-          ...(action === "delete"
-            ? { deletedAt: new Date() }
-            : {
-                rating: null,
-                note: null,
+      const events =
+        action === "delete" && scope === "following" && event.seriesId
+          ? await tx.scheduledExercise.findMany({
+              where: {
+                seriesId: event.seriesId,
                 completedAt: null,
-                successfulAttempts: null,
-                totalAttempts: null,
-                elapsedSeconds: null,
-              }),
-          undoToken: token,
-          undoState: this.snapshot(event),
-        },
-      });
-      return { token };
+                deletedAt: null,
+                startsAt: { gte: event.startsAt },
+              },
+            })
+          : [event];
+      for (const item of events)
+        await tx.scheduledExercise.update({
+          where: { id: item.id },
+          data: {
+            ...(action === "delete"
+              ? { deletedAt: new Date() }
+              : {
+                  rating: null,
+                  note: null,
+                  completedAt: null,
+                  successfulAttempts: null,
+                  totalAttempts: null,
+                  elapsedSeconds: null,
+                }),
+            undoToken: token,
+            undoState: this.snapshot(item),
+          },
+        });
+      return { token, count: events.length };
     });
   }
 
   undo(userId: string, id: string, token: string) {
     return this.prisma.$transaction(async (tx) => {
       const event = await this.owned(tx, userId, id, true);
-      if (event.undoToken !== token || !event.undoState)
-        throw new ConflictException("This action can no longer be undone");
-      const previous = event.undoState as ReturnType<EventsService["snapshot"]>;
-      const { count } = await tx.scheduledExercise.updateMany({
-        where: { id, undoToken: token },
-        data: {
-          rating: previous.rating,
-          successfulAttempts: previous.successfulAttempts ?? null,
-          totalAttempts: previous.totalAttempts ?? null,
-          elapsedSeconds: previous.elapsedSeconds ?? null,
-          note: previous.note,
-          completedAt: previous.completedAt
-            ? new Date(previous.completedAt)
-            : null,
-          deletedAt: previous.deletedAt ? new Date(previous.deletedAt) : null,
-          undoToken: null,
-          undoState: Prisma.DbNull,
+      const events = await tx.scheduledExercise.findMany({
+        where: {
+          undoToken: token,
+          dog: { userId, archivedAt: null },
         },
       });
-      if (!count)
+      const anchorMatches = event.undoToken === token && !!event.undoState;
+      const seriesMatches =
+        event.seriesId &&
+        events.length > 0 &&
+        events.every((item) => item.seriesId === event.seriesId);
+      if (!anchorMatches && !seriesMatches)
         throw new ConflictException("This action can no longer be undone");
+      // The anchor can be retained when stopping repetition; all changed rows
+      // carry the same token, so one undo restores the entire operation.
+
+      for (const item of events.length ? events : [event]) {
+        if (!item.undoState)
+          throw new ConflictException("This action can no longer be undone");
+        const previous = item.undoState as ReturnType<
+          EventsService["snapshot"]
+        > & { seriesUndo?: { id: string; until: string } };
+        const { count } = await tx.scheduledExercise.updateMany({
+          where: { id: item.id, undoToken: token },
+          data: {
+            ...(previous.startsAt
+              ? {
+                  startsAt: new Date(previous.startsAt),
+                  durationMinutes: previous.durationMinutes,
+                  seriesId: previous.seriesId,
+                }
+              : {}),
+            rating: previous.rating,
+            successfulAttempts: previous.successfulAttempts ?? null,
+            totalAttempts: previous.totalAttempts ?? null,
+            elapsedSeconds: previous.elapsedSeconds ?? null,
+            note: previous.note,
+            completedAt: previous.completedAt
+              ? new Date(previous.completedAt)
+              : null,
+            deletedAt: previous.deletedAt ? new Date(previous.deletedAt) : null,
+            undoToken: null,
+            undoState: Prisma.DbNull,
+          },
+        });
+        if (!count)
+          throw new ConflictException("This action can no longer be undone");
+        if (previous.seriesUndo)
+          await tx.exerciseSeries.update({
+            where: { id: previous.seriesUndo.id },
+            data: { until: previous.seriesUndo.until },
+          });
+      }
       return { restored: true };
     });
   }

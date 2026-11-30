@@ -5,6 +5,7 @@ import { createUser } from "./create-user";
 import { seedDisciplines } from "./seed-disciplines";
 import { seedDogs } from "./seed-dogs";
 import { seedEvents } from "./seed-events";
+import { seedRecurrence } from "./seed-recurrence";
 
 export const seedDatabase = async (
   prisma: PrismaService,
@@ -24,13 +25,14 @@ export const seedDatabase = async (
     await seedDogs(prisma);
     await seedDisciplines(prisma);
     await seedEvents(prisma);
+    await seedRecurrence(prisma);
     return;
   }
 
   // Drop existing database data from all tables
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE TABLE "dog", "session", "account", "verification", "user" RESTART IDENTITY CASCADE;',
+      'TRUNCATE TABLE "exercise_series", "dog", "session", "account", "verification", "user" RESTART IDENTITY CASCADE;',
     );
   } catch (error) {
     console.error("Error truncating tables:", error);
@@ -81,4 +83,5 @@ export const seedDatabase = async (
   await seedDogs(prisma);
   await seedDisciplines(prisma);
   await seedEvents(prisma);
+  await seedRecurrence(prisma);
 };

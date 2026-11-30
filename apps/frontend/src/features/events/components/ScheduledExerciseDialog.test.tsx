@@ -45,11 +45,15 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const state = vi.hoisted(() => ({
-  patch: vi.fn(async () => ({})),
+  patch: vi.fn<(path: string, options?: unknown) => Promise<unknown>>(
+    async () => ({}),
+  ),
   post: vi.fn<(path: string, options?: unknown) => Promise<unknown>>(
     async () => ({}),
   ),
-  remove: vi.fn(async () => ({ token: "undo-token" })),
+  remove: vi.fn<
+    (path: string, options?: unknown) => Promise<{ token: string }>
+  >(async () => ({ token: "undo-token" })),
   validateVideo: vi.fn<(file: File) => Promise<void>>(async () => {}),
 }));
 vi.mock("@/features/auth/hooks/useSession", () => ({
@@ -65,12 +69,16 @@ vi.mock("@/lib/api-client", () => ({
       json: async () =>
         path === "users/me/subscription" ? createPlusSubscription() : [],
     }),
-    patch: state.patch,
+    patch: (path: string, options?: unknown) => ({
+      json: () => state.patch(path, options),
+    }),
     post: (path: string, options?: unknown) =>
       path.endsWith("reopen")
         ? { json: async () => ({ token: "undo-token" }) }
         : state.post(path, options),
-    delete: () => ({ json: state.remove }),
+    delete: (path: string, options?: unknown) => ({
+      json: () => state.remove(path, options),
+    }),
   },
 }));
 const event: ScheduledEvent = {
@@ -308,7 +316,7 @@ describe("scheduled exercise dialog", () => {
     await user.type(screen.getByLabelText("Note"), "Keep draft");
     await user.click(screen.getByRole("button", { name: "Training actions" }));
     await user.click(
-      await screen.findByRole("menuitem", { name: "Reschedule" }),
+      await screen.findByRole("menuitem", { name: "Edit schedule" }),
     );
     expect(
       screen.queryByRole("region", { name: "Videos" }),
@@ -316,7 +324,7 @@ describe("scheduled exercise dialog", () => {
     fireEvent.change(screen.getByLabelText("Date"), {
       target: { value: "2000-01-01" },
     });
-    await user.click(screen.getByRole("button", { name: "Reschedule" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(
       await screen.findByText("Choose today or a future date."),
     ).toBeInTheDocument();
@@ -332,7 +340,7 @@ describe("scheduled exercise dialog", () => {
     const { user, close } = setup();
     await user.click(screen.getByRole("button", { name: "Training actions" }));
     await user.click(
-      await screen.findByRole("menuitem", { name: "Reschedule" }),
+      await screen.findByRole("menuitem", { name: "Edit schedule" }),
     );
     fireEvent.change(screen.getByLabelText("Date"), {
       target: { value: "2099-02-03" },
@@ -340,7 +348,7 @@ describe("scheduled exercise dialog", () => {
     fireEvent.change(screen.getByLabelText("Start"), {
       target: { value: "18:30" },
     });
-    await user.click(screen.getByRole("button", { name: "Reschedule" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
     expect(state.patch).toHaveBeenCalledWith("events/event-a/schedule", {
       json: {
@@ -361,12 +369,12 @@ describe("scheduled exercise dialog", () => {
     const { user, close } = setup();
     await user.click(screen.getByRole("button", { name: "Training actions" }));
     await user.click(
-      await screen.findByRole("menuitem", { name: "Reschedule" }),
+      await screen.findByRole("menuitem", { name: "Edit schedule" }),
     );
     fireEvent.change(screen.getByLabelText("Date"), {
       target: { value: "2099-02-03" },
     });
-    await user.click(screen.getByRole("button", { name: "Reschedule" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This dog already has this exercise planned for that day.",
     );
@@ -389,7 +397,7 @@ describe("scheduled exercise dialog", () => {
       await screen.findByRole("menuitem", { name: "Return to planned" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("menuitem", { name: "Reschedule" }),
+      screen.queryByRole("menuitem", { name: "Edit schedule" }),
     ).not.toBeInTheDocument();
   });
   it("deletes and can undo after the dialog unmounts", async () => {
@@ -397,7 +405,7 @@ describe("scheduled exercise dialog", () => {
     const { user, close, unmount } = setup();
     await user.click(screen.getByRole("button", { name: "Training actions" }));
     await user.click(
-      await screen.findByRole("menuitem", { name: "Delete training" }),
+      await screen.findByRole("menuitem", { name: "Delete exercise" }),
     );
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
     const undoAction = success.mock.calls.find(
@@ -422,7 +430,7 @@ describe("scheduled exercise dialog", () => {
     const { user, close } = setup();
     await user.click(screen.getByRole("button", { name: "Training actions" }));
     await user.click(
-      await screen.findByRole("menuitem", { name: "Delete training" }),
+      await screen.findByRole("menuitem", { name: "Delete exercise" }),
     );
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
     const undoAction = success.mock.calls.find(
@@ -526,5 +534,69 @@ describe("lesson with a trainer (Figma L5–L10)", () => {
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Close" }));
     expect(close).toHaveBeenCalled();
+  });
+});
+
+describe("recurring exercise scopes", () => {
+  const recurring: ScheduledEvent = {
+    ...event,
+    seriesId: "series-a",
+    seriesRemainingCount: 8,
+    series: {
+      days: [1, 3],
+      endType: "date",
+      weeks: 4,
+      until: "2099-02-02",
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    },
+  };
+  it("asks for scope after a time change and preserves the rule for a single exception", async () => {
+    const { user, close } = setup(recurring);
+    await user.click(screen.getByRole("button", { name: "Training actions" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Edit schedule" }),
+    );
+    fireEvent.change(screen.getByLabelText("Start"), {
+      target: { value: "18:30" },
+    });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByRole("radio", { name: "Only this exercise" }),
+    ).toBeChecked();
+    expect(state.patch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(state.patch).toHaveBeenCalledWith("events/event-a/schedule", {
+      json: {
+        startsAt: new Date("2099-01-02T18:30").toISOString(),
+        durationMinutes: 10,
+        timeZone: recurring.series!.timeZone,
+        scope: "single",
+      },
+    });
+  });
+  it("requires a scope choice before deleting a series occurrence", async () => {
+    const { user } = setup(recurring);
+    await user.click(screen.getByRole("button", { name: "Training actions" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Delete exercise" }),
+    );
+    expect(
+      await screen.findByRole("radio", { name: "Only this exercise" }),
+    ).toBeChecked();
+    expect(state.remove).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("radio", { name: "This and all following" }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Earlier and completed exercises",
+    );
+    await user.click(screen.getByRole("button", { name: "Delete exercise" }));
+    await waitFor(() =>
+      expect(state.remove).toHaveBeenCalledWith("events/event-a", {
+        searchParams: { scope: "following" },
+      }),
+    );
   });
 });

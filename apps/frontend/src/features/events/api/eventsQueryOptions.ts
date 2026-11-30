@@ -23,6 +23,19 @@ export const eventSchema = z.object({
   id: z.string(),
   // A lesson with a trainer (#70) has a dog and a time only: no exercise or result.
   kind: z.enum(["exercise", "lesson"]),
+  seriesId: z.string().nullable().optional(),
+  series: z
+    .object({
+      days: z.array(z.number()),
+      endType: z.enum(["weeks", "date"]),
+      weeks: z.number(),
+      until: z.string(),
+      timeZone: z.string(),
+    })
+    .nullable()
+    .optional(),
+  seriesRemainingCount: z.number().optional(),
+  seriesLastAt: z.string().nullable().optional(),
   dogId: z.string(),
   startsAt: z.string(),
   durationMinutes: z.number(),

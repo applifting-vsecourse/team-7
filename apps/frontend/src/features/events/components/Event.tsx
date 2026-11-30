@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import type { ScheduledEvent } from "../api/eventsQueryOptions";
 import type { DraggedEvent } from "../lib/calendarDrag";
 import {
+  ArrowsRotateRight,
   CircleCheck,
   CircleExclamation,
   CirclePause,
@@ -228,6 +229,12 @@ export function Event({
               ).format(durationMinutes),
             })}
           </span>
+          {scheduledEvent?.seriesId && (
+            <ArrowsRotateRight
+              className="size-3 shrink-0"
+              aria-label={t(($) => $.recurrence.repeat)}
+            />
+          )}
         </p>
         {isUpcoming ? (
           <span className="sr-only">{t(($) => $.events.upcoming)}</span>
@@ -275,12 +282,10 @@ export function Event({
             <div className="flex h-3 items-center">
               <Separator variant="secondary" />
             </div>
-            <p className="text-xs leading-5 font-medium text-muted">
-              {dogName}
-            </p>
+            <p className="text-xs leading-5 font-medium">{dogName}</p>
             {!isLesson && (
               <>
-                <p className="text-xs leading-5 wrap-break-word text-muted">
+                <p className="text-xs leading-5 wrap-break-word">
                   {discipline}
                 </p>
                 <Heading

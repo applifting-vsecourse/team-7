@@ -271,6 +271,7 @@ describe("scheduled exercise actions", () => {
   const now = new Date("2026-10-24T12:00:00Z");
   const event = {
     id: "event-a",
+    seriesId: null,
     kind: "exercise" as const,
     dogId: "dog-a",
     exerciseId: "exercise-a",
@@ -380,6 +381,9 @@ describe("scheduled exercise actions", () => {
       });
       const { token } = await service.discard("user-a", event.id, action);
       const snapshot = {
+        startsAt: event.startsAt.toISOString(),
+        durationMinutes: event.durationMinutes,
+        seriesId: null,
         rating: 4,
         successfulAttempts: null,
         totalAttempts: null,
@@ -585,3 +589,205 @@ vi.mock("@/shared/subscription/subscription-access", async (original) => ({
   assertPlus: async () => {},
   lockSubscription: async () => {},
 }));
+
+describe("recurring occurrences", () => {
+  const prisma = mockDeep<PrismaService>();
+  const service = new EventsService(prisma);
+  const anchor = {
+    id: "anchor",
+    seriesId: "series",
+    kind: "exercise" as const,
+    dogId: "dog",
+    exerciseId: "exercise",
+    startsAt: new Date("2099-06-10T08:00:00Z"),
+    durationMinutes: 10,
+    rating: null,
+    successfulAttempts: null,
+    totalAttempts: null,
+    elapsedSeconds: null,
+    note: null,
+    completedAt: null,
+    deletedAt: null,
+    undoToken: null,
+    undoState: null,
+    createdAt: new Date("2099-06-01T00:00:00Z"),
+  };
+  beforeEach(() => {
+    vi.resetAllMocks();
+    prisma.$transaction.mockImplementation(async (callback: unknown) =>
+      (callback as (tx: unknown) => Promise<unknown>)(prisma),
+    );
+    prisma.scheduledExercise.findFirst.mockResolvedValue(anchor);
+    prisma.scheduledExercise.findMany.mockResolvedValue([
+      anchor,
+      { ...anchor, id: "next", startsAt: new Date("2099-06-17T08:00:00Z") },
+    ]);
+    prisma.exerciseSeries.create.mockResolvedValue({
+      id: "next-series",
+    } as never);
+    prisma.exerciseSeries.findUnique.mockResolvedValue({
+      id: "series",
+      days: [3],
+      endType: "weeks",
+      weeks: 4,
+      until: "2099-07-07",
+      timeZone: "Europe/Prague",
+      time: "10:00:00",
+      startsAt: anchor.startsAt,
+      durationMinutes: 10,
+    });
+    prisma.scheduledExercise.updateMany.mockResolvedValue({ count: 1 });
+  });
+  it("bulk deletion anchors the range at the selected occurrence and excludes completed/deleted rows", async () => {
+    const result = await service.discard(
+      "user",
+      "anchor",
+      "delete",
+      "following",
+    );
+    expect(result.count).toBe(2);
+    expect(prisma.scheduledExercise.findMany).toHaveBeenCalledWith({
+      where: {
+        seriesId: "series",
+        startsAt: { gte: anchor.startsAt },
+        completedAt: null,
+        deletedAt: null,
+      },
+    });
+    expect(
+      prisma.scheduledExercise.update.mock.calls.map(
+        ([args]) => args.data.undoToken,
+      ),
+    ).toEqual([result.token, result.token]);
+  });
+  it("one undo restores every row carrying the bulk token", async () => {
+    const { token } = await service.discard(
+      "user",
+      "anchor",
+      "delete",
+      "following",
+    );
+    const saved = prisma.scheduledExercise.update.mock.calls.map(([args]) => ({
+      ...anchor,
+      id: args.where.id!,
+      undoToken: token,
+      undoState: args.data.undoState,
+    }));
+    prisma.scheduledExercise.findFirst.mockResolvedValue(saved[0] as never);
+    prisma.scheduledExercise.findMany.mockResolvedValue(saved as never);
+    await service.undo("user", "anchor", token);
+    expect(prisma.scheduledExercise.updateMany).toHaveBeenCalledTimes(2);
+    expect(
+      prisma.scheduledExercise.updateMany.mock.calls.map(
+        ([args]) => args.where?.id,
+      ),
+    ).toEqual(["anchor", "next"]);
+  });
+  it("stopping recurrence retains the anchor and deletes only later incomplete rows with an undo token", async () => {
+    const result = await service.move("user", "anchor", {
+      startsAt: anchor.startsAt.toISOString(),
+      durationMinutes: 20,
+      timeZone: "Europe/Prague",
+      repeat: null,
+    });
+    expect(result).toEqual({ token: expect.any(String), count: 1 });
+    const changes = prisma.scheduledExercise.update.mock.calls;
+    expect(changes[0]![0].data).toEqual(
+      expect.objectContaining({
+        durationMinutes: 20,
+        undoToken: expect.any(String),
+      }),
+    );
+    expect(changes[0]![0].data.deletedAt).toBeUndefined();
+    expect(changes[1]![0].data.deletedAt).toBeInstanceOf(Date);
+  });
+  it("changes following times while retaining each occurrence's date and identity", async () => {
+    await service.move("user", "anchor", {
+      startsAt: "2099-06-10T16:00:00Z",
+      durationMinutes: 20,
+      timeZone: "Europe/Prague",
+      scope: "following",
+    });
+    expect(
+      prisma.scheduledExercise.update.mock.calls.map(([args]) => [
+        args.where.id,
+        args.data.startsAt,
+      ]),
+    ).toEqual([
+      ["anchor", new Date("2099-06-10T16:00:00Z")],
+      ["next", new Date("2099-06-17T16:00:00Z")],
+    ]);
+    expect(prisma.exerciseSeries.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        time: "18:00:00",
+        durationMinutes: 20,
+        until: "2099-07-07",
+        days: [3],
+      }),
+    });
+  });
+  it("rejects collisions outside the edited tail before changing any rows", async () => {
+    prisma.scheduledExercise.findMany
+      .mockResolvedValueOnce([anchor])
+      .mockResolvedValueOnce([{ ...anchor, id: "outside", seriesId: null }]);
+    await expect(
+      service.move("user", "anchor", {
+        startsAt: anchor.startsAt.toISOString(),
+        durationMinutes: 20,
+        timeZone: "Europe/Prague",
+        scope: "following",
+      }),
+    ).rejects.toThrow("already has this exercise");
+    expect(prisma.scheduledExercise.update).not.toHaveBeenCalled();
+    expect(prisma.exerciseSeries.create).not.toHaveBeenCalled();
+  });
+  it("detaches the stopped anchor so repetition stays switched off", async () => {
+    await service.move("user", "anchor", {
+      startsAt: anchor.startsAt.toISOString(),
+      durationMinutes: 10,
+      timeZone: "Europe/Prague",
+      repeat: null,
+    });
+    expect(
+      prisma.scheduledExercise.update.mock.calls[0]![0].data.seriesId,
+    ).toBeNull();
+    expect(
+      prisma.scheduledExercise.update.mock.calls[0]![0].data.undoState,
+    ).toEqual(expect.objectContaining({ seriesId: "series" }));
+    expect(prisma.exerciseSeries.update).not.toHaveBeenCalled();
+  });
+  it("regenerates around completed occurrences without duplicating or changing their results", async () => {
+    const completed = {
+      ...anchor,
+      id: "completed",
+      startsAt: new Date("2099-06-11T08:00:00Z"),
+      completedAt: new Date("2099-06-11T08:00:00Z"),
+      rating: 5,
+    };
+    prisma.scheduledExercise.findMany
+      .mockResolvedValueOnce([anchor])
+      .mockResolvedValueOnce([completed]);
+    await service.move("user", "anchor", {
+      startsAt: anchor.startsAt.toISOString(),
+      durationMinutes: 20,
+      timeZone: "Europe/Prague",
+      repeat: {
+        days: [1, 2, 3, 4, 5, 6, 7],
+        endType: "date",
+        weeks: 4,
+        until: "2099-06-12",
+      },
+    });
+    expect(prisma.scheduledExercise.create).toHaveBeenCalledTimes(1);
+    expect(prisma.scheduledExercise.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        startsAt: new Date("2099-06-12T08:00:00Z"),
+      }),
+    });
+    expect(
+      prisma.scheduledExercise.update.mock.calls.every(
+        ([args]) => args.where.id !== "completed",
+      ),
+    ).toBe(true);
+  });
+});
