@@ -87,6 +87,7 @@ const event: ScheduledEvent = {
   durationMinutes: 10,
   rating: null,
   note: null,
+  helped: [],
   completedAt: null,
   paused: false,
   hasVideo: false,
@@ -147,6 +148,7 @@ describe("scheduled exercise dialog", () => {
         json: {
           rating: 4,
           note: "",
+          helped: [],
           successfulAttempts: 7,
           totalAttempts: 10,
           elapsedSeconds: 272,
@@ -173,6 +175,7 @@ describe("scheduled exercise dialog", () => {
         json: {
           rating: 4,
           note: "",
+          helped: [],
           successfulAttempts: null,
           totalAttempts: null,
           elapsedSeconds: null,
@@ -292,7 +295,7 @@ describe("scheduled exercise dialog", () => {
     await user.click(complete);
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
     expect(state.patch).toHaveBeenCalledWith("events/event-a/result", {
-      json: { rating: 4, note: "" },
+      json: { rating: 4, note: "", helped: [] },
     });
   });
   it("requires a rating, saves the note and completes the exercise", async () => {
@@ -305,7 +308,18 @@ describe("scheduled exercise dialog", () => {
     await user.click(screen.getByRole("button", { name: "Mark as completed" }));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
     expect(state.patch).toHaveBeenCalledWith("events/event-a/result", {
-      json: { rating: 4, note: "Good recall" },
+      json: { rating: 4, note: "Good recall", helped: [] },
+    });
+  });
+  it("saves what helped together with the result (US-014)", async () => {
+    const { user, close } = setup();
+    await user.click(screen.getByRole("radio", { name: "4 out of 5 stars" }));
+    await user.click(screen.getByRole("row", { name: "Toy" }));
+    await user.click(screen.getByRole("row", { name: "Calm place" }));
+    await user.click(screen.getByRole("button", { name: "Mark as completed" }));
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(state.patch).toHaveBeenCalledWith("events/event-a/result", {
+      json: { rating: 4, note: "", helped: ["toy", "calm"] },
     });
   });
   it.each([

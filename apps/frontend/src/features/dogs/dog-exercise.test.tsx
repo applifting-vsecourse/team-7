@@ -187,6 +187,7 @@ const training = (
   durationMinutes: 15,
   rating,
   note: rating ? "Good work" : null,
+  helped: [],
   dog,
   exercise,
 });

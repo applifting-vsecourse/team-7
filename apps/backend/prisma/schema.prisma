@@ -327,6 +327,8 @@ model ScheduledExercise {
   totalAttempts Int?
   elapsedSeconds Int?
   note String? @db.Text
+  // US-014: what helped in this training, tag keys from HELPED_TAGS.
+  helped String[] @default([])
   completedAt DateTime?
   deletedAt DateTime?
   undoToken String?

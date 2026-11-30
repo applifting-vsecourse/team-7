@@ -42,6 +42,7 @@ const review = (): ClickerSession => ({
     durationMinutes: 10,
     rating: null,
     note: null,
+    helped: [],
     completedAt: null,
     paused: false,
     hasVideo: false,

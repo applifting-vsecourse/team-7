@@ -62,6 +62,8 @@ import {
   type EventResultValues,
 } from "../schemas/eventResultSchema";
 import { futureScheduleSchema } from "../schemas/scheduleSchema";
+import { HelpedTags } from "./HelpedTags";
+import { LastReflection } from "./LastReflection";
 import { ScheduleFields } from "./ScheduleFields";
 import { TrainingMeta } from "./TrainingMeta";
 
@@ -119,8 +121,12 @@ export function ScheduledExerciseDialog({
       initialMeasurement &&
       activeClicker?.event.id === event.id &&
       activeClicker.resultDraft
-        ? activeClicker.resultDraft
-        : { rating: event.rating ?? 0, note: event.note ?? "" },
+        ? { helped: [], ...activeClicker.resultDraft }
+        : {
+            rating: event.rating ?? 0,
+            note: event.note ?? "",
+            helped: event.helped,
+          },
   });
   const schedule = useForm<ScheduleValues>({
     resolver: zodResolver(futureScheduleSchema),
@@ -361,6 +367,13 @@ export function ScheduledExerciseDialog({
           >
             <Modal.Body className="flex flex-col gap-5">
               <TrainingMeta event={event} />
+              {mode === "result" && !completed && event.exercise && (
+                <LastReflection
+                  dogId={event.dogId}
+                  exerciseId={event.exercise.id}
+                  before={event.startsAt}
+                />
+              )}
               {mode === "result" && event.exercise && (
                 <section
                   className="flex flex-col gap-2"
@@ -559,6 +572,17 @@ export function ScheduledExerciseDialog({
                       tileHasVideo={event.hasVideo}
                       isDisabled={action.isPending}
                       onBusyChange={setVideosBusy}
+                    />
+                    <Controller
+                      control={result.control}
+                      name="helped"
+                      render={({ field }) => (
+                        <HelpedTags
+                          value={field.value}
+                          onChange={field.onChange}
+                          isDisabled={busy}
+                        />
+                      )}
                     />
                     <Controller
                       control={result.control}

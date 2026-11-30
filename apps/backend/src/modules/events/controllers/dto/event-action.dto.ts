@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
+  ArrayMaxSize,
+  IsArray,
   IsDateString,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -10,6 +13,7 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
+import { HELPED_TAGS } from "@/shared/domain/helped-tags";
 
 export class CompleteEventDto {
   @ApiPropertyOptional({ minimum: 0, nullable: true })
@@ -49,6 +53,13 @@ export class CompleteEventDto {
   @IsString()
   @MaxLength(1000)
   note?: string;
+
+  @ApiPropertyOptional({ enum: HELPED_TAGS, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(HELPED_TAGS.length)
+  @IsIn(HELPED_TAGS, { each: true })
+  helped?: string[];
 }
 export class MoveEventDto {
   @ApiProperty({ format: "date-time" })

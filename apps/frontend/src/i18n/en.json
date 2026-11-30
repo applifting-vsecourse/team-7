@@ -620,7 +620,21 @@
     "procedure": "Exercise description",
     "showFullProcedure": "Show full description",
     "showLess": "Show less",
-    "close": "Close"
+    "close": "Close",
+    "helped": {
+      "question": "What helped today? (optional)",
+      "tags": {
+        "treat": "Treat",
+        "toy": "Toy",
+        "calm": "Calm place",
+        "busy": "Busy place",
+        "tired": "Tired dog",
+        "short": "Short session"
+      },
+      "recall": "Last time this helped: {{tags}}",
+      "recallNote": "A note from last time",
+      "quote": "“{{note}}”"
+    }
   },
   "status": {
     "paused": "Paused",

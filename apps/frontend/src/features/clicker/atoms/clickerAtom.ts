@@ -15,7 +15,7 @@ export type ClickerSession = {
   attempts: boolean[];
   view: "full" | "minimized" | "review";
   elapsedSeconds?: number;
-  resultDraft?: { rating: number; note: string };
+  resultDraft?: { rating: number; note: string; helped?: string[] };
 };
 
 export const clickerAtom = atomWithStorage<ClickerSession | null>(

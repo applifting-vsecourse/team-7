@@ -16,6 +16,7 @@ export type EventAction =
       type: "result";
       rating?: number;
       note?: string;
+      helped?: string[];
       successfulAttempts?: number | null;
       totalAttempts?: number | null;
       elapsedSeconds?: number | null;

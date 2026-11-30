@@ -18,6 +18,7 @@ const event = (
   dogId: "dog-a",
   durationMinutes: 10,
   note: null,
+  helped: [],
   dog: { id: "dog-a", name: "Mája", avatarVersion: null },
   exercise: {
     id: "e1",

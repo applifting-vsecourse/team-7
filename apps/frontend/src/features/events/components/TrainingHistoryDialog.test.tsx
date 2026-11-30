@@ -35,6 +35,7 @@ const done: ScheduledEvent = {
   durationMinutes: 10,
   rating: 4,
   note: null,
+  helped: [],
   completedAt: "2026-11-01T08:30:00Z",
   paused: false,
   hasVideo: true,

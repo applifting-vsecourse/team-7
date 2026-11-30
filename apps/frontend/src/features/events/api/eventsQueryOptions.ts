@@ -31,6 +31,8 @@ export const eventSchema = z.object({
   totalAttempts: z.number().nullable().optional(),
   elapsedSeconds: z.number().nullable().optional(),
   note: z.string().nullable(),
+  // US-014: tag keys of what helped; older APIs omit it.
+  helped: z.array(z.string()).default([]),
   completedAt: z.string().nullable(),
   // The exercise or its goal is paused for this dog.
   paused: z.boolean(),

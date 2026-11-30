@@ -620,7 +620,21 @@
     "procedure": "Popis cvičení",
     "showFullProcedure": "Zobrazit celý popis",
     "showLess": "Zobrazit méně",
-    "close": "Zavřít"
+    "close": "Zavřít",
+    "helped": {
+      "question": "Co dnes pomohlo? (nepovinné)",
+      "tags": {
+        "treat": "Pamlsek",
+        "toy": "Hračka",
+        "calm": "Klidné prostředí",
+        "busy": "Rušné prostředí",
+        "tired": "Unavený pes",
+        "short": "Krátký trénink"
+      },
+      "recall": "Minule pomohlo: {{tags}}",
+      "recallNote": "Poznámka z minula",
+      "quote": "„{{note}}“"
+    }
   },
   "status": {
     "paused": "Pozastaveno",

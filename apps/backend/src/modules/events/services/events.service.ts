@@ -282,6 +282,7 @@ export class EventsService {
     result: {
       rating?: number;
       note?: string;
+      helped?: string[];
       successfulAttempts?: number | null;
       totalAttempts?: number | null;
       elapsedSeconds?: number | null;
@@ -320,7 +321,12 @@ export class EventsService {
           "Successful attempts cannot exceed total attempts",
         );
       // A lesson is only marked done; an exercise always carries its rating.
-      if (lesson && (result.rating !== undefined || result.note !== undefined))
+      if (
+        lesson &&
+        (result.rating !== undefined ||
+          result.note !== undefined ||
+          result.helped !== undefined)
+      )
         throw new BadRequestException("A lesson has no rating or note");
       if (!lesson && result.rating === undefined)
         throw new BadRequestException("Rate the exercise from 1 to 5");
@@ -329,6 +335,7 @@ export class EventsService {
         data: {
           rating: result.rating ?? null,
           note: result.note?.trim() || null,
+          helped: [...new Set(result.helped ?? [])],
           ...(hasMeasurement
             ? {
                 successfulAttempts: result.successfulAttempts,
@@ -423,6 +430,7 @@ export class EventsService {
       totalAttempts: event.totalAttempts ?? null,
       elapsedSeconds: event.elapsedSeconds ?? null,
       note: event.note,
+      helped: event.helped,
       completedAt: event.completedAt?.toISOString() ?? null,
       deletedAt: event.deletedAt?.toISOString() ?? null,
     };
@@ -442,6 +450,7 @@ export class EventsService {
             : {
                 rating: null,
                 note: null,
+                helped: [],
                 completedAt: null,
                 successfulAttempts: null,
                 totalAttempts: null,
@@ -469,6 +478,7 @@ export class EventsService {
           totalAttempts: previous.totalAttempts ?? null,
           elapsedSeconds: previous.elapsedSeconds ?? null,
           note: previous.note,
+          helped: previous.helped ?? [],
           completedAt: previous.completedAt
             ? new Date(previous.completedAt)
             : null,

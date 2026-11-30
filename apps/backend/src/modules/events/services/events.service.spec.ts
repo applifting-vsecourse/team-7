@@ -347,6 +347,7 @@ describe("scheduled exercise actions", () => {
     totalAttempts: null,
     elapsedSeconds: null,
     note: null,
+    helped: [] as string[],
     completedAt: null,
     deletedAt: null,
     undoToken: null,
@@ -382,6 +383,27 @@ describe("scheduled exercise actions", () => {
     expect(
       prisma.scheduledExercise.update.mock.calls[0]![0].data,
     ).not.toHaveProperty("durationMinutes");
+  });
+  it("saves what helped once each (US-014)", async () => {
+    await service.complete("user-a", event.id, {
+      rating: 4,
+      helped: ["toy", "calm", "toy"],
+    });
+    expect(prisma.scheduledExercise.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ helped: ["toy", "calm"] }),
+      }),
+    );
+  });
+  it("rejects what helped for a lesson with a trainer", async () => {
+    prisma.scheduledExercise.findFirst.mockResolvedValue({
+      ...event,
+      kind: "lesson",
+      exerciseId: null,
+    });
+    await expect(
+      service.complete("user-a", event.id, { helped: ["toy"] }),
+    ).rejects.toThrow("A lesson has no rating or note");
   });
   it.each([
     { successfulAttempts: 2, totalAttempts: 1, elapsedSeconds: 2 },
@@ -472,6 +494,7 @@ describe("scheduled exercise actions", () => {
         completedAt,
         rating: 4,
         note: "Keep me",
+        helped: ["toy"],
       });
       const { token } = await service.discard("user-a", event.id, action);
       const snapshot = {
@@ -480,6 +503,7 @@ describe("scheduled exercise actions", () => {
         totalAttempts: null,
         elapsedSeconds: null,
         note: "Keep me",
+        helped: ["toy"],
         completedAt: completedAt.toISOString(),
         deletedAt: null,
       };
