@@ -15,6 +15,7 @@ import { Button, Separator } from "@heroui/react";
 import { useDrag } from "react-aria";
 import { useTranslation } from "react-i18next";
 
+import { useJustChanged } from "@/hooks/useJustChanged";
 import { withViewTransition } from "@/lib/motion";
 import { cn, transitionName } from "@/lib/utils";
 
@@ -102,13 +103,7 @@ export function Event({
   const isUpcoming = state === "upcoming";
   const isCompleted = state === "completed";
   const StatusIcon = isCompleted ? CircleCheck : CircleExclamation;
-  // Celebrates only a change seen on screen, not tiles that load completed.
-  const [shownState, setShownState] = useState(state);
-  const [justCompleted, setJustCompleted] = useState(false);
-  if (state !== shownState) {
-    setShownState(state);
-    setJustCompleted(state === "completed");
-  }
+  const justCompleted = useJustChanged(state, "completed");
   // Pointer dragging only; keyboard and touch users move a training from its dialog.
   const { dragProps, isDragging } = useDrag({
     isDisabled: !isDraggable || !scheduledEvent || historyOnly || isCompleted,

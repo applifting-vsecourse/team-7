@@ -981,5 +981,10 @@
     "videosStored": "Uložená videa můžete smazat. Přehrát je půjde s Plus.",
     "chooseDogLoadError": "Psy se nepodařilo načíst.",
     "chooseDogEmpty": "Žádného psa k výběru nemáte."
+  },
+  "mastery": {
+    "exerciseReady": "{{name}} zvládá toto cvičení: poslední 3 změřené tréninky nad 80 %. Označit ho jako zvládnuté?",
+    "goalReady": "Všechna cvičení jsou zvládnutá. Je cíl splněný?",
+    "criterion": "Kritérium splnění: {{criterion}}"
   }
 }

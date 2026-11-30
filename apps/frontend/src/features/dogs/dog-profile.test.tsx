@@ -565,6 +565,70 @@ describe("goal status", () => {
     expect(state.patch).toHaveBeenCalledTimes(2);
   });
 
+  it("suggests completing a goal whose active exercises are all mastered and celebrates it", async () => {
+    const user = userEvent.setup();
+    let status = "in_progress";
+    state.get.set("disciplines/d1", () => ({
+      ...discipline,
+      goals: [{ ...discipline.goals[0]!, criterion: "3 clean recalls" }],
+    }));
+    state.get.set("dogs/dog-1/disciplines/d1/selection", () => ({
+      goals: [
+        {
+          goalId: "g1",
+          ...goal(status, [
+            ["e1", "mastered"],
+            ["e2", "paused"],
+          ]),
+        },
+      ],
+    }));
+    state.patch.mockImplementation(async () => {
+      status = "completed";
+      return {};
+    });
+    renderRoute(disciplinePath);
+    expect(
+      await within(
+        await screen.findByRole("article", { name: "Recall" }),
+      ).findByText("All exercises are mastered. Is the goal achieved?"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Completion criterion: 3 clean recalls"),
+    ).toBeInTheDocument();
+    await user.click(
+      within(card("Recall")).getByRole("button", { name: "Mark as completed" }),
+    );
+    await screen.findByRole("button", { name: "Completed goals (1)" });
+    await waitFor(() =>
+      expect(card("Recall")).toHaveClass("animate-celebrate"),
+    );
+    expect(
+      screen.queryByText("All exercises are mastered. Is the goal achieved?"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not suggest completing a goal with an exercise still in progress", async () => {
+    state.get.set("dogs/dog-1/disciplines/d1/selection", () => ({
+      goals: [
+        {
+          goalId: "g1",
+          ...goal("in_progress", [
+            ["e1", "mastered"],
+            ["e2", "in_progress"],
+          ]),
+        },
+      ],
+    }));
+    renderRoute(disciplinePath);
+    expect(
+      await screen.findByRole("article", { name: "Recall" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/All exercises are mastered/),
+    ).not.toBeInTheDocument();
+  });
+
   it("offers creating a goal without status controls when the dog has no goals", async () => {
     state.get.set("disciplines/d1", () => ({ ...discipline, goals: [] }));
     renderRoute(disciplinePath);

@@ -26,7 +26,9 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
+import { useJustChanged } from "@/hooks/useJustChanged";
 import { api } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { disciplinesKey } from "@/features/disciplines/api/disciplinesQueryOptions";
@@ -48,6 +50,7 @@ import { useStatusMutation } from "../hooks/useStatusMutation";
 import { displayRate } from "../lib/displayRate";
 import { exerciseHistory } from "../lib/exerciseHistory";
 import { isPlannable } from "../lib/exerciseStatus";
+import { masteryReady } from "../lib/mastery";
 import { ActionsMenu, type MenuAction } from "./ActionsMenu";
 import { DogStat } from "./DogStat";
 import { ExerciseTrendChart } from "./ExerciseTrendChart";
@@ -72,6 +75,22 @@ export function DogExerciseView({
   // An archived dog's history stays viewable, but nothing is changed or planned.
   const readOnly = Boolean(dog.archivedAt);
   const setStatus = useStatusMutation(dog.id);
+  const changeStatus = (next: ExerciseStatus) =>
+    setStatus.mutate({
+      kind: "exercise",
+      disciplineId: goal.discipline.id,
+      goalId: goal.id,
+      exerciseId: exercise.id,
+      name: exercise.name,
+      status: next,
+    });
+  const justMastered = useJustChanged(status, "mastered");
+  // US-008: offered, never applied on the handler's behalf.
+  const offerMastery =
+    !readOnly &&
+    status === "in_progress" &&
+    goalStatus === "in_progress" &&
+    masteryReady(stats.measured);
   // Figma S4 608:15330 (in progress), S5b 619:25095 (paused); a mastered
   // exercise offers pausing instead of mastering.
   const pause: MenuAction = {
@@ -235,8 +254,15 @@ export function DogExerciseView({
               {exercise.name}
             </h1>
             {status === "mastered" ? (
-              <Chip color="success" size="sm">
-                <CircleCheck className="size-3" aria-hidden="true" />
+              <Chip
+                color="success"
+                size="sm"
+                className={cn(justMastered && "animate-celebrate")}
+              >
+                <CircleCheck
+                  className={cn("size-3", justMastered && "animate-pop")}
+                  aria-hidden="true"
+                />
                 <Chip.Label>{t(($) => $.status.mastered)}</Chip.Label>
               </Chip>
             ) : status === "paused" || goalStatus === "paused" ? (
@@ -264,14 +290,7 @@ export function DogExerciseView({
                   remove.mutate();
                   return;
                 }
-                setStatus.mutate({
-                  kind: "exercise",
-                  disciplineId: goal.discipline.id,
-                  goalId: goal.id,
-                  exerciseId: exercise.id,
-                  name: exercise.name,
-                  status: key as ExerciseStatus,
-                });
+                changeStatus(key as ExerciseStatus);
               }}
             />
           )}
@@ -288,6 +307,26 @@ export function DogExerciseView({
       <p className="text-base leading-7 whitespace-pre-wrap">
         {exercise.procedure || t(($) => $.training.noProcedure)}
       </p>
+      {offerMastery && (
+        <Alert status="success">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>
+              {t(($) => $.mastery.exerciseReady, { name: dog.name })}
+            </Alert.Title>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="mt-2"
+              isDisabled={setStatus.isPending}
+              onPress={() => changeStatus("mastered")}
+            >
+              <CircleCheck className="size-4" aria-hidden="true" />
+              {t(($) => $.status.markMastered)}
+            </Button>
+          </Alert.Content>
+        </Alert>
+      )}
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-10">
         <DogStat
           icon={Star}

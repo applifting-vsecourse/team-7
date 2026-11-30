@@ -361,6 +361,69 @@ describe("dog exercise detail page", () => {
     // All successful attempts over all attempts, not an average of rates.
     expect(screen.getByText("70%")).toBeInTheDocument();
   });
+  it("offers mastery after three measured sessions above 80 % and celebrates the change", async () => {
+    const measured = (
+      id: string,
+      date: string,
+      successfulAttempts: number,
+    ) => ({
+      ...training(id, date, 4),
+      successfulAttempts,
+      totalAttempts: 10,
+    });
+    state.events = [
+      measured("t1", "2026-10-17T08:00:00Z", 8),
+      measured("t2", "2026-10-18T08:00:00Z", 9),
+      measured("t3", "2026-10-19T08:00:00Z", 10),
+    ];
+    const { user } = setup();
+    const prompt = await screen.findByText(
+      "Mája has got this exercise: the last 3 measured sessions were above 80%. Mark it as mastered?",
+    );
+    await user.click(
+      within(prompt.closest(".alert") as HTMLElement).getByRole("button", {
+        name: "Mark as mastered",
+      }),
+    );
+    expect(state.patch).toHaveBeenCalledWith(
+      "dogs/dog-a/disciplines/d1/goals/g1/exercises/e1",
+      { json: { status: "mastered" } },
+    );
+    const chip = await screen.findByText("Mastered");
+    expect(chip.closest(".chip")).toHaveClass("animate-celebrate");
+    expect(prompt).not.toBeInTheDocument();
+  });
+  it("does not offer mastery below 80 %, for a paused goal or a read-only dog", async () => {
+    const measured = (id: string, successfulAttempts: number) => ({
+      ...training(id, `2026-10-1${id}T08:00:00Z`, 4),
+      successfulAttempts,
+      totalAttempts: 10,
+    });
+    state.events = [measured("7", 9), measured("8", 7), measured("9", 10)];
+    const first = setup();
+    expect(
+      await screen.findByRole("heading", { name: "Success rate trend" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/has got this exercise/)).not.toBeInTheDocument();
+    first.unmount();
+    state.events = [measured("7", 9), measured("8", 9), measured("9", 10)];
+    for (const change of [
+      () => (state.goalStatus = "paused"),
+      () => (state.archivedAt = "2026-11-03T10:00:00.000Z"),
+    ]) {
+      state.goalStatus = "in_progress";
+      state.archivedAt = null;
+      change();
+      const view = setup();
+      expect(
+        await screen.findByRole("heading", { name: "Success rate trend" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/has got this exercise/),
+      ).not.toBeInTheDocument();
+      view.unmount();
+    }
+  });
   it("removes the assignment, returns to the discipline, and restores it using Undo", async () => {
     const success = vi.spyOn(toast, "success");
     const { user, router, unmount } = setup();

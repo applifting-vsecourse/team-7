@@ -11,7 +11,7 @@ import {
   Plus,
   TrashBin,
 } from "@gravity-ui/icons";
-import { Button, Chip, Separator } from "@heroui/react";
+import { Alert, Button, Chip, Separator } from "@heroui/react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
 
 import { displayedExerciseStatus } from "../lib/exerciseStatus";
+import { goalReady } from "../lib/mastery";
 import { ActionsMenu, type MenuAction } from "./ActionsMenu";
 import { LastTraining } from "./LastTraining";
 
@@ -47,6 +48,7 @@ export function DogGoal({
   onAddExercise,
   onRemove,
   readOnly = false,
+  celebrate = false,
 }: {
   dogId: string;
   dogName: string;
@@ -60,12 +62,21 @@ export function DogGoal({
   onRemove: () => void;
   /** An archived dog's goals open, but nothing can be changed. */
   readOnly?: boolean;
+  /** The handler has just completed this goal on screen (US-008). */
+  celebrate?: boolean;
 }) {
   const { t } = useTranslation();
   const rowId = useId();
   const status = assignment?.status;
   const completed = status === "completed";
   const paused = status === "paused";
+  // The card remounts in the done section, so the parent says when to celebrate.
+  const justCompleted = completed && celebrate;
+  // US-008: a hint for the existing "mark complete" button, never automatic.
+  const offerCompletion =
+    !readOnly &&
+    status === "in_progress" &&
+    goalReady(assignment?.exercises ?? []);
   // Own exercise statuses: pausing the goal does not change them (Figma S6).
   const counts = { paused: 0, mastered: 0 };
   for (const exercise of assignment?.exercises ?? []) {
@@ -131,12 +142,16 @@ export function DogGoal({
             : completed
               ? "bg-event-tile-success shadow-surface"
               : "bg-background shadow-surface",
+          justCompleted && "animate-celebrate",
         )}
       >
         <div className="flex flex-wrap items-start gap-3">
           {completed ? (
             <CircleCheck
-              className="mt-1 size-5 shrink-0 text-success"
+              className={cn(
+                "mt-1 size-5 shrink-0 text-success",
+                justCompleted && "animate-pop",
+              )}
               aria-hidden="true"
             />
           ) : paused ? (
@@ -236,6 +251,21 @@ export function DogGoal({
             </div>
           )}
         </div>
+        {offerCompletion && (
+          <Alert status="success">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>{t(($) => $.mastery.goalReady)}</Alert.Title>
+              {goal.criterion && (
+                <Alert.Description>
+                  {t(($) => $.mastery.criterion, {
+                    criterion: goal.criterion,
+                  })}
+                </Alert.Description>
+              )}
+            </Alert.Content>
+          </Alert>
+        )}
         {assignment && (
           <>
             <Separator />
