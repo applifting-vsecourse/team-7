@@ -160,8 +160,14 @@ describe("overview", () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([
-        { completedAt: new Date("2026-10-20T09:00:00Z") },
-        { completedAt: new Date("2026-08-10T09:00:00Z") },
+        {
+          ...record("2026-08-10T09:00:00Z", "2026-08-10T09:00:00Z"),
+          exercise: null,
+        },
+        {
+          ...record("2026-10-20T09:00:00Z", "2026-10-20T09:00:00Z"),
+          exercise: null,
+        },
       ] as never);
     const result = await service.get("owner", {
       timeZone: "UTC",

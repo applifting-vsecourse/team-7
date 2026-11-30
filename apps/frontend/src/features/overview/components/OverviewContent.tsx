@@ -21,6 +21,7 @@ import { NeglectedDisciplines } from "./NeglectedDisciplines";
 import { OverviewEvents } from "./OverviewEvents";
 import { WeeklyRecap } from "./WeeklyRecap";
 import { WeeklyStats } from "./WeeklyStats";
+import { WelcomeBack } from "./WelcomeBack";
 
 export function OverviewContent() {
   const { t } = useTranslation();
@@ -112,6 +113,9 @@ export function OverviewContent() {
             {t(($) => $.subscription.pay)}
           </Button>
         </Alert>
+      )}
+      {query.data.welcomeBack && (
+        <WelcomeBack welcome={query.data.welcomeBack} />
       )}
       {query.data.weeklyRecap && (
         <WeeklyRecap

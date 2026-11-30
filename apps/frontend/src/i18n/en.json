@@ -1094,5 +1094,13 @@
     "bestDay": "Best day",
     "topExercise": "Most often",
     "successRate": "Success rate"
+  },
+  "welcomeBack": {
+    "title": "Welcome back! {{dog}} can't wait.",
+    "last": "Pick up where you left off: {{exercise}}.",
+    "lastResult": "Pick up where you left off: {{exercise}}, last time {{successful}}/{{total}}.",
+    "easier": "To warm up, something {{dog}} is good at: {{exercise}}.",
+    "schedule": "Plan for today",
+    "scheduleFor": "Plan {{exercise}} for today"
   }
 }

@@ -12,6 +12,7 @@ import {
   weeklyRecap,
 } from "@/modules/overview/domain/weekly-recap";
 import { weeklyStreak } from "@/modules/overview/domain/weekly-streak";
+import { welcomeBack } from "@/modules/overview/domain/welcome-back";
 import { withEventFlags } from "@/shared/domain/event-videos";
 import {
   dayMs,
@@ -86,6 +87,8 @@ export class OverviewService {
                   calendar.dayOf,
                 )
               : null,
+          // US-013: after a pause, a welcome with one exercise to start with.
+          welcomeBack: welcomeBack(completions, calendar),
           // US-012: the first week of a month, a recap of the last one.
           monthlyRecap:
             month && monthly
@@ -165,7 +168,14 @@ export class OverviewService {
   ) {
     return db.scheduledExercise.findMany({
       where: { ...this.where(scope), completedAt: { not: null, lte: now } },
-      select: { completedAt: true },
+      select: {
+        completedAt: true,
+        dog: { select: { id: true, name: true } },
+        exercise: { select: { id: true, name: true } },
+        successfulAttempts: true,
+        totalAttempts: true,
+      },
+      orderBy: { completedAt: "asc" },
     });
   }
 

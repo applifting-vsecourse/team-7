@@ -1094,5 +1094,13 @@
     "bestDay": "Nejlepší den",
     "topExercise": "Nejčastěji",
     "successRate": "Úspěšnost"
+  },
+  "welcomeBack": {
+    "title": "Vítej zpátky! {{dog}} se těší.",
+    "last": "Navaž, kde jste skončili: {{exercise}}.",
+    "lastResult": "Navaž, kde jste skončili: {{exercise}}, minule {{successful}}/{{total}}.",
+    "easier": "Na rozjezd něco, co {{dog}} jde: {{exercise}}.",
+    "schedule": "Zařadit na dnes",
+    "scheduleFor": "Zařadit {{exercise}} na dnes"
   }
 }

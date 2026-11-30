@@ -78,10 +78,22 @@ const monthlyRecapSchema = z.object({
 });
 export type MonthlyRecapData = z.infer<typeof monthlyRecapSchema>;
 
+const welcomeBackSchema = z.object({
+  dog: z.object({ id: z.string(), name: z.string() }),
+  exercise: z.object({ id: z.string(), name: z.string() }),
+  easier: z.boolean(),
+  lastResult: z
+    .object({ successful: z.number(), total: z.number() })
+    .nullable(),
+});
+export type WelcomeBackData = z.infer<typeof welcomeBackSchema>;
+
 export const overviewSchema = z.object({
   today: z.string(),
   tomorrow: z.string(),
   // US-011: Sunday to Tuesday only, otherwise null.
+  // US-013: after a pause of two weeks or more, otherwise null.
+  welcomeBack: welcomeBackSchema.nullable().default(null),
   weeklyRecap: weeklyRecapSchema.nullable().default(null),
   // US-012: the first week of a month only, otherwise null.
   monthlyRecap: monthlyRecapSchema.nullable().default(null),
