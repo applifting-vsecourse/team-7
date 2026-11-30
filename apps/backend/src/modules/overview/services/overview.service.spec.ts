@@ -4,12 +4,19 @@ import { PrismaService } from "@/core/prisma/prisma.service";
 import { NeglectedDisciplinesService } from "./neglected-disciplines.service";
 import { OverviewService } from "./overview.service";
 
+const access = vi.hoisted(() => ({
+  isPlus: true,
+  activeDogId: null as string | null,
+  needsDogChoice: false,
+}));
+
 const record = (
   startsAt: string,
   completedAt: string | null,
   rating: number | null = null,
 ) => ({
   dogId: "dog-a",
+  dog: { id: "dog-a", name: "Bára" },
   startsAt: new Date(startsAt),
   completedAt: completedAt ? new Date(completedAt) : null,
   rating,
@@ -24,6 +31,7 @@ describe("overview", () => {
   const service = new OverviewService(prisma, neglected);
   beforeEach(() => {
     vi.resetAllMocks();
+    Object.assign(access, { isPlus: true, activeDogId: null });
     // One read snapshot: every query runs in the same transaction.
     prisma.$transaction.mockImplementation(
       (run) => (run as (tx: typeof prisma) => unknown)(prisma) as never,
@@ -80,7 +88,11 @@ describe("overview", () => {
       completedExercises: 1,
       plannedExercises: 3,
     });
-    for (const [query] of prisma.scheduledExercise.findMany.mock.calls) {
+    // Stats and lists follow the filter; the streak query (third) does not.
+    for (const [query] of prisma.scheduledExercise.findMany.mock.calls.slice(
+      0,
+      2,
+    )) {
       expect(query?.where).toMatchObject({
         dog: { userId: "owner", archivedAt: null },
         deletedAt: null,
@@ -140,6 +152,36 @@ describe("overview", () => {
       gte: new Date("2026-10-25T00:00:00Z"),
       lt: new Date("2026-11-03T00:00:00Z"),
     });
+  });
+
+  it("counts the weekly streak from all completions of every dog, ignoring the filter", async () => {
+    vi.setSystemTime(new Date("2026-10-28T12:00:00Z"));
+    prisma.scheduledExercise.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { completedAt: new Date("2026-10-20T09:00:00Z") },
+        { completedAt: new Date("2026-08-10T09:00:00Z") },
+      ] as never);
+    const result = await service.get("owner", {
+      timeZone: "UTC",
+      dogIds: ["dog-a"],
+    });
+    expect(result.stats).toMatchObject({ streakWeeks: 1, streakPaused: false });
+    const where = prisma.scheduledExercise.findMany.mock.calls[2]![0]?.where;
+    expect(where).toEqual({
+      dog: { userId: "owner", archivedAt: null },
+      deletedAt: null,
+      completedAt: { not: null, lte: new Date() },
+    });
+  });
+
+  it("counts the Free streak only from the active dog", async () => {
+    Object.assign(access, { isPlus: false, activeDogId: "dog-a" });
+    await service.get("owner", { timeZone: "UTC", dogIds: ["dog-b"] });
+    expect(
+      prisma.scheduledExercise.findMany.mock.calls[2]![0]?.where?.dogId,
+    ).toEqual({ in: ["dog-a"] });
   });
 
   it("ranks plannable disciplines against the week's records", async () => {
@@ -224,11 +266,7 @@ describe("overview", () => {
 // Existing feature scenarios run with Plus; Free boundaries are covered in subscription-access.spec.ts.
 vi.mock("@/shared/subscription/subscription-access", async (original) => ({
   ...(await original<object>()),
-  subscriptionAccess: async () => ({
-    isPlus: true,
-    activeDogId: null,
-    needsDogChoice: false,
-  }),
+  subscriptionAccess: async () => access,
   assertDogAccess: async () => {},
   assertPlus: async () => {},
   lockSubscription: async () => {},

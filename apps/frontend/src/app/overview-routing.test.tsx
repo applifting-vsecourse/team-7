@@ -48,7 +48,7 @@ vi.mock("@/lib/api-client", () => ({
               weekEnd: "2026-10-25",
               completedExercises: 0,
               plannedExercises: 0,
-              streakDays: 0,
+              streakWeeks: 0,
               trainingMinutes: 0,
               satisfaction: null,
               satisfactionHistory: [],

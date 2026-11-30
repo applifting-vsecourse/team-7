@@ -7,6 +7,10 @@ export const dayMs = 24 * 60 * 60 * 1000;
 export const shiftDay = (day: string, offset: number) =>
   new Date(Date.parse(day) + offset * dayMs).toISOString().slice(0, 10);
 
+/** Monday of the week a `YYYY-MM-DD` day falls in. */
+export const weekStartOf = (day: string) =>
+  shiftDay(day, -((new Date(day).getUTCDay() + 6) % 7));
+
 /** The handler's local days, all as `YYYY-MM-DD` strings that compare in order. */
 export type LocalCalendar = {
   now: Date;
@@ -43,8 +47,7 @@ export function localDayOf(timeZone: string) {
 export function localCalendar(now: Date, timeZone: string): LocalCalendar {
   const dayOf = localDayOf(timeZone);
   const today = dayOf(now);
-  const weekday = new Date(today).getUTCDay();
-  const weekStart = shiftDay(today, -((weekday + 6) % 7));
+  const weekStart = weekStartOf(today);
   return {
     now,
     dayOf,
