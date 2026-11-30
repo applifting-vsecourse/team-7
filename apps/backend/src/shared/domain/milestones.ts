@@ -1,6 +1,13 @@
-/** US-009: the first training and then every 50th are milestones. */
+/** US-009: trainings 1, 5, 10 and 25 are milestones, then every 50th. */
+const EARLY_TRAINING_MILESTONES = [1, 5, 10, 25];
+
 export const isTrainingMilestone = (count: number) =>
-  count === 1 || (count > 0 && count % 50 === 0);
+  EARLY_TRAINING_MILESTONES.includes(count) || (count > 0 && count % 50 === 0);
+
+/** The first training milestone above `count`. */
+export const nextTrainingMilestone = (count: number) =>
+  EARLY_TRAINING_MILESTONES.find((milestone) => milestone > count) ??
+  (Math.floor(count / 50) + 1) * 50;
 
 /** Adds calendar months; a missing day (31 Jan + 1) falls on the month's last day. */
 export function addMonths(date: Date, months: number) {
@@ -48,7 +55,7 @@ export function milestones(
     items.push({ kind: "anniversary", months, reachedAt });
   }
   const count = completions.length;
-  const next = count < 1 ? 1 : (Math.floor(count / 50) + 1) * 50;
+  const next = nextTrainingMilestone(count);
   return {
     items: items.sort((a, b) => b.reachedAt.getTime() - a.reachedAt.getTime()),
     next: { count: next, remaining: next - count },

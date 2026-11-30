@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, isTrainingMilestone, milestones } from "./milestones";
+import {
+  addMonths,
+  isTrainingMilestone,
+  milestones,
+  nextTrainingMilestone,
+} from "./milestones";
 
 const day = (date: string) => new Date(`${date}T10:00:00Z`);
 const days = (count: number, from = "2026-01-01") =>
@@ -16,23 +21,28 @@ describe("dog milestones", () => {
     });
   });
 
-  it("marks the first training and every 50th, dated by that training", () => {
+  it("marks trainings 1, 5, 10, 25, then every 50th, dated by that training", () => {
     const completions = days(101);
     const { items, next } = milestones(completions, [], day("2026-01-02"));
-    expect(items).toEqual([
-      { kind: "trainings", count: 100, reachedAt: completions[99] },
-      { kind: "trainings", count: 50, reachedAt: completions[49] },
-      { kind: "trainings", count: 1, reachedAt: completions[0] },
-    ]);
+    expect(items).toEqual(
+      [100, 50, 25, 10, 5, 1].map((count) => ({
+        kind: "trainings",
+        count,
+        reachedAt: completions[count - 1],
+      })),
+    );
     expect(next).toEqual({ count: 150, remaining: 49 });
-    expect([1, 2, 49, 50, 51, 150].map(isTrainingMilestone)).toEqual([
-      true,
-      false,
-      false,
-      true,
-      false,
-      true,
-    ]);
+    expect(
+      [1, 2, 5, 10, 15, 20, 25, 30, 49, 50, 51, 75, 100, 150].filter(
+        isTrainingMilestone,
+      ),
+    ).toEqual([1, 5, 10, 25, 50, 100, 150]);
+  });
+
+  it("points to the next milestone, also among the early ones", () => {
+    expect(
+      [0, 1, 4, 5, 9, 24, 25, 49, 50, 120].map(nextTrainingMilestone),
+    ).toEqual([1, 5, 5, 10, 10, 25, 50, 50, 100, 150]);
   });
 
   it("lists completed goals by their completion date", () => {
