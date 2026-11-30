@@ -23,6 +23,11 @@ import {
   type TranslationSelector,
 } from "@/i18n/messages";
 
+import { RegistrationConsent } from "@/features/auth/components/RegistrationConsent";
+import {
+  useRegistrationConsent,
+  type RegistrationConsentState,
+} from "@/features/auth/hooks/useRegistrationConsent";
 import { passwordWithConfirmationSchema } from "@/features/auth/lib/password-schema";
 
 const schema = passwordWithConfirmationSchema.safeExtend({
@@ -70,17 +75,21 @@ const requiredFields = new Set<string>(["name", "email"]);
 
 type SignUpFormProps = {
   isLoading: boolean;
+  consent?: RegistrationConsentState;
   errorMessage?: string | null;
   onSubmit: (values: FormValues) => void | Promise<void>;
 };
 
 export function SignUpForm({
   isLoading,
+  consent: sharedConsent,
   errorMessage,
   onSubmit,
 }: SignUpFormProps) {
   const { t } = useTranslation();
   const submitting = useRef(false);
+  const localConsent = useRegistrationConsent();
+  const consent = sharedConsent ?? localConsent;
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -95,8 +104,12 @@ export function SignUpForm({
   return (
     <Form
       validationBehavior="aria"
-      onSubmit={(event) =>
-        form.handleSubmit(async (values) => {
+      onSubmit={(event) => {
+        if (!consent.validate()) {
+          event.preventDefault();
+          return;
+        }
+        return form.handleSubmit(async (values) => {
           if (submitting.current || isLoading) return;
           submitting.current = true;
           try {
@@ -104,8 +117,8 @@ export function SignUpForm({
           } finally {
             submitting.current = false;
           }
-        })(event)
-      }
+        })(event);
+      }}
       className="space-y-4"
     >
       {errorMessage ? (
@@ -158,6 +171,7 @@ export function SignUpForm({
           )}
         />
       ))}
+      <RegistrationConsent consent={consent} isDisabled={isPending} />
       <Button
         type="submit"
         size="lg"

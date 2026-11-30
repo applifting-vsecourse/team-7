@@ -103,6 +103,11 @@ describe("auth forms", () => {
     expect(screen.getByLabelText("Password")).toHaveAccessibleDescription(
       "Use at least 8 characters.",
     );
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "I agree to the processing of personal data",
+      }),
+    );
     await user.type(screen.getByLabelText("Name"), "Duck");
     expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Email"), "duck@example.com");

@@ -5,6 +5,9 @@ export type TranslationSelector = (resources: typeof en) => string;
 
 // Zod and Error carry strings; derive their keys from checked selectors.
 export const messageSelectors = {
+  consentRequired: ($) => $.auth.consent.errorTitle,
+  consentExpired: ($) => $.auth.consent.expired,
+  consentFailed: ($) => $.auth.consent.failed,
   videoInvalid: ($) => $.videos.invalid,
   videoTooLarge: ($) => $.videos.tooLarge,
   videoTooLong: ($) => $.videos.tooLong,

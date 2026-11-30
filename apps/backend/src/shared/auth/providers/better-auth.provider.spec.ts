@@ -260,6 +260,6 @@ it("starts new accounts with an empty library (they pick from the catalog)", () 
     mock<EmailService>(),
   );
   expect(
-    vi.mocked(betterAuth).mock.calls[0]![0]!.databaseHooks,
+    vi.mocked(betterAuth).mock.calls[0]![0]!.databaseHooks?.user?.create?.after,
   ).toBeUndefined();
 });

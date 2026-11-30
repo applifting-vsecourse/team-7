@@ -14,6 +14,7 @@ type AuthLayoutProps = {
   footer: ReactNode;
   /** Shows a back button and the left-aligned variant without the logo. */
   backTo?: string;
+  onBack?: () => Promise<void>;
 };
 
 /**
@@ -27,6 +28,7 @@ export function AuthLayout({
   children,
   footer,
   backTo,
+  onBack,
 }: AuthLayoutProps) {
   const { t } = useTranslation();
   return (
@@ -39,6 +41,14 @@ export function AuthLayout({
             <div>
               <Link
                 to={backTo}
+                onClick={
+                  onBack
+                    ? (event) => {
+                        event.preventDefault();
+                        void onBack();
+                      }
+                    : undefined
+                }
                 className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 <ArrowLeft className="size-4" aria-hidden="true" />
@@ -58,9 +68,11 @@ export function AuthLayout({
             </h1>
             <div className="flex w-full flex-col gap-6">
               {children}
-              <p className="flex justify-center gap-2 text-sm text-muted">
-                {footer}
-              </p>
+              {footer ? (
+                <p className="flex justify-center gap-2 text-sm text-muted">
+                  {footer}
+                </p>
+              ) : null}
             </div>
           </div>
         </div>
