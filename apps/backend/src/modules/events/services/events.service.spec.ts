@@ -354,6 +354,31 @@ describe("scheduled exercise actions", () => {
       }),
     );
   });
+  it.each([
+    [0, { count: 1 }],
+    [49, { count: 50 }],
+    [50, null],
+  ])(
+    "reports a training milestone reached by a first completion (%i before)",
+    async (before, milestone) => {
+      prisma.scheduledExercise.count.mockResolvedValue(before + 1);
+      const result = await service.complete("user-a", event.id, { rating: 4 });
+      expect(prisma.scheduledExercise.count).toHaveBeenCalledWith({
+        where: { dogId: "dog-a", deletedAt: null, completedAt: { not: null } },
+      });
+      expect(result.milestone).toEqual(milestone);
+    },
+  );
+  it("reports no milestone when editing a completed result", async () => {
+    prisma.scheduledExercise.findFirst.mockResolvedValue({
+      ...event,
+      completedAt: new Date("2026-10-22T08:00Z"),
+      rating: 3,
+    });
+    const result = await service.complete("user-a", event.id, { rating: 5 });
+    expect(prisma.scheduledExercise.count).not.toHaveBeenCalled();
+    expect(result.milestone).toBeNull();
+  });
   it("keeps the completion date when editing a result", async () => {
     const completedAt = new Date("2026-10-22T08:00Z");
     prisma.scheduledExercise.findFirst.mockResolvedValue({
