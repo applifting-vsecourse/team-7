@@ -140,19 +140,20 @@ export class CalendarPage {
   }
 
   async reschedule(name: string, date: string, time: string) {
-    const dialog = this.trainingDialog(name);
     await this.openTraining(name).click();
-    await dialog
+    await this.trainingDialog(name)
       .getByRole("button", { name: "Training actions", exact: true })
       .click();
     await this.page
-      .getByRole("menuitem", { name: "Reschedule", exact: true })
+      .getByRole("menuitem", { name: "Edit schedule", exact: true })
       .click();
+    const dialog = this.page.getByRole("dialog", {
+      name: "Edit schedule",
+      exact: true,
+    });
     await dialog.getByLabel("Date", { exact: true }).fill(date);
     await dialog.getByLabel("Start", { exact: true }).fill(time);
-    await dialog
-      .getByRole("button", { name: "Reschedule", exact: true })
-      .click();
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(dialog).toBeHidden();
   }
 
