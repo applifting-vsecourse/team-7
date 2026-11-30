@@ -9,6 +9,7 @@ import { ResetPassword } from "@/core/email/templates/reset-password";
 import { VerifyEmail } from "@/core/email/templates/verify-email";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { betterAuthCoreConfig } from "@/shared/auth/config/better-auth.config";
+import { registrationConsent } from "@/shared/auth/plugins/registration-consent";
 import { EmailChangeService } from "@/shared/auth/services/email-change.service";
 import { Config } from "@/shared/config/config.service";
 import { frontendOrigins } from "@/shared/config/frontend-origins";
@@ -18,13 +19,16 @@ const createAuth = (
   config: Config,
   emailProvider: EmailService,
   emailChanges: EmailChangeService,
-) =>
-  betterAuth({
+) => {
+  const consent = registrationConsent(prismaService);
+  return betterAuth({
     // Apply shared defaults first so they do not replace the email callbacks.
     ...betterAuthCoreConfig,
     // Without this better-auth can only guess its own URL from the request,
     // which breaks callbacks and links built outside a request (e.g. the seed).
     baseURL: config.backendUrl,
+    secret: config.betterAuthSecret,
+    databaseHooks: consent.databaseHooks,
     database: prismaAdapter(prismaService, {
       provider: "postgresql",
     }),
@@ -59,6 +63,7 @@ const createAuth = (
     user: {
       ...betterAuthCoreConfig.user,
       additionalFields: {
+        ...betterAuthCoreConfig.user?.additionalFields,
         role: {
           type: "string",
           required: true,
@@ -76,6 +81,7 @@ const createAuth = (
               clientId: config.googleClientId,
               clientSecret: config.googleClientSecret,
               prompt: "select_account",
+              getAccountFields: consent.captureAccount,
             },
           }
         : {},
@@ -153,8 +159,9 @@ const createAuth = (
       },
       sendOnSignUp: true,
     },
-    plugins: [...(betterAuthCoreConfig.plugins ?? [])],
+    plugins: [...(betterAuthCoreConfig.plugins ?? []), consent.plugin],
   });
+};
 
 export type BetterAuth = ReturnType<typeof createAuth>;
 

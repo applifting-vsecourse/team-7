@@ -52,6 +52,31 @@
       "submit": "Nastavit heslo",
       "success": "Heslo bylo změněno. Přihlaste se novým heslem.",
       "requestNew": "Vyžádat nový odkaz"
+    },
+    "consent": {
+      "prefix": "Souhlasím se",
+      "link": "zpracováním osobních údajů",
+      "errorTitle": "Chybí souhlas se zpracováním osobních údajů",
+      "errorDescription": "Bez něj účet nevytvoříme. Zaškrtněte ho a zkuste to znovu.",
+      "title": "Zpracování osobních údajů",
+      "completeTitle": "Dokončit registraci",
+      "completeDescription": "Přihlašujete se přes {{provider}} jako {{email}}. Než účet vytvoříme, potvrďte prosím souhlas se zpracováním osobních údajů.",
+      "intro": "Abychom vám mohli vést účet a ukládat plán a výsledky cvičení, zpracováváme některé vaše osobní údaje. Tady je přehled, co s nimi děláme.",
+      "dataTitle": "Jaké údaje zpracováváme",
+      "identityData": "Jméno, příjmení a e-mail.",
+      "trainingData": "Údaje o psech, disciplínách, cílech a výsledcích cvičení, které zadáte.",
+      "videoData": "Videa ze cvičení, pokud je nahrajete.",
+      "billingData": "Údaje o předplatném a platbách.",
+      "purposeTitle": "Proč je zpracováváme",
+      "purpose": "Kvůli provozu vašeho účtu a předplatného. Údaje neprodáváme a nepoužíváme je k reklamě.",
+      "retentionTitle": "Jak dlouho je uchováváme",
+      "retention": "Po dobu, kdy máte účet. Když účet v Nastavení smažete, smažeme i všechna vaše data.",
+      "rightsTitle": "Vaše práva",
+      "rights": "Můžete požádat o přístup k údajům, jejich opravu, přenos nebo výmaz. Stížnost můžete podat u Úřadu pro ochranu osobních údajů.",
+      "meta": "Správce: TrainLoop · Poslední aktualizace 29. 11. 2026",
+      "close": "Zavřít",
+      "expired": "Registrace vypršela. Přihlaste se prosím znovu.",
+      "failed": "Registraci se nepodařilo dokončit. Přihlaste se prosím znovu."
     }
   },
   "validation": {

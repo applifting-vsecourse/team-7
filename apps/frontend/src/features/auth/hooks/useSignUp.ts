@@ -12,6 +12,7 @@ export type SignUpInput = {
   name: string;
   email: string;
   password: string;
+  consent: boolean;
 };
 
 export function useSignUp() {
@@ -25,6 +26,7 @@ export function useSignUp() {
         email: input.email,
         password: input.password,
         callbackURL: toAbsoluteUrl(ROUTES.overview),
+        fetchOptions: { body: { consent: input.consent } },
       });
       if (error) {
         throw new Error(authErrorMessage(error, messageSelectors.signUpFailed));

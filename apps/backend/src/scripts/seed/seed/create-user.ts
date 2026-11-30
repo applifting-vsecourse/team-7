@@ -9,21 +9,24 @@ type CreateUserParams = {
   role?: string;
 };
 
+type SeedAuth = {
+  api: {
+    signUpEmail: (
+      ...args: Parameters<BetterAuth["api"]["signUpEmail"]>
+    ) => Promise<unknown>;
+  };
+};
+
 export async function createUser(
   prisma: PrismaService,
-  auth: BetterAuth,
+  auth: SeedAuth,
   params: CreateUserParams,
 ): Promise<User> {
   const { email, password, name, role } = params;
 
-  // use better auth api to sign the user up using email & password
-  await auth.api.signUpEmail({
-    body: {
-      email,
-      password,
-      name,
-    },
-  });
+  // Seed accounts use the same consent gate as public registration.
+  const registration = { email, password, name, consent: true };
+  await auth.api.signUpEmail({ body: registration });
 
   // find the user in the database
   const user = await prisma.user.findFirst({

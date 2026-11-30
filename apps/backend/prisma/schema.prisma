@@ -252,6 +252,8 @@ model User {
   name          String
   email         String
   emailVerified Boolean
+  consentedAt   DateTime?
+  consentVersion String?
   emailNotificationsEnabled Boolean @default(true)
   image         String?      @db.Text
   createdAt     DateTime

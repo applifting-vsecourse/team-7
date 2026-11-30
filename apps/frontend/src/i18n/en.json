@@ -52,6 +52,31 @@
       "submit": "Set password",
       "success": "Password changed. Sign in with your new password.",
       "requestNew": "Request a new link"
+    },
+    "consent": {
+      "prefix": "I agree to the",
+      "link": "processing of personal data",
+      "errorTitle": "Consent to personal data processing is missing",
+      "errorDescription": "We cannot create an account without it. Check the box and try again.",
+      "title": "Personal data processing",
+      "completeTitle": "Complete registration",
+      "completeDescription": "You are signing in with {{provider}} as {{email}}. Before we create your account, please consent to the processing of personal data.",
+      "intro": "To manage your account and save your training plans and results, we process some of your personal data. Here is an overview of how we use it.",
+      "dataTitle": "What data we process",
+      "identityData": "Your first name, last name and email address.",
+      "trainingData": "The dogs, disciplines, goals and training results you enter.",
+      "videoData": "Training videos, if you upload them.",
+      "billingData": "Subscription and payment details.",
+      "purposeTitle": "Why we process it",
+      "purpose": "To operate your account and subscription. We do not sell your data or use it for advertising.",
+      "retentionTitle": "How long we keep it",
+      "retention": "For as long as you have an account. When you delete your account in Settings, we also delete all your data.",
+      "rightsTitle": "Your rights",
+      "rights": "You can request access, correction, portability or erasure of your data. You can lodge a complaint with the Czech Office for Personal Data Protection.",
+      "meta": "Controller: TrainLoop · Last updated 29 November 2026",
+      "close": "Close",
+      "expired": "Registration expired. Please sign in again.",
+      "failed": "Registration could not be completed. Please sign in again."
     }
   },
   "validation": {

@@ -12,6 +12,7 @@ import { toAbsoluteUrl } from "@/features/auth/lib/redirect";
 
 type GoogleSignInProps = {
   redirectTo: string;
+  consent?: { accepted: boolean; validate: () => boolean };
   onError: (message: string) => void;
   /** Where the "or" divider sits relative to the button. */
   separator?: "before" | "after";
@@ -19,6 +20,7 @@ type GoogleSignInProps = {
 
 export function GoogleSignIn({
   redirectTo,
+  consent,
   onError,
   separator = "after",
 }: GoogleSignInProps) {
@@ -26,13 +28,15 @@ export function GoogleSignIn({
   const [isPending, setIsPending] = useState(false);
 
   const signIn = async () => {
+    if (consent && !consent.validate()) return;
     setIsPending(true);
     try {
-      // On success the browser leaves for Google, so pending stays on.
+      // On success the browser leaves for the provider, so pending stays on.
       const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: toAbsoluteUrl(redirectTo),
         errorCallbackURL: toAbsoluteUrl(ROUTES.login),
+        ...(consent ? { additionalData: { consent: consent.accepted } } : {}),
       });
       if (!error) return;
       onError(authErrorMessage(error, messageSelectors.googleSignInFailed));

@@ -9,6 +9,8 @@ export const betterAuthCoreConfig: BetterAuthOptions = {
     changeEmail: { enabled: true },
     deleteUser: { enabled: true },
     additionalFields: {
+      consentedAt: { type: "date", required: false, input: false },
+      consentVersion: { type: "string", required: false, input: false },
       role: {
         type: "string",
         required: true,
