@@ -361,6 +361,38 @@ describe("dog exercise detail page", () => {
     // All successful attempts over all attempts, not an average of rates.
     expect(screen.getByText("70%")).toBeInTheDocument();
   });
+  it("compares the first and last three measured sessions and flags personal bests", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-21T12:00:00Z"));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const measured = (id: string, day: number, successfulAttempts: number) => ({
+      ...training(id, `2026-10-${String(day).padStart(2, "0")}T08:00:00Z`, 4),
+      successfulAttempts,
+      totalAttempts: 10,
+    });
+    state.events = [
+      measured("t1", 10, 3),
+      measured("t2", 11, 4),
+      measured("t3", 12, 5),
+      measured("t4", 13, 4),
+      measured("t5", 14, 8),
+      measured("t6", 15, 9),
+    ];
+    setup();
+    expect(await screen.findByText("At the start")).toBeInTheDocument();
+    // 70 % now against 40 % at the start: an improvement, shown as a chip.
+    expect(await screen.findByText("+30 pts")).toBeInTheDocument();
+    const table = screen.getByRole("table", {
+      name: "Success rate trend",
+      hidden: true,
+    });
+    expect(
+      within(table).getAllByText(/Personal best/, { exact: false }),
+    ).toHaveLength(4);
+  });
+
   it("offers mastery after three measured sessions above 80 % and celebrates the change", async () => {
     const measured = (
       id: string,

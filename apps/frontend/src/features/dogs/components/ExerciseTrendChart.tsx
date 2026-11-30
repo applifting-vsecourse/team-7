@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { Flag } from "@gravity-ui/icons";
 import { parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
@@ -40,6 +41,8 @@ export function ExerciseTrendChart({
   tone,
   label,
   valueHeader,
+  markers,
+  markerLabel,
 }: {
   points: TrendPoint[];
   /** Five Y axis labels, bottom to top. */
@@ -47,6 +50,10 @@ export function ExerciseTrendChart({
   tone: keyof typeof tones;
   label: string;
   valueHeader: string;
+  /** Points flagged above the line, e.g. personal bests (US-010). */
+  markers?: ReadonlySet<string>;
+  /** Accessible name of a flagged point, added to its table row. */
+  markerLabel?: string;
 }) {
   const { t, i18n } = useTranslation();
   const date = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? "cs", {
@@ -115,6 +122,17 @@ export function ExerciseTrendChart({
             >
               <title>{point.title}</title>
             </circle>
+            {markers?.has(point.id) && (
+              <Flag
+                x={x(index) - 3}
+                y={y(point.value) - 22}
+                width={14}
+                height={14}
+                aria-hidden="true"
+                className="origin-center animate-pop text-foreground draw-delay"
+                style={progress(index, points.length)}
+              />
+            )}
             {(points.length - 1 - index) % labelEvery === 0 && (
               <text
                 x={x(index)}
@@ -160,7 +178,10 @@ export function ExerciseTrendChart({
           {points.map((point) => (
             <tr key={point.id}>
               <td>{date.format(parseISO(point.date))}</td>
-              <td>{point.text}</td>
+              <td>
+                {point.text}
+                {markers?.has(point.id) && markerLabel && ` · ${markerLabel}`}
+              </td>
             </tr>
           ))}
         </tbody>

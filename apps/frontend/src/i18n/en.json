@@ -577,7 +577,12 @@
     "loading": "Loading exercise…",
     "error": "Could not load the exercise. Please try again.",
     "noNote": "No note was recorded.",
-    "chartPoint": "{{date}}: {{rating}} out of 5 stars"
+    "chartPoint": "{{date}}: {{rating}} out of 5 stars",
+    "progressStart": "At the start",
+    "progressNow": "Now",
+    "progressDelta": "+{{delta}} pts",
+    "progressHint": "Success of the first and last 3 measured sessions",
+    "personalBest": "Personal best"
   },
   "training": {
     "disciplineLabel": "Discipline",

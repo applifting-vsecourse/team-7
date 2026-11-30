@@ -577,7 +577,12 @@
     "loading": "Načítání cvičení…",
     "error": "Cvičení se nepodařilo načíst. Zkuste to znovu.",
     "noNote": "K tréninku nebyla zapsána poznámka.",
-    "chartPoint": "{{date}}: {{rating}} z 5 hvězd"
+    "chartPoint": "{{date}}: {{rating}} z 5 hvězd",
+    "progressStart": "Na začátku",
+    "progressNow": "Teď",
+    "progressDelta": "+{{delta}} p. b.",
+    "progressHint": "Úspěšnost prvních a posledních 3 změřených tréninků",
+    "personalBest": "Osobní rekord"
   },
   "training": {
     "disciplineLabel": "Disciplína",

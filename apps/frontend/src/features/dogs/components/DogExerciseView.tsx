@@ -48,10 +48,12 @@ import {
 import { useStatusMutation } from "../hooks/useStatusMutation";
 import { displayRate } from "../lib/displayRate";
 import { exerciseHistory } from "../lib/exerciseHistory";
+import { exerciseProgress } from "../lib/exerciseProgress";
 import { isPlannable } from "../lib/exerciseStatus";
 import { masteryReady } from "../lib/mastery";
 import { ActionsMenu, type MenuAction } from "./ActionsMenu";
 import { DogStat } from "./DogStat";
+import { ExerciseProgress } from "./ExerciseProgress";
 import { ExerciseTrendChart } from "./ExerciseTrendChart";
 import { MasteredChip, MasteryPrompt } from "./MasteryPrompt";
 
@@ -72,6 +74,7 @@ export function DogExerciseView({
   const { dog, exercise } = detail;
   const { goal, status, goalStatus } = exercise;
   const stats = exerciseHistory(detail.events, today);
+  const progress = exerciseProgress(stats.measured);
   // An archived dog's history stays viewable, but nothing is changed or planned.
   const readOnly = Boolean(dog.archivedAt);
   const setStatus = useStatusMutation(dog.id);
@@ -329,10 +332,9 @@ export function DogExerciseView({
           }
           label={t(($) => $.exerciseDetail.lastTraining)}
         />
-        {/* Figma U1 792:28830 "Stat · Úspěšnost". */}
+        {/* Figma U1 792:28830 "Stat · Úspěšnost". Neutral: green marks only an improvement. */}
         <DogStat
           icon={Target}
-          tone="success"
           value={
             stats.successRate === null
               ? t(($) => $.dogProfile.noData)
@@ -501,27 +503,43 @@ export function DogExerciseView({
               </Alert.Content>
             </Alert>
           ) : (
-            <ExerciseTrendChart
-              tone="success"
-              label={t(($) => $.exerciseDetail.successChart)}
-              valueHeader={t(($) => $.weeklyStats.successRate)}
-              ticks={[0, 0.25, 0.5, 0.75, 1].map((rate) =>
-                percent.format(rate),
+            <>
+              {progress.start !== null && progress.now !== null && (
+                <ExerciseProgress start={progress.start} now={progress.now} />
               )}
-              points={stats.measured.map((event) => {
-                const rate = event.successfulAttempts! / event.totalAttempts!;
-                return {
-                  id: event.id,
-                  date: event.completedAt!,
-                  value: rate,
-                  text: percent.format(displayRate(rate)),
-                  title: t(($) => $.exerciseDetail.successChartPoint, {
-                    date: dateFormatter.format(parseISO(event.completedAt!)),
-                    rate: percent.format(displayRate(rate)),
-                  }),
-                };
-              })}
-            />
+              {progress.records.size > 0 && (
+                <p className="flex items-center gap-1.5 text-sm leading-6 text-muted">
+                  <Flag
+                    className="size-3.5 text-foreground"
+                    aria-hidden="true"
+                  />
+                  {t(($) => $.exerciseDetail.personalBest)}
+                </p>
+              )}
+              <ExerciseTrendChart
+                tone="accent"
+                markers={progress.records}
+                markerLabel={t(($) => $.exerciseDetail.personalBest)}
+                label={t(($) => $.exerciseDetail.successChart)}
+                valueHeader={t(($) => $.weeklyStats.successRate)}
+                ticks={[0, 0.25, 0.5, 0.75, 1].map((rate) =>
+                  percent.format(rate),
+                )}
+                points={stats.measured.map((event) => {
+                  const rate = event.successfulAttempts! / event.totalAttempts!;
+                  return {
+                    id: event.id,
+                    date: event.completedAt!,
+                    value: rate,
+                    text: percent.format(displayRate(rate)),
+                    title: t(($) => $.exerciseDetail.successChartPoint, {
+                      date: dateFormatter.format(parseISO(event.completedAt!)),
+                      rate: percent.format(displayRate(rate)),
+                    }),
+                  };
+                })}
+              />
+            </>
           )}
         </section>
       )}
