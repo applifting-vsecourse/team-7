@@ -981,5 +981,30 @@
     "videosStored": "Uložená videa můžete smazat. Přehrát je půjde s Plus.",
     "chooseDogLoadError": "Psy se nepodařilo načíst.",
     "chooseDogEmpty": "Žádného psa k výběru nemáte."
+  },
+  "milestones": {
+    "title": "Milníky",
+    "empty": "První milník přijde s prvním dokončeným tréninkem.",
+    "loadError": "Milníky se nepodařilo načíst.",
+    "firstTraining": "První trénink",
+    "training": "{{count}}. trénink",
+    "goal": "Splněný cíl: {{name}}",
+    "months": {
+      "one": "{{count}} měsíc společného tréninku",
+      "few": "{{count}} měsíce společného tréninku",
+      "other": "{{count}} měsíců společného tréninku"
+    },
+    "years": {
+      "one": "{{count}} rok společného tréninku",
+      "few": "{{count}} roky společného tréninku",
+      "other": "{{count}} let společného tréninku"
+    },
+    "next": {
+      "one": "Do {{target}}. tréninku zbývá {{count}} trénink.",
+      "few": "Do {{target}}. tréninku zbývají {{count}} tréninky.",
+      "other": "Do {{target}}. tréninku zbývá {{count}} tréninků."
+    },
+    "firstTrainingReached": "{{name}} má za sebou první trénink!",
+    "trainingReached": "{{name}} má za sebou {{count}}. trénink!"
   }
 }

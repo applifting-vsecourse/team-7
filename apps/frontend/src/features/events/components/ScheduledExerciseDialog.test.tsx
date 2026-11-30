@@ -45,7 +45,9 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const state = vi.hoisted(() => ({
-  patch: vi.fn(async () => ({})),
+  patch: vi.fn(
+    async (_path: string, _options?: unknown): Promise<unknown> => ({}),
+  ),
   post: vi.fn<(path: string, options?: unknown) => Promise<unknown>>(
     async () => ({}),
   ),
@@ -65,7 +67,11 @@ vi.mock("@/lib/api-client", () => ({
       json: async () =>
         path === "users/me/subscription" ? createPlusSubscription() : [],
     }),
-    patch: state.patch,
+    // Like ky: the call is a promise that also offers .json().
+    patch: (path: string, options?: unknown) => {
+      const response = Promise.resolve(state.patch(path, options));
+      return Object.assign(response, { json: () => response });
+    },
     post: (path: string, options?: unknown) =>
       path.endsWith("reopen")
         ? { json: async () => ({ token: "undo-token" }) }
@@ -302,6 +308,24 @@ describe("scheduled exercise dialog", () => {
       json: { rating: 4, note: "Good recall" },
     });
   });
+  it.each([
+    [50, "Mája has completed training no. 50!"],
+    [1, "Mája has completed their first training!"],
+  ])(
+    "announces training milestone %i instead of the usual confirmation",
+    async (count, message) => {
+      const success = vi.spyOn(toast, "success");
+      state.patch.mockResolvedValueOnce({ milestone: { count } });
+      const { user, close } = setup();
+      await user.click(screen.getByRole("radio", { name: "4 out of 5 stars" }));
+      await user.click(
+        screen.getByRole("button", { name: "Mark as completed" }),
+      );
+      await waitFor(() => expect(close).toHaveBeenCalledOnce());
+      expect(success).toHaveBeenCalledWith(message);
+      expect(success).toHaveBeenCalledOnce();
+    },
+  );
   it("preserves unsaved result edits while rescheduling and rejects past dates", async () => {
     const { user } = setup();
     await user.click(screen.getByRole("radio", { name: "3 out of 5 stars" }));

@@ -100,10 +100,14 @@ export function ScheduledExerciseDialog({
   );
   const [today] = useState(() => new Date());
   const [mode, setMode] = useState<"result" | "schedule">("result");
-  const action = useEventAction(event.id, () => {
-    onSaved?.();
-    onClose();
-  });
+  const action = useEventAction(
+    event.id,
+    () => {
+      onSaved?.();
+      onClose();
+    },
+    event.dog.name,
+  );
   const lesson = event.kind === "lesson";
   const [videosBusy, setVideosBusy] = useState(false);
   const busy = action.isPending || videosBusy;

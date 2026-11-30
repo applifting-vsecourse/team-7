@@ -16,6 +16,7 @@ import { AssignDisciplineButton } from "./AssignDisciplineButton";
 import { AssignDisciplineDialog } from "./AssignDisciplineDialog";
 import { DogDisciplineCard, isDisciplineDone } from "./DogDisciplineCard";
 import { DogHeader } from "./DogHeader";
+import { DogMilestones } from "./DogMilestones";
 import { DogStat } from "./DogStat";
 import { DoneSection } from "./DoneSection";
 import { NewDogDisciplineDialog } from "./NewDogDisciplineDialog";
@@ -188,6 +189,7 @@ export function DogProfileView({ dog }: { dog: DogProfile }) {
           )}
         </>
       )}
+      <DogMilestones dogId={dog.id} />
       {dialog === "library" && (
         <AssignDisciplineDialog dog={dog} onClose={() => setDialog(null)} />
       )}

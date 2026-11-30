@@ -981,5 +981,30 @@
     "videosStored": "You can delete saved videos. Playing them requires Plus.",
     "chooseDogLoadError": "Could not load your dogs.",
     "chooseDogEmpty": "You have no dog to choose."
+  },
+  "milestones": {
+    "title": "Milestones",
+    "empty": "The first milestone comes with the first completed training.",
+    "loadError": "Milestones could not be loaded.",
+    "firstTraining": "First training",
+    "training": "Training no. {{count}}",
+    "goal": "Goal achieved: {{name}}",
+    "months": {
+      "one": "{{count}} month of training together",
+      "few": "{{count}} months of training together",
+      "other": "{{count}} months of training together"
+    },
+    "years": {
+      "one": "{{count}} year of training together",
+      "few": "{{count}} years of training together",
+      "other": "{{count}} years of training together"
+    },
+    "next": {
+      "one": "{{count}} training left until training no. {{target}}.",
+      "few": "{{count}} trainings left until training no. {{target}}.",
+      "other": "{{count}} trainings left until training no. {{target}}."
+    },
+    "firstTrainingReached": "{{name}} has completed their first training!",
+    "trainingReached": "{{name}} has completed training no. {{count}}!"
   }
 }
