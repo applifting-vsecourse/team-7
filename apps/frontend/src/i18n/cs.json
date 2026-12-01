@@ -175,7 +175,10 @@
       "showMore": "Zobrazit další ({{count}})",
       "showLess": "Zobrazit méně",
       "dismiss": "Skrýt do příštího týdne"
-    }
+    },
+    "summary": "Souhrn",
+    "thisWeek": "Tento týden",
+    "lastWeek": "Minulý týden"
   },
   "weeklyStats": {
     "title": "Tento týden",
@@ -1091,8 +1094,7 @@
     "copyThisWeek": "Zkopírovat tento týden"
   },
   "monthlyRecap": {
-    "title": "{{month}} v kostce",
-    "new": "Nové",
+    "title": "{{month}}",
     "trainings": {
       "one": "trénink za {{days}}",
       "few": "tréninky za {{days}}",
@@ -1103,11 +1105,9 @@
     "same": "Stejně jako minulý měsíc",
     "calendar": "Tréninky v měsíci {{month}}: {{count}} za {{days}}",
     "dayTitle": "{{date}}: {{count}}",
-    "legendLess": "Méně",
-    "legendMore": "Více",
-    "bestDay": "Nejlepší den",
-    "topExercise": "Nejčastěji",
-    "successRate": "Úspěšnost"
+    "bestDayValue": "Nejlepší den {{date}}",
+    "topExerciseValue": "Nejčastěji {{name}}",
+    "successRateValue": "Úspěšnost {{rate}}"
   },
   "welcomeBack": {
     "title": "Vítej zpátky! {{dog}} se těší.",

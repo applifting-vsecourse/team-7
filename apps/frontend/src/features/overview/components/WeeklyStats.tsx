@@ -18,7 +18,14 @@ import { LockedFeature } from "@/features/subscription/components/LockedFeature"
 
 import { WeeklySuccessRate } from "./WeeklySuccessRate";
 
-export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
+export function WeeklyStats({
+  data,
+  hideHeading = false,
+}: {
+  data: WeeklyStatsData;
+  /** Inside the mobile summary tabs, the tab names the card (US-017). */
+  hideHeading?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const trendId = useId();
@@ -116,12 +123,15 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex w-full max-w-xl min-w-weekly-stats-min flex-col items-start gap-4 self-stretch md:w-auto md:flex-1 md:shrink-0 md:self-auto"
+      className="flex w-full min-w-0 flex-col items-start gap-4"
     >
       <div className="flex w-full flex-wrap items-end justify-between gap-2">
         <h2
           id={headingId}
-          className="flex items-center gap-2 text-xl leading-7 font-semibold tracking-tight"
+          className={cn(
+            "flex items-center gap-2 text-xl leading-7 font-semibold tracking-tight",
+            hideHeading && "sr-only",
+          )}
         >
           <ChartLine
             className="size-5 shrink-0 text-accent"
@@ -137,7 +147,7 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
         </p>
       </div>
 
-      <div className="flex w-full flex-col gap-4 rounded-2xl bg-background p-4 shadow-surface">
+      <div className="flex w-full flex-1 flex-col gap-4 rounded-2xl bg-background p-4 shadow-surface">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
             <ProgressCircle

@@ -1,7 +1,7 @@
 import { type CSSProperties, useId } from "react";
 import type { MonthlyRecapData } from "../api/overviewQueryOptions";
 import { ArrowDown, ArrowUp } from "@gravity-ui/icons";
-import { Chip, Separator } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { addDays, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
@@ -14,14 +14,18 @@ import { displayRate } from "@/features/dogs/lib/displayRate";
 // Trainings per day → heatmap shade; neutral accent, green is for gains only.
 const shade = (count: number) =>
   count >= 3
-    ? "bg-accent font-semibold text-accent-foreground"
+    ? "bg-accent"
     : count === 2
-      ? "bg-accent/60 text-accent-foreground"
+      ? "bg-accent/60"
       : count === 1
-        ? "bg-accent-soft text-foreground"
-        : "bg-default text-muted";
+        ? "bg-accent-soft"
+        : "bg-default";
 
-/** US-012: the first week of a month, the last month in numbers. */
+/**
+ * US-012, compact since US-017: the first week of a month, the last month in
+ * one small card named after the month: the count with its change, a strip of
+ * days and one line of highlights.
+ */
 export function MonthlyRecap({ recap }: { recap: MonthlyRecapData }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
@@ -31,7 +35,6 @@ export function MonthlyRecap({ recap }: { recap: MonthlyRecapData }) {
   const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(
     start,
   );
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
   const date = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "numeric",
@@ -41,32 +44,38 @@ export function MonthlyRecap({ recap }: { recap: MonthlyRecapData }) {
     unit: "day",
     unitDisplay: "long",
   }).format(recap.activeDays);
-  // Monday-first grid: empty cells before the 1st.
-  const offset = (start.getDay() + 6) % 7;
   const change = recap.completed - recap.previousCompleted;
   const percent = new Intl.NumberFormat(locale, { style: "percent" });
+  const highlights = [
+    t(($) => $.monthlyRecap.bestDayValue, {
+      date: date.format(parseISO(recap.bestDay)),
+    }),
+    recap.topExercise &&
+      t(($) => $.monthlyRecap.topExerciseValue, {
+        name: recap.topExercise.name,
+      }),
+    recap.successRate !== null &&
+      t(($) => $.monthlyRecap.successRateValue, {
+        rate: percent.format(displayRate(recap.successRate)),
+      }),
+  ].filter(Boolean);
 
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col gap-5 rounded-2xl p-4 shadow-card highlight-surface md:p-5"
+      className="flex w-full flex-col gap-3 rounded-2xl bg-background p-4 shadow-card"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2
           id={headingId}
-          className="text-xl leading-7 font-semibold tracking-tight"
+          className="text-base leading-6 font-semibold tracking-tight"
         >
           {t(($) => $.monthlyRecap.title, { month: capitalizeFirst(month) })}
         </h2>
-        <Chip color="accent" size="sm">
-          <Chip.Label>{t(($) => $.monthlyRecap.new)}</Chip.Label>
-        </Chip>
-      </div>
-      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-        <span className="text-4xl leading-none font-semibold tracking-tight tabular-nums">
-          {completed}
-        </span>
         <span className="text-sm leading-6 text-muted">
+          <span className="font-semibold text-foreground tabular-nums">
+            {completed}
+          </span>{" "}
           {t(($) => $.monthlyRecap.trainings[pluralForm(recap.completed)], {
             days,
           })}
@@ -74,7 +83,7 @@ export function MonthlyRecap({ recap }: { recap: MonthlyRecapData }) {
         <Chip
           size="sm"
           color={change > 0 ? "success" : "default"}
-          className={cn(change > 0 && "shine")}
+          className={cn("ml-auto", change > 0 && "shine")}
         >
           {change > 0 && <ArrowUp className="size-3" aria-hidden="true" />}
           {change < 0 && <ArrowDown className="size-3" aria-hidden="true" />}
@@ -87,92 +96,34 @@ export function MonthlyRecap({ recap }: { recap: MonthlyRecapData }) {
           </Chip.Label>
         </Chip>
       </div>
-      <div className="flex max-w-md flex-col gap-2">
-        <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
-          {Array.from({ length: 7 }, (_, index) => (
-            <span key={index} aria-hidden="true">
-              {weekday.format(addDays(parseISO("2026-11-30"), index))}
-            </span>
-          ))}
-        </div>
-        <div
-          role="img"
-          aria-label={t(($) => $.monthlyRecap.calendar, {
-            month,
-            count: recap.completed,
-            days,
-          })}
-          className="grid grid-cols-7 gap-1"
-        >
-          {Array.from({ length: offset }, (_, index) => (
-            <span key={`empty-${index}`} />
-          ))}
-          {recap.perDay.map((count, index) => {
-            const cell = index + offset;
-            return (
-              <span
-                key={index}
-                title={t(($) => $.monthlyRecap.dayTitle, {
-                  date: date.format(addDays(start, index)),
-                  count,
-                })}
-                className={cn(
-                  "flex aspect-square animate-pop items-center justify-center rounded-md text-xs stagger-delay",
-                  shade(count),
-                )}
-                // A diagonal wave from the top-left corner.
-                style={
-                  { "--i": Math.floor(cell / 7) + (cell % 7) } as CSSProperties
-                }
-              >
-                {index + 1}
-              </span>
-            );
-          })}
-        </div>
-        <div
-          aria-hidden="true"
-          className="flex items-center justify-end gap-1 text-xs text-muted"
-        >
-          {t(($) => $.monthlyRecap.legendLess)}
-          {[0, 1, 2, 3].map((count) => (
-            <span
-              key={count}
-              className={cn("size-3 rounded-sm", shade(count))}
-            />
-          ))}
-          {t(($) => $.monthlyRecap.legendMore)}
-        </div>
+      {/* One strip of the month's days, waving in from the left. */}
+      <div
+        role="img"
+        aria-label={t(($) => $.monthlyRecap.calendar, {
+          month,
+          count: recap.completed,
+          days,
+        })}
+        className="grid auto-cols-fr grid-flow-col grid-rows-2 gap-1 md:grid-rows-1"
+      >
+        {recap.perDay.map((count, index) => (
+          <span
+            key={index}
+            title={t(($) => $.monthlyRecap.dayTitle, {
+              date: date.format(addDays(start, index)),
+              count,
+            })}
+            className={cn(
+              "h-4 animate-pop rounded-sm stagger-delay md:h-5",
+              shade(count),
+            )}
+            style={{ "--i": Math.floor(index / 2) } as CSSProperties}
+          />
+        ))}
       </div>
-      <Separator />
-      <dl className="grid grid-cols-3 gap-4">
-        <div className="flex flex-col gap-1">
-          <dt className="text-sm leading-6 text-muted">
-            {t(($) => $.monthlyRecap.bestDay)}
-          </dt>
-          <dd className="text-lg leading-7 font-semibold tracking-tight">
-            {date.format(parseISO(recap.bestDay))}
-          </dd>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <dt className="text-sm leading-6 text-muted">
-            {t(($) => $.monthlyRecap.topExercise)}
-          </dt>
-          <dd className="line-clamp-2 text-lg leading-7 font-semibold tracking-tight">
-            {recap.topExercise?.name ?? "—"}
-          </dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="text-sm leading-6 text-muted">
-            {t(($) => $.monthlyRecap.successRate)}
-          </dt>
-          <dd className="text-lg leading-7 font-semibold tracking-tight">
-            {recap.successRate === null
-              ? "—"
-              : percent.format(displayRate(recap.successRate))}
-          </dd>
-        </div>
-      </dl>
+      {highlights.length > 0 && (
+        <p className="text-sm leading-6 text-muted">{highlights.join(" · ")}</p>
+      )}
     </article>
   );
 }

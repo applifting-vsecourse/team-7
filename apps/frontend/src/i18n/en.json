@@ -175,7 +175,10 @@
       "showMore": "Show more ({{count}})",
       "showLess": "Show less",
       "dismiss": "Hide until next week"
-    }
+    },
+    "summary": "Summary",
+    "thisWeek": "This week",
+    "lastWeek": "Last week"
   },
   "weeklyStats": {
     "title": "This week",
@@ -1091,8 +1094,7 @@
     "copyThisWeek": "Copy this week"
   },
   "monthlyRecap": {
-    "title": "{{month}} at a glance",
-    "new": "New",
+    "title": "{{month}}",
     "trainings": {
       "one": "training over {{days}}",
       "few": "trainings over {{days}}",
@@ -1103,11 +1105,9 @@
     "same": "Same as last month",
     "calendar": "Trainings in {{month}}: {{count}} over {{days}}",
     "dayTitle": "{{date}}: {{count}}",
-    "legendLess": "Less",
-    "legendMore": "More",
-    "bestDay": "Best day",
-    "topExercise": "Most often",
-    "successRate": "Success rate"
+    "bestDayValue": "Best day {{date}}",
+    "topExerciseValue": "Most often {{name}}",
+    "successRateValue": "Success rate {{rate}}"
   },
   "welcomeBack": {
     "title": "Welcome back! {{dog}} can't wait.",

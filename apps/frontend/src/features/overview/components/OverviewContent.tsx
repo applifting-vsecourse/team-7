@@ -19,8 +19,7 @@ import { overviewQueryOptions } from "../api/overviewQueryOptions";
 import { MonthlyRecap } from "./MonthlyRecap";
 import { NeglectedDisciplines } from "./NeglectedDisciplines";
 import { OverviewEvents } from "./OverviewEvents";
-import { WeeklyRecap } from "./WeeklyRecap";
-import { WeeklyStats } from "./WeeklyStats";
+import { OverviewSummary } from "./OverviewSummary";
 import { WelcomeBack } from "./WelcomeBack";
 
 export function OverviewContent() {
@@ -117,24 +116,25 @@ export function OverviewContent() {
       {query.data.welcomeBack && (
         <WelcomeBack welcome={query.data.welcomeBack} />
       )}
-      {query.data.weeklyRecap && (
-        <WeeklyRecap
-          recap={query.data.weeklyRecap}
-          weekStart={query.data.stats.weekStart}
-        />
-      )}
-      {query.data.monthlyRecap && (
-        <MonthlyRecap recap={query.data.monthlyRecap} />
-      )}
       <NeglectedDisciplines
         items={query.data.neglected}
         weekStart={query.data.stats.weekStart}
       />
+      {/* US-017: summaries first (side by side, or tabs on a phone), the
+          month as one small card, then the day lists. */}
       <OverviewEvents isUpdating={query.isPlaceholderData}>
-        <WeeklyStats data={query.data.stats} />
-        {calendars.map((calendar) => (
-          <Calendar key={calendar.variant} {...calendar} />
-        ))}
+        <OverviewSummary
+          stats={query.data.stats}
+          recap={query.data.weeklyRecap}
+        />
+        {query.data.monthlyRecap && (
+          <MonthlyRecap recap={query.data.monthlyRecap} />
+        )}
+        <div className="flex flex-col items-start gap-8 self-stretch md:flex-row md:flex-wrap md:content-start">
+          {calendars.map((calendar) => (
+            <Calendar key={calendar.variant} {...calendar} />
+          ))}
+        </div>
       </OverviewEvents>
     </>
   );

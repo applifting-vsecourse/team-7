@@ -23,7 +23,7 @@ describe("monthly recap", () => {
   it("sums up the month with a calendar and the gain on the month before", () => {
     render(<MonthlyRecap recap={recap()} />);
     expect(
-      screen.getByRole("heading", { name: "November at a glance" }),
+      screen.getByRole("heading", { name: "November" }),
     ).toBeInTheDocument();
     expect(screen.getByText("+4 on last month")).toBeInTheDocument();
     expect(
@@ -31,8 +31,9 @@ describe("monthly recap", () => {
         name: "Trainings in November: 13 over 11 days",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Recall")).toBeInTheDocument();
-    expect(screen.getByText("78%")).toBeInTheDocument();
+    expect(
+      screen.getByText("Best day 11/11 · Most often Recall · Success rate 78%"),
+    ).toBeInTheDocument();
   });
 
   it("shows fewer trainings neutrally", () => {

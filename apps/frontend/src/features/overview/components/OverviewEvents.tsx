@@ -10,7 +10,7 @@ export const OverviewEvents = ({
     <div
       aria-busy={isUpdating}
       className={cn(
-        "flex flex-col items-start gap-8 self-stretch state-dim md:flex-row md:flex-wrap md:content-start",
+        "flex flex-col items-start gap-8 self-stretch state-dim",
         // Dimmed while the previous dog selection is shown and the new one loads.
         isUpdating && "opacity-60",
       )}
