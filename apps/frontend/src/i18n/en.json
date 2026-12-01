@@ -1009,6 +1009,7 @@
   },
   "recurrence": {
     "repeat": "Repeat",
+    "repeating": "Repeating",
     "days": "Days",
     "end": "Repeat until",
     "endDate": "On date",

@@ -232,7 +232,8 @@ export function Event({
           {scheduledEvent?.seriesId && (
             <ArrowsRotateRight
               className="size-3 shrink-0"
-              aria-label={t(($) => $.recurrence.repeat)}
+              role="img"
+              aria-label={t(($) => $.recurrence.repeating)}
             />
           )}
         </p>
