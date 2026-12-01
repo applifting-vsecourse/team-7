@@ -16,7 +16,6 @@ import {
 } from "@/features/subscription/hooks/useSubscription";
 
 import { overviewQueryOptions } from "../api/overviewQueryOptions";
-import { MonthlyRecap } from "./MonthlyRecap";
 import { NeglectedDisciplines } from "./NeglectedDisciplines";
 import { OverviewEvents } from "./OverviewEvents";
 import { OverviewSummary } from "./OverviewSummary";
@@ -120,16 +119,14 @@ export function OverviewContent() {
         items={query.data.neglected}
         weekStart={query.data.stats.weekStart}
       />
-      {/* US-017: summaries first (side by side, or tabs on a phone), the
-          month as one small card, then the day lists. */}
+      {/* US-017: summaries first (side by side on wide screens, otherwise
+          tabs) with the month as one small card, then the day lists. */}
       <OverviewEvents isUpdating={query.isPlaceholderData}>
         <OverviewSummary
           stats={query.data.stats}
           recap={query.data.weeklyRecap}
+          month={query.data.monthlyRecap}
         />
-        {query.data.monthlyRecap && (
-          <MonthlyRecap recap={query.data.monthlyRecap} />
-        )}
         <div className="flex flex-col items-start gap-8 self-stretch md:flex-row md:flex-wrap md:content-start">
           {calendars.map((calendar) => (
             <Calendar key={calendar.variant} {...calendar} />

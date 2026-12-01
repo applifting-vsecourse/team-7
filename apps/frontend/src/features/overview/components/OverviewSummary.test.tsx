@@ -7,10 +7,10 @@ import { describe, expect, it, vi } from "vitest";
 import { overviewSchema } from "../api/overviewQueryOptions";
 import { OverviewSummary } from "./OverviewSummary";
 
-const media = vi.hoisted(() => ({ mobile: false }));
+const media = vi.hoisted(() => ({ wide: true }));
 vi.mock("@heroui/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@heroui/react")>()),
-  useMediaQuery: () => media.mobile,
+  useMediaQuery: () => media.wide,
 }));
 vi.mock("@/features/auth/hooks/useSession", () => ({
   useSession: () => ({ user: { id: "owner" } }),
@@ -43,14 +43,14 @@ const recap = (planned: number[]) =>
 function renderSummary(data: ReturnType<typeof recap>) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <OverviewSummary stats={stats} recap={data} />
+      <OverviewSummary stats={stats} recap={data} month={null} />
     </QueryClientProvider>,
   );
 }
 
 describe("overview summary (US-017)", () => {
-  it("shows this week and last week side by side from md up", () => {
-    media.mobile = false;
+  it("shows this week and last week side by side on wide screens", () => {
+    media.wide = true;
     renderSummary(recap([0, 0, 0, 0, 0, 0, 0]));
     expect(
       screen.getByRole("heading", { name: "This week", level: 2 }),
@@ -61,8 +61,8 @@ describe("overview summary (US-017)", () => {
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
   });
 
-  it("puts them in tabs on a phone, opening the recap while next week is empty", async () => {
-    media.mobile = true;
+  it("puts them in tabs below xl, opening the recap while next week is empty", async () => {
+    media.wide = false;
     renderSummary(recap([0, 0, 0, 0, 0, 0, 0]));
     expect(screen.getByRole("tab", { name: "Last week" })).toHaveAttribute(
       "aria-selected",
@@ -76,7 +76,7 @@ describe("overview summary (US-017)", () => {
   });
 
   it("opens this week first once the plan is ready", () => {
-    media.mobile = true;
+    media.wide = false;
     renderSummary(recap([1, 0, 2, 0, 0, 0, 0]));
     expect(screen.getByRole("tab", { name: "This week" })).toHaveAttribute(
       "aria-selected",
