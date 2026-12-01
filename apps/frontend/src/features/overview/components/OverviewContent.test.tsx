@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import i18n from "@/i18n";
 import { api } from "@/lib/api-client";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
 
@@ -100,6 +101,67 @@ beforeEach(() => {
 });
 
 describe("overview backend data", () => {
+  it.each([
+    {
+      language: "en",
+      label: "Repeating",
+      regions: ["Today", "Tomorrow", "Unfinished exercises"],
+    },
+    {
+      language: "cs",
+      label: "Opakuje se",
+      regions: ["Dnes", "Zítra", "Nesplněná cvičení"],
+    },
+  ])(
+    "shows series indicators in every overview column ($language)",
+    async ({ language, label, regions }) => {
+      await i18n.changeLanguage(language);
+      const seriesId = "weekly-recall";
+      const repeating = (id: string, startsAt: string) => ({
+        ...event(id, startsAt),
+        seriesId,
+      });
+      state.get.mockResolvedValue({
+        ...data,
+        events: [
+          repeating("Today recall", "2026-10-26T10:00:00"),
+          repeating("Tomorrow recall", "2026-10-27T10:00:00"),
+          repeating("Overdue recall", "2026-10-24T10:00:00"),
+          // Same series and exercise, but a separate unfinished occurrence.
+          {
+            ...repeating("Earlier recall", "2026-10-23T10:00:00"),
+            exercise: event("Overdue recall", "2026-10-24T10:00:00").exercise,
+          },
+          { ...event("One-off", "2026-10-26T11:00:00"), seriesId: null },
+          event("Legacy one-off", "2026-10-27T11:00:00"),
+        ],
+      });
+      renderOverview();
+      await screen.findByText("Today recall");
+      for (const [index, region] of regions.entries()) {
+        const column = within(screen.getByRole("region", { name: region }));
+        expect(column.getAllByRole("img", { name: label })).toHaveLength(
+          index === 2 ? 2 : 1,
+        );
+        expect(column.getAllByRole("article")).toHaveLength(2);
+      }
+      for (const name of ["One-off", "Legacy one-off"]) {
+        expect(
+          within(screen.getByRole("article", { name })).queryByRole("img", {
+            name: label,
+          }),
+        ).not.toBeInTheDocument();
+      }
+      const overdue = within(screen.getByRole("region", { name: regions[2] }));
+      expect(
+        overdue.getAllByRole("article", { name: "Overdue recall" }),
+      ).toHaveLength(2);
+      expect(overdue.getAllByRole("article")[0]).toHaveTextContent(
+        language === "cs" ? "23. 10." : "10/23",
+      );
+    },
+  );
+
   it("renders real statistics and groups actionable events by their local training day", async () => {
     renderOverview();
     expect(

@@ -1009,6 +1009,7 @@
   },
   "recurrence": {
     "repeat": "Opakovat",
+    "repeating": "Opakuje se",
     "days": "Dny",
     "end": "Opakovat do kdy",
     "endDate": "Do data",
