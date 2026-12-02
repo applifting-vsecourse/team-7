@@ -17,7 +17,6 @@ import { CopyWeekPlan } from "./CopyWeekPlan";
 import { MonthlyRecap } from "./MonthlyRecap";
 import { NeglectedDisciplines } from "./NeglectedDisciplines";
 import { OverviewEvents } from "./OverviewEvents";
-import { UnfinishedEvents } from "./UnfinishedEvents";
 import { WeekAgenda } from "./WeekAgenda";
 import { WeeklyRecap } from "./WeeklyRecap";
 import { WeeklyStats } from "./WeeklyStats";
@@ -141,12 +140,7 @@ export function OverviewContent() {
               <WeekAgenda
                 weekStart={stats.weekStart}
                 today={query.data.today}
-                aside={
-                  <UnfinishedEvents
-                    events={unfinished}
-                    today={query.data.today}
-                  />
-                }
+                overdue={unfinished}
               />
             </div>
           </Tabs.Panel>

@@ -1,5 +1,5 @@
 import { type CSSProperties, useId, useState } from "react";
-import { ArrowRightToLine, ChevronDown } from "@gravity-ui/icons";
+import { ChevronDown } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { addDays, format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
@@ -8,37 +8,36 @@ import { pluralForm } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 
 import { Event, type EventProps } from "@/features/events/components/Event";
-import { useMoveEvent } from "@/features/events/hooks/useMoveEvent";
+
+import { MoveToTodayButton } from "./MoveToTodayButton";
 
 type Unfinished = EventProps & { id: string; date: string };
 
 /**
  * US-019: overdue trainings of the last seven days, each movable to today.
  * Older ones stay folded away so the list doesn't pile up. The header row
- * matches the chosen day's, so the tiles of both columns line up.
+ * matches the chosen day's, so the tiles of both columns line up. With a past
+ * day chosen only earlier ones are listed: that day's own are already beside.
  */
 export function UnfinishedEvents({
-  events,
+  events: all,
   today,
+  before,
 }: {
   events: Unfinished[];
   today: string;
+  /** A chosen past day (`YYYY-MM-DD`): list only what was missed before it. */
+  before?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const headingId = useId();
   const [showOlder, setShowOlder] = useState(false);
-  const move = useMoveEvent();
+  const events = before ? all.filter((event) => event.date < before) : all;
   const weekAgo = format(addDays(parseISO(today), -7), "yyyy-MM-dd");
   // Newest first: the freshest misses are the likeliest to be caught up.
   const recent = events.filter((event) => event.date >= weekAgo).toReversed();
   const older = events.filter((event) => event.date < weekAgo).toReversed();
 
-  const toToday = (event: Unfinished) =>
-    move.mutate({
-      id: event.id,
-      startsAt: new Date(`${today}T${event.time}:00`),
-      durationMinutes: event.durationMinutes,
-    });
   // Rows of the agenda's shared grid: 1 is the header, tiles follow.
   const buttonRow = 2 + Math.max(recent.length, 1);
   const tile = (event: Unfinished, row: number, index: number) => (
@@ -50,22 +49,7 @@ export function UnfinishedEvents({
       <Event
         {...event}
         headingLevel="h4"
-        action={
-          // A light text action on the dog's line, not a second pill.
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-6 gap-1 px-2 text-xs text-accent-soft-foreground"
-            aria-label={t(($) => $.overview.unfinished.moveTodayFor, {
-              name: event.exercise ?? "",
-            })}
-            isPending={move.isPending && move.variables.id === event.id}
-            onPress={() => toToday(event)}
-          >
-            <ArrowRightToLine className="size-3.5" aria-hidden="true" />
-            {t(($) => $.overview.unfinished.moveToday)}
-          </Button>
-        }
+        action={<MoveToTodayButton event={event} today={today} />}
       />
     </li>
   );
@@ -77,7 +61,15 @@ export function UnfinishedEvents({
           id={headingId}
           className="text-base leading-6 font-semibold tracking-tight text-warning-soft-foreground"
         >
-          {t(($) => $.calendar.unfinished)}
+          {before
+            ? t(($) => $.overview.unfinished.before, {
+                date: new Intl.DateTimeFormat(i18n.resolvedLanguage ?? "cs", {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "numeric",
+                }).format(parseISO(before)),
+              })
+            : t(($) => $.calendar.unfinished)}
         </h3>
         {events.length > 0 && (
           <p className="text-sm leading-6 text-muted tabular-nums">

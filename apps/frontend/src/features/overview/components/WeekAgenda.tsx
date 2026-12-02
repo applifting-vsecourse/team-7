@@ -1,4 +1,9 @@
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import {
+  type ComponentProps,
+  type CSSProperties,
+  useId,
+  useState,
+} from "react";
 import { ChevronRight } from "@gravity-ui/icons";
 import {
   Button,
@@ -18,6 +23,9 @@ import { capitalizeFirst, cn } from "@/lib/utils";
 import { Event } from "@/features/events/components/Event";
 import { useCalendarEvents } from "@/features/events/hooks/useCalendarEvents";
 
+import { MoveToTodayButton } from "./MoveToTodayButton";
+import { UnfinishedEvents } from "./UnfinishedEvents";
+
 // A day's dot per training: done filled, planned outlined, unfinished warning.
 // On the chosen day (accent background) the accent dots turn white.
 const dots = {
@@ -35,13 +43,12 @@ const MAX_DOTS = 4;
 export function WeekAgenda({
   weekStart,
   today,
-  aside,
+  overdue,
 }: {
   weekStart: string;
   today: string;
-  /** Beside the chosen day from lg up (the overdue trainings): its items place
-   * themselves in the shared grid's second column. */
-  aside?: ReactNode;
+  /** Overdue trainings, listed beside the chosen day from lg up. */
+  overdue: ComponentProps<typeof UnfinishedEvents>["events"];
 }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
@@ -223,12 +230,27 @@ export function WeekAgenda({
                 className="flex min-w-0 animate-enter stagger-delay lg:col-start-1 lg:row-start-(--row)"
                 style={{ "--row": index + 2, "--i": index } as CSSProperties}
               >
-                <Event {...event} headingLevel="h4" />
+                <Event
+                  {...event}
+                  headingLevel="h4"
+                  action={
+                    event.state === "unfinished" && (
+                      <MoveToTodayButton
+                        event={{ id, ...event }}
+                        today={today}
+                      />
+                    )
+                  }
+                />
               </li>
             ))}
           </ul>
         )}
-        {aside}
+        <UnfinishedEvents
+          events={overdue}
+          today={today}
+          before={selected < today ? selected : undefined}
+        />
       </div>
     </section>
   );

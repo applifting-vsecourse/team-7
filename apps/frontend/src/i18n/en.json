@@ -214,7 +214,8 @@
       "hideOlder": "Hide older",
       "moveToday": "To today",
       "moveTodayFor": "Move to today: {{name}}",
-      "empty": "Nothing left behind in the last week."
+      "empty": "Nothing left behind in the last week.",
+      "before": "Unfinished before {{date}}"
     }
   },
   "weeklyStats": {

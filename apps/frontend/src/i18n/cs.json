@@ -214,7 +214,8 @@
       "hideOlder": "Skrýt starší",
       "moveToday": "Na dnes",
       "moveTodayFor": "Přesunout na dnes: {{name}}",
-      "empty": "Za poslední týden nic nevisí."
+      "empty": "Za poslední týden nic nevisí.",
+      "before": "Nesplněná před {{date}}"
     }
   },
   "weeklyStats": {
