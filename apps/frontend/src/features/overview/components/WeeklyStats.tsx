@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { WeeklyStatsData } from "../api/overviewQueryOptions";
 import { ChartLine, CircleCheck, Clock, Flame } from "@gravity-ui/icons";
-import { ProgressCircle, Separator } from "@heroui/react";
+import { ProgressCircle } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 import { useCountUp } from "@/hooks/useCountUp";
@@ -65,9 +65,10 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex w-full min-w-0 flex-col items-start gap-4"
+      className="flex w-full min-w-0 flex-col gap-4"
     >
-      <div className="flex w-full flex-wrap items-end justify-between gap-2">
+      {/* Same height as the calendar's header row beside it. */}
+      <div className="flex min-h-8 w-full flex-wrap items-center justify-between gap-2">
         <h2
           id={headingId}
           className="flex items-center gap-2 text-xl leading-7 font-semibold tracking-tight"
@@ -86,71 +87,66 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
         </p>
       </div>
 
-      <div className="flex w-full flex-1 flex-col gap-4 rounded-2xl bg-background p-4 shadow-surface">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-3">
-            <ProgressCircle
-              aria-label={completedLabel}
-              value={data.completedExercises}
-              maxValue={Math.max(1, data.plannedExercises)}
-              size="lg"
-              className="shrink-0"
-            >
-              <ProgressCircle.Track>
-                <ProgressCircle.TrackCircle />
-                <ProgressCircle.FillCircle />
-              </ProgressCircle.Track>
-            </ProgressCircle>
-            <p className="text-sm leading-6 font-medium">{completedLabel}</p>
+      {/* Dense, so the card is as tall as the day strip beside it. */}
+      <div className="flex w-full flex-col gap-2 rounded-2xl bg-background p-3 shadow-surface">
+        <div className="flex items-center gap-3">
+          <ProgressCircle
+            aria-label={completedLabel}
+            value={data.completedExercises}
+            maxValue={Math.max(1, data.plannedExercises)}
+            className="shrink-0"
+          >
+            <ProgressCircle.Track>
+              <ProgressCircle.TrackCircle />
+              <ProgressCircle.FillCircle />
+            </ProgressCircle.Track>
+          </ProgressCircle>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm leading-5 font-medium">{completedLabel}</p>
+            <p className="text-xs leading-5 text-muted">{remainingLabel}</p>
           </div>
-          <p className="text-sm leading-6 text-muted">{remainingLabel}</p>
-          {/* One row would only repeat the circle (US-007). */}
-          {data.dogProgress.length > 1 && (
-            <ul
-              aria-label={t(($) => $.weeklyStats.dogProgressLabel)}
-              className="flex flex-col gap-1 text-sm leading-6"
-            >
-              {data.dogProgress.map(({ dog, completed, planned }) => (
-                <li key={dog.id} className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate">{dog.name}</span>
-                  {completed === planned && (
-                    <CircleCheck
-                      className="size-4 shrink-0 text-accent"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="shrink-0 text-muted tabular-nums">
-                    {t(($) => $.weeklyStats.dogProgress, {
-                      completed,
-                      total: planned,
-                    })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="flex h-3 items-center">
-          <Separator variant="secondary" />
-        </div>
-
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-4">
-          {metrics.map(({ label, icon: Icon, color, value }) => (
-            <div key={label} className="flex flex-col gap-1">
-              <dt className="flex items-center gap-1 text-xs leading-5 font-medium text-muted">
+          <dl className="flex shrink-0 flex-col items-end">
+            {metrics.map(({ label, icon: Icon, color, value }) => (
+              <div key={label} className="flex items-center gap-1">
+                <dt className="sr-only">{label}</dt>
                 <Icon
-                  className={`size-4 shrink-0 ${color}`}
+                  className={`size-3.5 shrink-0 ${color}`}
                   aria-hidden="true"
                 />
-                {label}
-              </dt>
-              <dd className="text-xl leading-7 font-semibold">{value}</dd>
-            </div>
-          ))}
-        </dl>
+                <dd className="text-xs leading-5 font-semibold whitespace-nowrap">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        {/* One row would only repeat the circle (US-007). */}
+        {data.dogProgress.length > 1 && (
+          <ul
+            aria-label={t(($) => $.weeklyStats.dogProgressLabel)}
+            className="flex flex-wrap gap-x-3 gap-y-1 text-xs leading-5"
+          >
+            {data.dogProgress.map(({ dog, completed, planned }) => (
+              <li key={dog.id} className="flex min-w-0 items-center gap-1">
+                <span className="min-w-0 truncate">{dog.name}</span>
+                {completed === planned && (
+                  <CircleCheck
+                    className="size-3.5 shrink-0 text-accent"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="shrink-0 text-muted tabular-nums">
+                  {t(($) => $.weeklyStats.dogProgress, {
+                    completed,
+                    total: planned,
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         {data.streakPaused && (
-          <p className="text-sm leading-6 text-muted">
+          <p className="text-xs leading-5 text-muted">
             {t(($) => $.weeklyStats.streakPaused)}
           </p>
         )}
