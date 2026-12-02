@@ -42,7 +42,7 @@ export type EventProps = {
   headingLevel?: "h3" | "h4";
   /** Lets an unfinished training be dragged to another calendar day. */
   isDraggable?: boolean;
-  /** A quick action on the dog's line, above the button that opens the tile. */
+  /** A quick action in the bottom right corner, above the button that opens the tile. */
   action?: ReactNode;
 };
 
@@ -273,13 +273,15 @@ export function Event({
             <div className="flex h-3 items-center">
               <Separator variant="secondary" />
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs leading-5 font-medium text-muted">
-                {dogName}
-              </p>
-              {/* On the dog's line, so the tile gets no taller. */}
-              {action && <div className="relative z-20 -my-0.5">{action}</div>}
-            </div>
+            <p
+              className={cn(
+                "text-xs leading-5 font-medium text-muted",
+                // A lesson ends here: keep the text clear of the action.
+                action && isLesson && "pr-24",
+              )}
+            >
+              {dogName}
+            </p>
             {!isLesson && (
               <>
                 <p className="text-xs leading-5 wrap-break-word text-muted">
@@ -290,11 +292,18 @@ export function Event({
                   className={cn(
                     "text-sm leading-6 font-medium tracking-tight wrap-break-word",
                     isCompleted && "text-muted",
+                    action && "pr-24",
                   )}
                 >
                   {exercise}
                 </Heading>
               </>
+            )}
+            {action && (
+              // Bottom right, beside the last line, so the tile gets no taller.
+              <div className="relative z-20 -mt-6 -mb-0.5 self-end">
+                {action}
+              </div>
             )}
             {result}
           </>
