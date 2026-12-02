@@ -111,7 +111,7 @@ export function DogFilter() {
       <Drawer>
         <Button
           variant="tertiary"
-          className="max-w-full self-start"
+          className="w-fit max-w-full min-w-0"
           aria-label={t(($) => $.dogs.filterButton, { selection: summary })}
         >
           <span className="truncate">{summary}</span>
