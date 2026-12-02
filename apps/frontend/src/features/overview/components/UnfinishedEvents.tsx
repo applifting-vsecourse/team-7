@@ -50,16 +50,18 @@ export function UnfinishedEvents({
         {...event}
         headingLevel="h4"
         action={
+          // A light text action on the dog's line, not a second pill.
           <Button
             size="sm"
             variant="ghost"
+            className="h-6 gap-1 px-2 text-xs text-accent-soft-foreground"
             aria-label={t(($) => $.overview.unfinished.moveTodayFor, {
               name: event.exercise ?? "",
             })}
             isPending={move.isPending && move.variables.id === event.id}
             onPress={() => toToday(event)}
           >
-            <ArrowRightToLine className="size-4" aria-hidden="true" />
+            <ArrowRightToLine className="size-3.5" aria-hidden="true" />
             {t(($) => $.overview.unfinished.moveToday)}
           </Button>
         }

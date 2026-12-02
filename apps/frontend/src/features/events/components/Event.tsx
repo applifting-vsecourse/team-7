@@ -166,7 +166,7 @@ export function Event({
         {scheduledEvent && (
           <Button
             variant="ghost"
-            className="absolute inset-0 z-10 h-full w-full bg-transparent"
+            className="absolute inset-0 z-10 h-full w-full rounded-[inherit] bg-transparent"
             aria-label={t(($) => $.training.open, { name: title })}
             onPress={open}
           />
@@ -278,7 +278,7 @@ export function Event({
                 {dogName}
               </p>
               {/* On the dog's line, so the tile gets no taller. */}
-              {action && <div className="relative z-20 -my-1.5">{action}</div>}
+              {action && <div className="relative z-20 -my-0.5">{action}</div>}
             </div>
             {!isLesson && (
               <>
