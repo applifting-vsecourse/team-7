@@ -17,7 +17,7 @@ import { AssignDisciplineDialog } from "./AssignDisciplineDialog";
 import { DogDisciplineCard, isDisciplineDone } from "./DogDisciplineCard";
 import { DogHeader } from "./DogHeader";
 import { DogMilestones } from "./DogMilestones";
-import { DogStat } from "./DogStat";
+import { DogStat, DogStats } from "./DogStat";
 import { DoneSection } from "./DoneSection";
 import { NewDogDisciplineDialog } from "./NewDogDisciplineDialog";
 import { RestoreDogButton } from "./RestoreDogButton";
@@ -85,7 +85,7 @@ export function DogProfileView({ dog }: { dog: DogProfile }) {
       <div className="flex flex-col gap-8">
         <DogHeader dog={dog} />
         {dog.disciplines.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-4 md:gap-x-10">
+          <DogStats>
             <DogStat
               icon={ChartLine}
               value={dog.disciplines.length}
@@ -111,7 +111,7 @@ export function DogProfileView({ dog }: { dog: DogProfile }) {
                 tone="warning"
               />
             )}
-          </div>
+          </DogStats>
         )}
       </div>
       {dog.disciplines.length === 0 ? (
