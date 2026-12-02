@@ -125,7 +125,7 @@ export function WeekAgenda({
               })}
               aria-current={key === today ? "date" : undefined}
               variant="ghost"
-              className="group h-auto min-w-0 flex-1 flex-col gap-1 px-0 py-2"
+              className="group h-auto min-w-0 flex-1 flex-col gap-1 border border-border px-0 py-2 data-[selected=true]:border-transparent"
             >
               {/* Today stands out in the accent; the chosen day is filled. */}
               <span
