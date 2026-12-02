@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,16 +13,31 @@ import { eventsKey } from "@/features/events/api/eventsQueryOptions";
 
 import { OverviewContent } from "./OverviewContent";
 
-const state = vi.hoisted(() => ({ get: vi.fn() }));
+const state = vi.hoisted(() => ({ get: vi.fn(), events: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({
   api: {
     get: vi.fn((path: string) => ({
       json:
         path === "users/me/subscription"
           ? async () => createPlusSubscription()
-          : state.get,
+          : path === "events"
+            ? state.events
+            : state.get,
     })),
   },
+}));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    children,
+    className,
+  }: {
+    children: ReactNode;
+    className?: string;
+  }) => (
+    <a href="/calendar" className={className}>
+      {children}
+    </a>
+  ),
 }));
 vi.mock("@/features/auth/hooks/useSession", () => ({
   useSession: () => ({ user: { id: "owner" } }),
@@ -97,31 +113,35 @@ function renderOverview() {
 beforeEach(() => {
   vi.clearAllMocks();
   state.get.mockResolvedValue(data);
+  state.events.mockResolvedValue(data.events);
 });
 
 describe("overview backend data", () => {
-  it("renders real statistics and groups actionable events by their local training day", async () => {
+  it("shows this week's progress, the chosen day's trainings and the overdue ones (US-019)", async () => {
+    const user = userEvent.setup();
     renderOverview();
     expect(
       await screen.findByText("Completed 2 of 5 exercises"),
     ).toBeInTheDocument();
-    const today = within(screen.getByRole("region", { name: "Today" }));
-    expect(today.getAllByRole("article")).toHaveLength(2);
-    expect(
-      today.getByRole("button", { name: "Open training: Recall" }),
-    ).toBeInTheDocument();
-    expect(today.getByText("Completed today")).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("region", { name: "Tomorrow" })).getByText(
-        "Stay",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(
-        screen.getByRole("region", { name: "Unfinished exercises" }),
-      ).getByText("Slalom"),
-    ).toBeInTheDocument();
     expect(screen.getByText("1 h 20 min")).toBeInTheDocument();
+    const agenda = within(screen.getByRole("region", { name: "Calendar" }));
+    expect(
+      await agenda.findByRole("button", { name: "Open training: Recall" }),
+    ).toBeInTheDocument();
+    expect(agenda.getByText("Completed today")).toBeInTheDocument();
+    expect(agenda.queryByText("Stay")).not.toBeInTheDocument();
+    await user.click(agenda.getByRole("radio", { name: /^Tuesday/ }));
+    expect(await agenda.findByText("Stay")).toBeInTheDocument();
+
+    const overdue = within(
+      screen.getByRole("region", { name: "Unfinished exercises" }),
+    );
+    expect(overdue.queryByText("Slalom")).not.toBeInTheDocument();
+    await user.click(overdue.getByRole("button", { name: "Show 1 older" }));
+    expect(overdue.getByText("Slalom")).toBeInTheDocument();
+    expect(
+      overdue.getByRole("button", { name: "Move to today: Slalom" }),
+    ).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith(
       "overview",
       expect.objectContaining({
@@ -132,9 +152,22 @@ describe("overview backend data", () => {
     );
   });
 
+  it("keeps the statistics of finished periods on their own tab", async () => {
+    renderOverview();
+    await screen.findByText("Completed 2 of 5 exercises");
+    expect(screen.queryByRole("heading", { name: "Trends" })).toBeNull();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "Statistics" }));
+    expect(
+      await screen.findByRole("heading", { name: "Trends" }),
+    ).toBeInTheDocument();
+  });
+
   it("refetches for dog selection, preserves an empty selection, and refreshes after event mutations", async () => {
     const { store, client } = renderOverview();
     await screen.findByText("Recall");
+    state.events.mockResolvedValue([]);
     state.get.mockResolvedValue({
       ...data,
       events: [],
@@ -144,10 +177,12 @@ describe("overview backend data", () => {
     await waitFor(() =>
       expect(screen.queryByText("Recall")).not.toBeInTheDocument(),
     );
-    expect(await screen.findAllByText("No exercises to display.")).toHaveLength(
-      3,
-    );
-    expect(screen.getByText("No ratings yet")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Nothing planned for this day."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Nothing left behind, everything is done."),
+    ).toBeInTheDocument();
     expect(api.get).toHaveBeenLastCalledWith(
       "overview",
       expect.objectContaining({

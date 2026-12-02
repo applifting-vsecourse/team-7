@@ -8,7 +8,7 @@ import { DogFilter } from "./DogFilter";
 
 const media = vi.hoisted(() => ({ mobile: true }));
 vi.mock("@heroui/react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@heroui/react")>()),
+  ...(await importOriginal<Record<string, unknown>>()),
   useMediaQuery: () => media.mobile,
 }));
 vi.mock("@/features/auth/hooks/useSession", () => ({

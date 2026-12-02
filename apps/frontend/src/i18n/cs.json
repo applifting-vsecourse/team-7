@@ -188,7 +188,36 @@
     },
     "summary": "Souhrn",
     "thisWeek": "Tento týden",
-    "lastWeek": "Minulý týden"
+    "lastWeek": "Minulý týden",
+    "statsTab": "Statistiky",
+    "trends": "Vývoj",
+    "agenda": {
+      "title": "Kalendář",
+      "days": "Dny týdne",
+      "today": "dnes",
+      "tomorrow": "zítra",
+      "dayLabel": "{{date}}, {{exercises}}",
+      "legendDone": "hotovo",
+      "legendPlanned": "naplánováno",
+      "legendUnfinished": "nesplněno",
+      "empty": "Na tento den nic naplánováno.",
+      "openCalendar": "Otevřít kalendář",
+      "loadError": "Kalendář se nepodařilo načíst."
+    },
+    "unfinished": {
+      "thisWeek": "Tento týden",
+      "lastWeek": "Minulý týden",
+      "older": "Starší",
+      "showOlder": {
+        "one": "Zobrazit {{count}} starší",
+        "few": "Zobrazit {{count}} starší",
+        "other": "Zobrazit {{count}} starších"
+      },
+      "hideOlder": "Skrýt starší",
+      "moveToday": "Na dnes",
+      "moveTodayFor": "Přesunout na dnes: {{name}}",
+      "empty": "Nic nevisí, všechno je splněné."
+    }
   },
   "weeklyStats": {
     "title": "Tento týden",

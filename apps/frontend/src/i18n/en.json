@@ -188,7 +188,36 @@
     },
     "summary": "Summary",
     "thisWeek": "This week",
-    "lastWeek": "Last week"
+    "lastWeek": "Last week",
+    "statsTab": "Statistics",
+    "trends": "Trends",
+    "agenda": {
+      "title": "Calendar",
+      "days": "Days of the week",
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "dayLabel": "{{date}}, {{exercises}}",
+      "legendDone": "done",
+      "legendPlanned": "planned",
+      "legendUnfinished": "unfinished",
+      "empty": "Nothing planned for this day.",
+      "openCalendar": "Open calendar",
+      "loadError": "Could not load the calendar."
+    },
+    "unfinished": {
+      "thisWeek": "This week",
+      "lastWeek": "Last week",
+      "older": "Older",
+      "showOlder": {
+        "one": "Show {{count}} older",
+        "few": "Show {{count}} older",
+        "other": "Show {{count}} older"
+      },
+      "hideOlder": "Hide older",
+      "moveToday": "To today",
+      "moveTodayFor": "Move to today: {{name}}",
+      "empty": "Nothing left behind, everything is done."
+    }
   },
   "weeklyStats": {
     "title": "This week",
