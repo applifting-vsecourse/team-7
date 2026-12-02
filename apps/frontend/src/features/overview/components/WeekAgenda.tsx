@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { ChevronRight } from "@gravity-ui/icons";
 import {
   Button,
@@ -19,9 +19,11 @@ import { Event } from "@/features/events/components/Event";
 import { useCalendarEvents } from "@/features/events/hooks/useCalendarEvents";
 
 // A day's dot per training: done filled, planned outlined, unfinished warning.
+// On the chosen day (accent background) the accent dots turn white.
 const dots = {
-  completed: "bg-accent",
-  upcoming: "ring-1 ring-accent ring-inset",
+  completed: "bg-accent group-data-[selected=true]:bg-accent-foreground",
+  upcoming:
+    "ring-1 ring-accent ring-inset group-data-[selected=true]:ring-accent-foreground",
   unfinished: "bg-warning",
 };
 const MAX_DOTS = 4;
@@ -33,9 +35,12 @@ const MAX_DOTS = 4;
 export function WeekAgenda({
   weekStart,
   today,
+  aside,
 }: {
   weekStart: string;
   today: string;
+  /** Shown beside the chosen day from lg up (the overdue trainings). */
+  aside?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
@@ -119,17 +124,24 @@ export function WeekAgenda({
                 exercises: count(dayEvents.length),
               })}
               aria-current={key === today ? "date" : undefined}
-              className="h-auto min-w-0 flex-1 flex-col gap-0.5 px-0 py-2"
+              variant="ghost"
+              className="group h-auto min-w-0 flex-1 flex-col gap-1 px-0 py-2"
             >
+              {/* Today stands out in the accent; the chosen day is filled. */}
               <span
                 className={cn(
-                  "text-xs leading-4",
-                  key === today && "font-semibold text-accent",
+                  "text-xs leading-4 group-data-[selected=true]:text-accent-foreground",
+                  key === today ? "font-semibold text-accent" : "text-muted",
                 )}
               >
                 {weekday.format(day)}
               </span>
-              <span className="text-base leading-6 font-semibold tabular-nums">
+              <span
+                className={cn(
+                  "text-lg leading-6 font-semibold tabular-nums group-data-[selected=true]:text-accent-foreground",
+                  key === today && "text-accent",
+                )}
+              >
                 {format(day, "d")}
               </span>
               <span aria-hidden="true" className="flex h-1.5 gap-0.5">
@@ -165,44 +177,50 @@ export function WeekAgenda({
         ))}
       </ul>
 
-      <div key={selected} className="flex flex-col gap-3 period-transition">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-base leading-6 font-semibold tracking-tight">
-            {capitalizeFirst(longDate.format(parseISO(selected)))}
-            {relative && ` · ${relative}`}
-          </h3>
-          {events.length > 0 && (
-            <p className="text-sm leading-6 text-muted">
-              {count(events.length)}
+      <div className="grid items-start gap-8 pt-2 lg:grid-cols-2">
+        <div
+          key={selected}
+          className="flex min-w-0 flex-col gap-3 period-transition"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-base leading-6 font-semibold tracking-tight">
+              {capitalizeFirst(longDate.format(parseISO(selected)))}
+              {relative && ` · ${relative}`}
+            </h3>
+            {events.length > 0 && (
+              <p className="text-sm leading-6 text-muted">
+                {count(events.length)}
+              </p>
+            )}
+          </div>
+          {query.isError ? (
+            <div className="flex flex-col items-start gap-3">
+              <p role="alert" className="text-sm leading-6 text-danger">
+                {t(($) => $.overview.agenda.loadError)}
+              </p>
+              <Button variant="secondary" onPress={() => void query.refetch()}>
+                {t(($) => $.dogs.retry)}
+              </Button>
+            </div>
+          ) : query.isPending ? (
+            <p role="status" className="text-sm leading-6 text-muted">
+              {t(($) => $.overview.loading)}
             </p>
+          ) : events.length === 0 ? (
+            <p className="animate-enter text-sm leading-6 text-muted">
+              {t(($) => $.overview.agenda.empty)}
+            </p>
+          ) : (
+            <ul className="flex stagger flex-col gap-3">
+              {events.map(({ id, ...event }) => (
+                <li key={id} className="flex min-w-0">
+                  <Event {...event} headingLevel="h4" />
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-        {query.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <p role="alert" className="text-sm leading-6 text-danger">
-              {t(($) => $.overview.agenda.loadError)}
-            </p>
-            <Button variant="secondary" onPress={() => void query.refetch()}>
-              {t(($) => $.dogs.retry)}
-            </Button>
-          </div>
-        ) : query.isPending ? (
-          <p role="status" className="text-sm leading-6 text-muted">
-            {t(($) => $.overview.loading)}
-          </p>
-        ) : events.length === 0 ? (
-          <p className="animate-enter text-sm leading-6 text-muted">
-            {t(($) => $.overview.agenda.empty)}
-          </p>
-        ) : (
-          <ul className="grid stagger gap-3 sm:grid-cols-2">
-            {events.map(({ id, ...event }) => (
-              <li key={id} className="flex min-w-0">
-                <Event {...event} headingLevel="h4" />
-              </li>
-            ))}
-          </ul>
-        )}
+        {aside}
       </div>
     </section>
   );

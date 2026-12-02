@@ -65,14 +65,14 @@ export function UnfinishedEvents({
   return (
     <PresenceSection
       aria-labelledby={headingId}
-      className="flex w-full min-w-0 flex-col gap-4"
+      className="flex w-full min-w-0 flex-col gap-3"
     >
-      <h2
+      <h3
         id={headingId}
-        className="text-xl leading-7 font-semibold tracking-tight text-warning-soft-foreground"
+        className="text-base leading-6 font-semibold tracking-tight text-warning-soft-foreground"
       >
         {t(($) => $.calendar.unfinished)}
-      </h2>
+      </h3>
       {groups.length === 0 && (
         <p className="animate-enter text-sm leading-6 text-muted">
           {t(($) => $.overview.unfinished.empty)}
@@ -86,12 +86,12 @@ export function UnfinishedEvents({
             aria-label={group.title}
             className="flex flex-col gap-3"
           >
-            <h3 className="flex items-center justify-between gap-2 text-sm leading-6 font-semibold">
+            <p className="flex items-center justify-between gap-2 text-sm leading-6 font-semibold">
               {group.title}
               <span className="font-medium text-muted tabular-nums">
                 {group.events.length}
               </span>
-            </h3>
+            </p>
             {!folded && (
               <PresenceList className="flex stagger flex-col gap-3">
                 {group.events.map((event) => (
@@ -102,7 +102,7 @@ export function UnfinishedEvents({
                       action={
                         <Button
                           size="sm"
-                          variant="tertiary"
+                          variant="ghost"
                           aria-label={t(
                             ($) => $.overview.unfinished.moveTodayFor,
                             { name: event.exercise ?? "" },

@@ -123,11 +123,12 @@ export function OverviewContent() {
               </Tabs.Tab>
             </Tabs.List>
           </Tabs.ListContainer>
-          {/* Phones: progress, agenda, overdue. Wide: the agenda on the left,
-              progress and overdue in a narrow column beside it. */}
+          {/* Phones: progress, then the agenda with the chosen day and the
+              overdue trainings (side by side from lg). Wide: progress in a
+              narrow column beside the agenda. */}
           <Tabs.Panel
             id="week"
-            className="flex flex-col gap-8 pt-6 xl:grid xl:grid-cols-[minmax(0,1fr)_var(--container-overview-side)] xl:grid-rows-[auto_1fr] xl:items-start"
+            className="flex flex-col gap-8 pt-6 xl:grid xl:grid-cols-[minmax(0,1fr)_var(--container-overview-side)] xl:items-start"
           >
             <div className="min-w-0 xl:col-start-2 xl:row-start-1">
               {offerCopy ? (
@@ -136,17 +137,17 @@ export function OverviewContent() {
                 <WeeklyStats data={stats} />
               )}
             </div>
-            <div className="min-w-0 xl:col-start-1 xl:row-span-2 xl:row-start-1">
+            <div className="min-w-0 xl:col-start-1 xl:row-start-1">
               <WeekAgenda
                 weekStart={stats.weekStart}
                 today={query.data.today}
-              />
-            </div>
-            <div className="min-w-0 xl:col-start-2 xl:row-start-2">
-              <UnfinishedEvents
-                events={unfinished}
-                weekStart={stats.weekStart}
-                today={query.data.today}
+                aside={
+                  <UnfinishedEvents
+                    events={unfinished}
+                    weekStart={stats.weekStart}
+                    today={query.data.today}
+                  />
+                }
               />
             </div>
           </Tabs.Panel>

@@ -42,7 +42,7 @@ export type EventProps = {
   headingLevel?: "h3" | "h4";
   /** Lets an unfinished training be dragged to another calendar day. */
   isDraggable?: boolean;
-  /** A quick action in the tile's top right corner, above the button that opens it. */
+  /** A quick action on the dog's line, above the button that opens the tile. */
   action?: ReactNode;
 };
 
@@ -178,10 +178,6 @@ export function Event({
           )}
           aria-hidden="true"
         />
-        {action && (
-          // Beside the time and status lines, so the tile gets no taller.
-          <div className="absolute top-2 right-3 z-20">{action}</div>
-        )}
         {isLesson && (
           // Figma Event Type=Lesson (579:4096): a full-width band in the
           // state colour carries a fixed title instead of the exercise name.
@@ -277,9 +273,13 @@ export function Event({
             <div className="flex h-3 items-center">
               <Separator variant="secondary" />
             </div>
-            <p className="text-xs leading-5 font-medium text-muted">
-              {dogName}
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs leading-5 font-medium text-muted">
+                {dogName}
+              </p>
+              {/* On the dog's line, so the tile gets no taller. */}
+              {action && <div className="relative z-20 -my-1.5">{action}</div>}
+            </div>
             {!isLesson && (
               <>
                 <p className="text-xs leading-5 wrap-break-word text-muted">
