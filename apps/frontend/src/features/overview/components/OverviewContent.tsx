@@ -5,8 +5,6 @@ import { format, parseISO } from "date-fns";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 
-import { cn } from "@/lib/utils";
-
 import { useSession } from "@/features/auth/hooks/useSession";
 import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
 import {
@@ -109,56 +107,63 @@ export function OverviewContent() {
         weekStart={query.data.stats.weekStart}
       />
       <OverviewEvents isUpdating={query.isPlaceholderData}>
-        {/* US-019: the tabs swap only the two cards on top (this week and
+        {/* Wide screens: a narrow column of summary cards beside the
+            agenda, so neither stretches into empty space. Phones: stacked. */}
+        <div className="grid w-full gap-8 xl:grid-cols-[var(--container-overview-side)_minmax(0,1fr)] xl:items-start">
+          {/* US-019: the tabs swap only the summary cards (this week and
             last week, or the trends and the month); the week strip with
-            the day's and the overdue trainings stays below either way. Both
+            the day's and the overdue trainings stays beside them. Both
             panels stay mounted in one grid cell, so the taller one sets the
             height and nothing below jumps when switching. */}
-        <Tabs className="grid w-full">
-          <Tabs.ListContainer>
-            <Tabs.List aria-label={t(($) => $.navigation.overview)}>
-              <Tabs.Tab id="week">
-                {t(($) => $.overview.thisWeek)}
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="stats">
-                {t(($) => $.overview.statsTab)}
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            </Tabs.List>
-          </Tabs.ListContainer>
-          <Tabs.Panel
-            id="week"
-            shouldForceMount
-            className="col-start-1 row-start-2 grid gap-8 pt-6 data-[inert=true]:invisible xl:grid-cols-2"
-          >
-            <div className={cn("flex min-w-0", !recap && "xl:col-span-2")}>
-              {offerCopy ? (
-                <CopyWeekPlan recap={recap} onCopied={() => setCopied(true)} />
-              ) : (
-                <WeeklyStats data={stats} />
-              )}
-            </div>
-            {recap && (
+          <Tabs className="grid w-full">
+            <Tabs.ListContainer>
+              <Tabs.List aria-label={t(($) => $.navigation.overview)}>
+                <Tabs.Tab id="week">
+                  {t(($) => $.overview.thisWeek)}
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+                <Tabs.Tab id="stats">
+                  {t(($) => $.overview.statsTab)}
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              </Tabs.List>
+            </Tabs.ListContainer>
+            <Tabs.Panel
+              id="week"
+              shouldForceMount
+              className="col-start-1 row-start-2 grid content-start gap-8 pt-6 data-[inert=true]:invisible"
+            >
               <div className="flex min-w-0">
-                <WeeklyRecap recap={recap} stats={stats} />
+                {offerCopy ? (
+                  <CopyWeekPlan
+                    recap={recap}
+                    onCopied={() => setCopied(true)}
+                  />
+                ) : (
+                  <WeeklyStats data={stats} />
+                )}
               </div>
-            )}
-          </Tabs.Panel>
-          <Tabs.Panel
-            id="stats"
-            shouldForceMount
-            className="col-start-1 row-start-2 grid gap-8 pt-6 data-[inert=true]:invisible xl:grid-cols-2"
-          >
-            <WeeklyTrends data={stats} />
-            <MonthlyRecap />
-          </Tabs.Panel>
-        </Tabs>
-        <WeekAgenda
-          weekStart={stats.weekStart}
-          today={query.data.today}
-          overdue={unfinished}
-        />
+              {recap && (
+                <div className="flex min-w-0">
+                  <WeeklyRecap recap={recap} stats={stats} />
+                </div>
+              )}
+            </Tabs.Panel>
+            <Tabs.Panel
+              id="stats"
+              shouldForceMount
+              className="col-start-1 row-start-2 grid content-start gap-8 pt-6 data-[inert=true]:invisible"
+            >
+              <WeeklyTrends data={stats} />
+              <MonthlyRecap />
+            </Tabs.Panel>
+          </Tabs>
+          <WeekAgenda
+            weekStart={stats.weekStart}
+            today={query.data.today}
+            overdue={unfinished}
+          />
+        </div>
       </OverviewEvents>
     </>
   );
