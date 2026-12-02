@@ -1070,8 +1070,8 @@
     }
   },
   "weeklyRecap": {
-    "thisWeek": "Your week at a glance",
-    "lastWeek": "Last week at a glance",
+    "thisWeek": "This week",
+    "lastWeek": "Last week",
     "subtitle": "{{dogs}} · {{start}} – {{end}}",
     "trainings": "Trainings",
     "time": "Time on the field",
@@ -1081,9 +1081,9 @@
     "planThisWeek": "This week",
     "dayPlan": "{{day}}: {{count}} planned",
     "ready": {
-      "one": "{{count}} exercise planned over {{days}}. Have a great week!",
-      "few": "{{count}} exercises planned over {{days}}. Have a great week!",
-      "other": "{{count}} exercises planned over {{days}}. Have a great week!"
+      "one": "{{count}} exercise planned over {{days}}.",
+      "few": "{{count}} exercises planned over {{days}}.",
+      "other": "{{count}} exercises planned over {{days}}."
     },
     "empty": "Nothing is planned yet.",
     "copy": "Copy last week",

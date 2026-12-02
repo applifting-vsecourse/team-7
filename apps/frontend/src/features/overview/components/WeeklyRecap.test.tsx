@@ -64,7 +64,7 @@ describe("weekly recap", () => {
   it("sums up last week with its biggest gain", () => {
     renderRecap();
     expect(
-      screen.getByRole("heading", { name: "Last week at a glance" }),
+      screen.getByRole("heading", { name: "Last week", level: 2 }),
     ).toBeInTheDocument();
     expect(screen.getByText("2 h 20 min")).toBeInTheDocument();
     expect(screen.getByText("Mája: Recall")).toBeInTheDocument();
@@ -92,10 +92,10 @@ describe("weekly recap", () => {
   it("shows a ready plan instead of the copy action", () => {
     renderRecap(recap([2, 0, 2, 0, 1, 0, 0]), "2026-11-23");
     expect(
-      screen.getByRole("heading", { name: "Your week at a glance" }),
+      screen.getByRole("heading", { name: "This week", level: 2 }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("5 exercises planned over 3 days. Have a great week!"),
+      screen.getByText("5 exercises planned over 3 days."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Copy/ }),

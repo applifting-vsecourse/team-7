@@ -56,7 +56,7 @@ describe("overview summary (US-017)", () => {
       screen.getByRole("heading", { name: "This week", level: 2 }),
     ).toBeVisible();
     expect(
-      screen.getByRole("heading", { name: "Last week at a glance" }),
+      screen.getByRole("heading", { name: "Last week", level: 2 }),
     ).toBeVisible();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
   });

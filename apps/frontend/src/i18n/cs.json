@@ -1070,8 +1070,8 @@
     }
   },
   "weeklyRecap": {
-    "thisWeek": "Tvůj týden v kostce",
-    "lastWeek": "Minulý týden v kostce",
+    "thisWeek": "Tento týden",
+    "lastWeek": "Minulý týden",
     "subtitle": "{{dogs}} · {{start}} – {{end}}",
     "trainings": "Tréninky",
     "time": "Čas na cvičišti",
@@ -1081,9 +1081,9 @@
     "planThisWeek": "Tento týden",
     "dayPlan": "{{day}}: {{count}} naplánováno",
     "ready": {
-      "one": "Naplánováno {{count}} cvičení na {{days}}. Hezký týden!",
-      "few": "Naplánována {{count}} cvičení na {{days}}. Hezký týden!",
-      "other": "Naplánováno {{count}} cvičení na {{days}}. Hezký týden!"
+      "one": "Naplánováno {{count}} cvičení na {{days}}.",
+      "few": "Naplánována {{count}} cvičení na {{days}}.",
+      "other": "Naplánováno {{count}} cvičení na {{days}}."
     },
     "empty": "Zatím tu nic naplánovaného není.",
     "copy": "Zkopírovat minulý týden",
