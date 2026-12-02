@@ -132,7 +132,17 @@
       "one": "{{count}} month",
       "few": "{{count}} months",
       "other": "{{count}} months"
-    }
+    },
+    "allDogs": "All dogs",
+    "noDog": "No dog",
+    "dogCount": {
+      "one": "{{count}} dog",
+      "few": "{{count}} dogs",
+      "other": "{{count}} dogs"
+    },
+    "filterButton": "Dog filter: {{selection}}",
+    "selectedCount": "{{count}} of {{total}}",
+    "filterDone": "Done"
   },
   "dogArchive": {
     "title": "Dog archive",

@@ -132,7 +132,17 @@
       "one": "{{count}} měsíc",
       "few": "{{count}} měsíce",
       "other": "{{count}} měsíců"
-    }
+    },
+    "allDogs": "Všichni psi",
+    "noDog": "Žádný pes",
+    "dogCount": {
+      "one": "{{count}} pes",
+      "few": "{{count}} psi",
+      "other": "{{count}} psů"
+    },
+    "filterButton": "Filtr psů: {{selection}}",
+    "selectedCount": "{{count}} z {{total}}",
+    "filterDone": "Hotovo"
   },
   "dogArchive": {
     "title": "Archiv psů",
