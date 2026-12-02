@@ -87,13 +87,13 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
         </p>
       </div>
 
-      {/* Dense, so the card is as tall as the day strip beside it. */}
-      <div className="flex w-full flex-col gap-2 rounded-2xl bg-background p-3 shadow-surface">
+      <div className="flex w-full flex-col gap-3 rounded-2xl bg-background p-4 shadow-surface">
         <div className="flex items-center gap-3">
           <ProgressCircle
             aria-label={completedLabel}
             value={data.completedExercises}
             maxValue={Math.max(1, data.plannedExercises)}
+            size="lg"
             className="shrink-0"
           >
             <ProgressCircle.Track>
@@ -102,36 +102,22 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
             </ProgressCircle.Track>
           </ProgressCircle>
           <div className="min-w-0 flex-1">
-            <p className="text-sm leading-5 font-medium">{completedLabel}</p>
-            <p className="text-xs leading-5 text-muted">{remainingLabel}</p>
+            <p className="text-sm leading-6 font-medium">{completedLabel}</p>
+            <p className="text-sm leading-6 text-muted">{remainingLabel}</p>
           </div>
-          <dl className="flex shrink-0 flex-col items-end">
-            {metrics.map(({ label, icon: Icon, color, value }) => (
-              <div key={label} className="flex items-center gap-1">
-                <dt className="sr-only">{label}</dt>
-                <Icon
-                  className={`size-3.5 shrink-0 ${color}`}
-                  aria-hidden="true"
-                />
-                <dd className="text-xs leading-5 font-semibold whitespace-nowrap">
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
         </div>
         {/* One row would only repeat the circle (US-007). */}
         {data.dogProgress.length > 1 && (
           <ul
             aria-label={t(($) => $.weeklyStats.dogProgressLabel)}
-            className="flex flex-wrap gap-x-3 gap-y-1 text-xs leading-5"
+            className="flex flex-wrap gap-x-4 gap-y-1 text-sm leading-6"
           >
             {data.dogProgress.map(({ dog, completed, planned }) => (
-              <li key={dog.id} className="flex min-w-0 items-center gap-1">
+              <li key={dog.id} className="flex min-w-0 items-center gap-1.5">
                 <span className="min-w-0 truncate">{dog.name}</span>
                 {completed === planned && (
                   <CircleCheck
-                    className="size-3.5 shrink-0 text-accent"
+                    className="size-4 shrink-0 text-accent"
                     aria-hidden="true"
                   />
                 )}
@@ -145,8 +131,19 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
             ))}
           </ul>
         )}
+        <dl className="flex flex-wrap gap-x-6 gap-y-1 border-t border-border pt-3">
+          {metrics.map(({ label, icon: Icon, color, value }) => (
+            <div key={label} className="flex items-center gap-1.5">
+              <dt className="sr-only">{label}</dt>
+              <Icon className={`size-4 shrink-0 ${color}`} aria-hidden="true" />
+              <dd className="text-sm leading-6 font-semibold whitespace-nowrap">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
         {data.streakPaused && (
-          <p className="text-xs leading-5 text-muted">
+          <p className="text-sm leading-6 text-muted">
             {t(($) => $.weeklyStats.streakPaused)}
           </p>
         )}
