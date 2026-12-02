@@ -26,10 +26,10 @@ import { useCalendarEvents } from "@/features/events/hooks/useCalendarEvents";
 import { MoveToTodayButton } from "./MoveToTodayButton";
 import { UnfinishedEvents } from "./UnfinishedEvents";
 
-// A day's dot per training: done filled, planned outlined, unfinished warning.
-// On the chosen day (accent background) the accent dots turn white.
+// A day's dot per training: done green (like its tile), planned outlined,
+// unfinished warning. On the chosen day the planned outline turns white.
 const dots = {
-  completed: "bg-accent group-data-[selected=true]:bg-accent-foreground",
+  completed: "bg-success",
   upcoming:
     "ring-1 ring-accent ring-inset group-data-[selected=true]:ring-accent-foreground",
   unfinished: "bg-warning",

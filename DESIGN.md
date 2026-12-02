@@ -15,7 +15,7 @@ Controls come directly from `@heroui/react` (HeroUI v3). Use its accessible comp
 - **`danger` only for destructive actions and errors.** Never for emphasis.
 - Body text is `foreground`; supporting text is `muted`. There is no third level.
 - Never rely on colour alone to convey state (success, warning, error) — pair it with text or an icon.
-- **Green (`success`) marks an improvement**: a positive change such as "+12 p. b." or more trainings than last month. Done, mastered, planned and other neutral states use the accent or foreground, never green. New UI follows this; older screens that still use green for "done" are migrated when touched.
+- **Green (`success`) marks an improvement**: a positive change such as "+12 p. b." or more trainings than last month. Mastered, planned and other neutral states use the accent or foreground, never green. The one exception is a **completed training**: its tile (and its "done" dot in the day strip) stays green, so finished work reads the same everywhere.
 
 ## Layout
 

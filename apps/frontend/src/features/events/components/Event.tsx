@@ -48,14 +48,13 @@ export type EventProps = {
 
 const backgrounds = {
   upcoming: "bg-background",
-  completed: "bg-background",
+  completed: "bg-event-tile-success",
   unfinished: "bg-event-tile-warning",
 };
 
 const accents = {
   upcoming: "bg-surface-tertiary",
-  // DESIGN.md: done is the accent; green is only for an improvement.
-  completed: "bg-accent",
+  completed: "bg-success",
   unfinished: "bg-warning",
 };
 
@@ -190,12 +189,7 @@ export function Event({
               )}
               aria-hidden="true"
             />
-            <div
-              className={cn(
-                "relative flex items-center gap-1.5 pb-3",
-                isCompleted && "text-accent-foreground",
-              )}
-            >
+            <div className="relative flex items-center gap-1.5 pb-3">
               <GraduationCap className="size-3.5 shrink-0" aria-hidden="true" />
               <Heading
                 id={titleId}
@@ -240,14 +234,14 @@ export function Event({
             className={cn(
               "flex items-center gap-1 text-xs leading-5",
               isCompleted
-                ? "text-accent-soft-foreground"
+                ? "text-success-soft-foreground"
                 : "text-warning-soft-foreground",
             )}
           >
             <StatusIcon
               className={cn(
                 "size-3 shrink-0",
-                isCompleted ? "text-accent" : "text-warning",
+                isCompleted ? "text-success" : "text-warning",
                 justCompleted && "animate-pop",
               )}
               aria-hidden="true"
