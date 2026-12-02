@@ -1,9 +1,10 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import type { Prisma } from "@/generated/prisma/client";
 import {
   monthlyRecap,
-  recapMonth,
+  monthStart,
+  previousMonth,
 } from "@/modules/overview/domain/monthly-recap";
 import { trainingStats } from "@/modules/overview/domain/training-stats";
 import { upcomingEvents } from "@/modules/overview/domain/upcoming-events";
@@ -32,18 +33,52 @@ export class OverviewService {
     private readonly neglected: NeglectedDisciplinesService,
   ) {}
 
+  /** The dogs the overview filter selects among those the plan shows. */
+  private visible(
+    access: Awaited<ReturnType<typeof subscriptionAccess>>,
+    dogIds?: string[],
+  ) {
+    return access.isPlus
+      ? dogIds
+      : access.activeDogId &&
+          (dogIds === undefined || dogIds.includes(access.activeDogId))
+        ? [access.activeDogId]
+        : [];
+  }
+
+  /**
+   * US-017: one month of the selected dogs' trainings for the overview's
+   * month card, `month` = `YYYY-MM`; the current local month at most.
+   */
+  async month(
+    userId: string,
+    {
+      timeZone,
+      dogIds,
+      month,
+    }: { timeZone: string; dogIds?: string[]; month: string },
+  ) {
+    const calendar = localCalendar(new Date(), timeZone);
+    const start = `${month}-01`;
+    if (Number.isNaN(Date.parse(start)) || start > monthStart(calendar.today))
+      throw new BadRequestException("Choose this month or an earlier one");
+    const access = await subscriptionAccess(this.prisma, userId);
+    const scope = { userId, dogIds: this.visible(access, dogIds) };
+    const records = await this.findMonths(
+      this.prisma,
+      scope,
+      previousMonth(start),
+    );
+    return monthlyRecap(records, start, calendar.dayOf);
+  }
+
   async get(
     userId: string,
     { timeZone, dogIds }: { timeZone: string; dogIds?: string[] },
   ) {
     const calendar = localCalendar(new Date(), timeZone);
     const access = await subscriptionAccess(this.prisma, userId);
-    const visibleDogIds = access.isPlus
-      ? dogIds
-      : access.activeDogId &&
-          (dogIds === undefined || dogIds.includes(access.activeDogId))
-        ? [access.activeDogId]
-        : [];
+    const visibleDogIds = this.visible(access, dogIds);
     const scope = { userId, dogIds: visibleDogIds };
     // The streak belongs to the handler: every visible dog, whatever the filter.
     const streakScope = {
@@ -59,8 +94,7 @@ export class OverviewService {
     return this.prisma.$transaction(
       async (tx) => {
         const recapStart = recapWeekStart(calendar);
-        const month = recapMonth(calendar);
-        const [records, candidates, completions, plannable, recap, monthly] =
+        const [records, candidates, completions, plannable, recap] =
           await Promise.all([
             this.findRecords(tx, scope, calendar),
             this.findCandidates(tx, scope, calendar),
@@ -68,7 +102,6 @@ export class OverviewService {
             this.neglected.findPlannable(userId, visibleDogIds, tx),
             // The recap follows the dog filter, like the week's numbers.
             this.findRecap(tx, scope, calendar, recapStart),
-            month && this.findMonths(tx, streakScope, month.previous),
           ]);
         const stats = trainingStats(records, calendar);
         const streak = weeklyStreak(
@@ -87,11 +120,6 @@ export class OverviewService {
           ),
           // US-013: after a pause, a welcome with one exercise to start with.
           welcomeBack: welcomeBack(completions, calendar),
-          // US-012: the first week of a month, a recap of the last one.
-          monthlyRecap:
-            month && monthly
-              ? monthlyRecap(monthly, month, calendar.dayOf)
-              : null,
           stats: {
             ...stats,
             streakWeeks: streak.weeks,
@@ -221,12 +249,20 @@ export class OverviewService {
     return { completions, planned };
   }
 
-  /** Completions from the start of `from` (local month, padded) up to now. */
+  /**
+   * Completions in the two months from `from` (`YYYY-MM-01`), padded a day
+   * either side for local time.
+   */
   private findMonths(db: Prisma.TransactionClient, scope: Scope, from: string) {
+    const end = monthStart(shiftDay(monthStart(shiftDay(from, 31)), 31));
     return db.scheduledExercise.findMany({
       where: {
         ...this.where(scope),
-        completedAt: { gte: new Date(Date.parse(from) - dayMs), not: null },
+        completedAt: {
+          gte: new Date(Date.parse(from) - dayMs),
+          lt: new Date(Date.parse(end) + dayMs),
+          lte: new Date(),
+        },
       },
       select: {
         exercise: { select: { id: true, name: true } },

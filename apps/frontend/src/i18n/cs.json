@@ -1107,7 +1107,14 @@
     "dayTitle": "{{date}}: {{count}}",
     "bestDayValue": "Nejlepší den {{date}}",
     "topExerciseValue": "Nejčastěji {{name}}",
-    "successRateValue": "Úspěšnost {{rate}}"
+    "successRateValue": "Úspěšnost {{rate}}",
+    "previous": "Předchozí měsíc",
+    "next": "Další měsíc",
+    "loading": "Načítání měsíce…",
+    "error": "Měsíc se nepodařilo načíst.",
+    "empty": "V tomto měsíci zatím žádný trénink.",
+    "legendLess": "Méně",
+    "legendMore": "Více"
   },
   "welcomeBack": {
     "title": "Vítej zpátky! {{dog}} se těší.",

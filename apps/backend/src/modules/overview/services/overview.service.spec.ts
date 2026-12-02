@@ -46,6 +46,40 @@ describe("overview", () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  describe("month card (US-017)", () => {
+    it("reads the month and the one before for the selected dogs", async () => {
+      prisma.scheduledExercise.findMany.mockResolvedValue([
+        {
+          ...record("2026-10-20T08:00:00Z", "2026-10-20T08:00:00Z"),
+          exercise: null,
+        },
+        {
+          ...record("2026-09-20T08:00:00Z", "2026-09-20T08:00:00Z"),
+          exercise: null,
+        },
+      ] as never);
+      const result = await service.month("owner", {
+        timeZone: "Europe/Prague",
+        dogIds: ["dog-a"],
+        month: "2026-10",
+      });
+      expect(result).toMatchObject({ month: "2026-10-01", completed: 1 });
+      expect(result.previousCompleted).toBe(1);
+      const where = prisma.scheduledExercise.findMany.mock.calls[0]![0]?.where;
+      expect(where?.dogId).toEqual({ in: ["dog-a"] });
+      expect(where?.completedAt).toMatchObject({
+        gte: new Date("2026-08-31T00:00:00Z"),
+        lt: new Date("2026-11-02T00:00:00Z"),
+      });
+    });
+
+    it("rejects a month after the current one", async () => {
+      await expect(
+        service.month("owner", { timeZone: "Europe/Prague", month: "2026-11" }),
+      ).rejects.toThrow("this month or an earlier one");
+    });
+  });
+
   it("reads everything from one snapshot", async () => {
     await service.get("owner", { timeZone: "Europe/Prague" });
     expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { localCalendar, localDayOf } from "@/shared/domain/local-calendar";
-import { type MonthRecord, monthlyRecap, recapMonth } from "./monthly-recap";
+import { localDayOf } from "@/shared/domain/local-calendar";
+import {
+  type MonthRecord,
+  monthLength,
+  monthlyRecap,
+  previousMonth,
+} from "./monthly-recap";
 
 const dayOf = localDayOf("Europe/Prague");
 const record = (
@@ -13,26 +18,26 @@ const record = (
   successfulAttempts: attempts?.[0] ?? null,
   totalAttempts: attempts?.[1] ?? null,
 });
-const november = { month: "2026-11-01", previous: "2026-10-01" };
 
 describe("monthly recap", () => {
-  const at = (iso: string) =>
-    recapMonth(localCalendar(new Date(iso), "Europe/Prague"));
-
-  it("is about the last month during the first week of a month", () => {
-    expect(at("2026-12-01T08:00:00Z")).toEqual(november);
-    expect(at("2026-12-07T20:00:00Z")).toEqual(november);
-    expect(at("2026-12-08T08:00:00Z")).toBeNull();
-    expect(at("2026-01-03T08:00:00Z")).toEqual({
-      month: "2025-12-01",
-      previous: "2025-11-01",
-    });
+  it("knows month lengths and the month before across years", () => {
+    expect(monthLength("2026-02-01")).toBe(28);
+    expect(monthLength("2028-02-01")).toBe(29);
+    expect(monthLength("2026-12-01")).toBe(31);
+    expect(previousMonth("2026-01-01")).toBe("2025-12-01");
   });
 
-  it("is empty for a month without a completed training", () => {
+  it("answers an empty month with zeros", () => {
     expect(
-      monthlyRecap([record("2026-10-10T08:00:00Z")], november, dayOf),
-    ).toBeNull();
+      monthlyRecap([record("2026-10-10T08:00:00Z")], "2026-11-01", dayOf),
+    ).toMatchObject({
+      completed: 0,
+      activeDays: 0,
+      previousCompleted: 1,
+      bestDay: null,
+      topExercise: null,
+      successRate: null,
+    });
   });
 
   it("counts days in local time and compares with the month before", () => {
@@ -44,7 +49,7 @@ describe("monthly recap", () => {
         record("2026-11-11T16:00:00Z", "heel", [7, 10]),
         record("2026-11-20T08:00:00Z", null),
       ],
-      november,
+      "2026-11-01",
       dayOf,
     );
     expect(result).toMatchObject({
@@ -56,8 +61,8 @@ describe("monthly recap", () => {
       topExercise: { id: "heel", name: "heel", count: 2 },
       successRate: 0.5,
     });
-    expect(result?.perDay).toHaveLength(30);
-    expect(result?.perDay[0]).toBe(1);
-    expect(result?.perDay[10]).toBe(2);
+    expect(result.perDay).toHaveLength(30);
+    expect(result.perDay[0]).toBe(1);
+    expect(result.perDay[10]).toBe(2);
   });
 });

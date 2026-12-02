@@ -1,6 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { IsArray, IsOptional, IsString, IsTimeZone } from "class-validator";
+import {
+  IsArray,
+  IsOptional,
+  IsString,
+  IsTimeZone,
+  Matches,
+} from "class-validator";
 
 export class OverviewQueryDto {
   @ApiProperty({ example: "Europe/Prague" })
@@ -18,4 +24,10 @@ export class OverviewQueryDto {
   @IsArray()
   @IsString({ each: true })
   dogIds?: string[];
+}
+
+export class OverviewMonthQueryDto extends OverviewQueryDto {
+  @ApiProperty({ example: "2026-11", description: "Local month, YYYY-MM" })
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  month!: string;
 }

@@ -1,5 +1,4 @@
 import type {
-  MonthlyRecapData,
   WeeklyRecapData,
   WeeklyStatsData,
 } from "../api/overviewQueryOptions";
@@ -11,19 +10,17 @@ import { WeeklyRecap } from "./WeeklyRecap";
 import { WeeklyStats } from "./WeeklyStats";
 
 /**
- * US-017: this week, Sunday to Tuesday last week's recap, and in the first
- * week of a month the last month. Side by side only on wide screens (xl), the
- * month under the recap; narrower, the two weeks share one card with a tab
- * each, so neither column gets squeezed, and the month follows below.
+ * US-017: this week, last week's recap (when it had a training) and the
+ * month card. On wide screens (xl) this week sits beside the recap with the
+ * month under it; narrower, the two weeks share one card with a tab each and
+ * the month follows below, so no column gets squeezed.
  */
 export function OverviewSummary({
   stats,
   recap,
-  month,
 }: {
   stats: WeeklyStatsData;
   recap: WeeklyRecapData | null;
-  month: MonthlyRecapData | null;
 }) {
   const { t } = useTranslation();
   const wide = useMediaQuery("(min-width: 1280px)");
@@ -32,12 +29,10 @@ export function OverviewSummary({
     return (
       <div className="grid w-full grid-cols-2 items-stretch gap-6">
         <WeeklyStats data={stats} />
-        {(recap || month) && (
-          <div className="flex min-w-0 flex-col gap-6">
-            {recap && <WeeklyRecap recap={recap} weekStart={stats.weekStart} />}
-            {month && <MonthlyRecap recap={month} />}
-          </div>
-        )}
+        <div className="flex min-w-0 flex-col gap-6">
+          {recap && <WeeklyRecap recap={recap} weekStart={stats.weekStart} />}
+          <MonthlyRecap />
+        </div>
       </div>
     );
   }
@@ -76,7 +71,7 @@ export function OverviewSummary({
       ) : (
         <WeeklyStats data={stats} />
       )}
-      {month && <MonthlyRecap recap={month} />}
+      <MonthlyRecap />
     </div>
   );
 }

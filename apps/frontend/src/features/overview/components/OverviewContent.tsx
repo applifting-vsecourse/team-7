@@ -125,7 +125,6 @@ export function OverviewContent() {
         <OverviewSummary
           stats={query.data.stats}
           recap={query.data.weeklyRecap}
-          month={query.data.monthlyRecap}
         />
         <div className="flex flex-col items-start gap-8 self-stretch md:flex-row md:flex-wrap md:content-start">
           {calendars.map((calendar) => (

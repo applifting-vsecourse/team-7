@@ -1107,7 +1107,14 @@
     "dayTitle": "{{date}}: {{count}}",
     "bestDayValue": "Best day {{date}}",
     "topExerciseValue": "Most often {{name}}",
-    "successRateValue": "Success rate {{rate}}"
+    "successRateValue": "Success rate {{rate}}",
+    "previous": "Previous month",
+    "next": "Next month",
+    "loading": "Loading the month…",
+    "error": "The month could not be loaded.",
+    "empty": "No training this month yet.",
+    "legendLess": "Less",
+    "legendMore": "More"
   },
   "welcomeBack": {
     "title": "Welcome back! {{dog}} can't wait.",

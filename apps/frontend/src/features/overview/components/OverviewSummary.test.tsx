@@ -43,7 +43,7 @@ const recap = (planned: number[]) =>
 function renderSummary(data: ReturnType<typeof recap>) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <OverviewSummary stats={stats} recap={data} month={null} />
+      <OverviewSummary stats={stats} recap={data} />
     </QueryClientProvider>,
   );
 }

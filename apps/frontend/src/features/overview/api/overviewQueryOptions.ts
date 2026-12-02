@@ -64,20 +64,6 @@ const weeklyRecapSchema = z.object({
 });
 export type WeeklyRecapData = z.infer<typeof weeklyRecapSchema>;
 
-const monthlyRecapSchema = z.object({
-  month: z.string(),
-  perDay: z.array(z.number()),
-  completed: z.number(),
-  activeDays: z.number(),
-  previousCompleted: z.number(),
-  bestDay: z.string(),
-  topExercise: z
-    .object({ id: z.string(), name: z.string(), count: z.number() })
-    .nullable(),
-  successRate: z.number().min(0).max(1).nullable(),
-});
-export type MonthlyRecapData = z.infer<typeof monthlyRecapSchema>;
-
 const welcomeBackSchema = z.object({
   dog: z.object({ id: z.string(), name: z.string() }),
   exercise: z.object({ id: z.string(), name: z.string() }),
@@ -95,8 +81,6 @@ export const overviewSchema = z.object({
   // US-013: after a pause of two weeks or more, otherwise null.
   welcomeBack: welcomeBackSchema.nullable().default(null),
   weeklyRecap: weeklyRecapSchema.nullable().default(null),
-  // US-012: the first week of a month only, otherwise null.
-  monthlyRecap: monthlyRecapSchema.nullable().default(null),
   stats: weeklyStatsSchema,
   events: z.array(eventSchema),
   // In-progress disciplines with nothing planned this week (#19), never trained first.
@@ -149,5 +133,54 @@ export const overviewQueryOptions = (
     // Offline, TanStack would pause the request and keep showing the old data;
     // fail instead so the overview shows its error and retry (#19 AC).
     networkMode: "always",
+  });
+};
+
+export const monthlyRecapSchema = z.object({
+  month: z.string(),
+  perDay: z.array(z.number()),
+  completed: z.number(),
+  activeDays: z.number(),
+  previousCompleted: z.number(),
+  bestDay: z.string().nullable(),
+  topExercise: z
+    .object({ id: z.string(), name: z.string(), count: z.number() })
+    .nullable(),
+  successRate: z.number().min(0).max(1).nullable(),
+});
+export type MonthlyRecapData = z.infer<typeof monthlyRecapSchema>;
+
+/** US-017: one month (`YYYY-MM`) of the selected dogs, for the month card. */
+export const monthlyRecapQueryOptions = (
+  userId: string | undefined,
+  dogIds: string[] | null,
+  month: string,
+) => {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const selection = dogIds === null ? null : [...dogIds].sort().join(",");
+  return queryOptions({
+    queryKey: [
+      ...eventsKey(userId),
+      "overview-month",
+      timeZone,
+      selection,
+      month,
+    ],
+    enabled: Boolean(userId),
+    queryFn: async ({ signal }) =>
+      monthlyRecapSchema.parse(
+        await api
+          .get("overview/month", {
+            signal,
+            searchParams: {
+              timeZone,
+              month,
+              ...(selection !== null && { dogIds: selection }),
+            },
+          })
+          .json(),
+      ),
+    // Paging months or changing dogs eases the old month into the new one.
+    placeholderData: keepPreviousData,
   });
 };
