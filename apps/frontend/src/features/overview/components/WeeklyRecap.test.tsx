@@ -22,9 +22,27 @@ const recap = (planned = [0, 0, 0, 0, 0, 0, 0]) =>
     nextWeek: { weekStart: "2026-11-30", planned },
   })!;
 
+const stats = overviewSchema.shape.stats.parse({
+  weekStart: "2026-11-30",
+  weekEnd: "2026-12-06",
+  completedExercises: 0,
+  plannedExercises: 0,
+  streakWeeks: 2,
+  trainingMinutes: 0,
+  satisfaction: null,
+  satisfactionHistory: [
+    { weekStart: "2026-11-16", rating: 4.5 },
+    { weekStart: "2026-11-23", rating: 4 },
+  ],
+  successHistory: [
+    { weekStart: "2026-11-16", successRate: 0.7 },
+    { weekStart: "2026-11-23", successRate: 0.78 },
+  ],
+});
+
 describe("weekly recap", () => {
   it("sums up last week with its biggest gain", () => {
-    render(<WeeklyRecap recap={recap()} />);
+    render(<WeeklyRecap recap={recap()} stats={stats} />);
     expect(
       screen.getByRole("heading", { name: "Last week", level: 2 }),
     ).toBeInTheDocument();
@@ -34,5 +52,27 @@ describe("weekly recap", () => {
     expect(
       screen.queryByRole("button", { name: /Copy/ }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("last week's quality and days (US-019)", () => {
+  it("shows success and satisfaction with their change, green only for a gain", () => {
+    render(<WeeklyRecap recap={recap()} stats={stats} />);
+    expect(screen.getByText("78 %")).toBeInTheDocument();
+    expect(screen.getByText("+8 pts")).toBeInTheDocument();
+    expect(screen.getByText("4.0 / 5")).toBeInTheDocument();
+    expect(screen.getByText("-0.5")).toBeInTheDocument();
+  });
+
+  it("draws the week's days, Monday first", () => {
+    render(
+      <WeeklyRecap
+        recap={{ ...recap(), perDay: [2, 0, 1, 0, 3, 1, 0] }}
+        stats={stats}
+      />,
+    );
+    expect(screen.getByText("4 active days of 7")).toBeInTheDocument();
+    expect(screen.getByLabelText("Mon: 2 done")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tue: 0 done")).toBeInTheDocument();
   });
 });

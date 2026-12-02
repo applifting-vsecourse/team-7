@@ -127,7 +127,7 @@ export function OverviewContent() {
               weekStart={stats.weekStart}
               today={query.data.today}
               overdue={unfinished}
-              lastWeek={recap && <WeeklyRecap recap={recap} />}
+              lastWeek={recap && <WeeklyRecap recap={recap} stats={stats} />}
               summary={
                 offerCopy ? (
                   <CopyWeekPlan

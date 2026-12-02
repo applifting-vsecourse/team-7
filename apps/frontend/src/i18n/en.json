@@ -1129,7 +1129,16 @@
     "copied": "The plan is ready",
     "nothingToCopy": "There was nothing to copy from last week.",
     "alreadyPlanned": "That week already has a plan.",
-    "copyThisWeek": "Copy this week"
+    "copyThisWeek": "Copy this week",
+    "satisfaction": "Satisfaction",
+    "successRate": "Success rate",
+    "pointsChange": "{{value}} pts",
+    "activeDays": {
+      "one": "{{count}} active day of 7",
+      "few": "{{count}} active days of 7",
+      "other": "{{count}} active days of 7"
+    },
+    "dayDone": "{{day}}: {{count}} done"
   },
   "monthlyRecap": {
     "title": "{{month}}",

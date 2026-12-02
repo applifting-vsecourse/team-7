@@ -1129,7 +1129,16 @@
     "copied": "Plán je připravený",
     "nothingToCopy": "Z minulého týdne nebylo co zkopírovat.",
     "alreadyPlanned": "Týden už má plán.",
-    "copyThisWeek": "Zkopírovat tento týden"
+    "copyThisWeek": "Zkopírovat tento týden",
+    "satisfaction": "Spokojenost",
+    "successRate": "Úspěšnost",
+    "pointsChange": "{{value}} p. b.",
+    "activeDays": {
+      "one": "{{count}} aktivní den ze 7",
+      "few": "{{count}} aktivní dny ze 7",
+      "other": "{{count}} aktivních dnů ze 7"
+    },
+    "dayDone": "{{day}}: {{count}} odtrénováno"
   },
   "monthlyRecap": {
     "title": "{{month}}",

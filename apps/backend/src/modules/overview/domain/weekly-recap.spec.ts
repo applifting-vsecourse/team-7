@@ -36,7 +36,7 @@ describe("weekly recap", () => {
     ).toBeNull();
   });
 
-  it("sums the week, lists its dogs and counts next week's plan per day", () => {
+  it("sums the week per day, lists its dogs and counts next week's plan per day", () => {
     const result = weeklyRecap(
       [
         record("2026-11-20T08:00:00Z"),
@@ -52,6 +52,7 @@ describe("weekly recap", () => {
       weekStart: "2026-11-23",
       weekEnd: "2026-11-29",
       completed: 2,
+      perDay: [1, 0, 0, 0, 0, 0, 1],
       minutes: 40,
       dogs: [
         { id: "dog-a", name: "Mája" },

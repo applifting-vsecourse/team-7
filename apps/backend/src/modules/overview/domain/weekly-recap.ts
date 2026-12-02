@@ -80,6 +80,13 @@ export function weeklyRecap(
     weekStart,
     weekEnd,
     completed: week.length,
+    // US-019: completions per day, Monday first, for the week's day row.
+    perDay: Array.from(
+      { length: 7 },
+      (_, index) =>
+        week.filter((record) => day(record) === shiftDay(weekStart, index))
+          .length,
+    ),
     minutes: week.reduce((sum, record) => sum + record.durationMinutes, 0),
     dogs: [
       ...new Map(week.map((record) => [record.dog.id, record.dog])).values(),

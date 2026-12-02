@@ -48,6 +48,8 @@ const weeklyRecapSchema = z.object({
   weekStart: z.string(),
   weekEnd: z.string(),
   completed: z.number(),
+  // US-019: completions per day, Monday first.
+  perDay: z.array(z.number()).length(7).default([0, 0, 0, 0, 0, 0, 0]),
   minutes: z.number(),
   dogs: z.array(z.object({ id: z.string(), name: z.string() })),
   biggestGain: z
