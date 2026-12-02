@@ -122,27 +122,22 @@ export function OverviewContent() {
               </Tabs.Tab>
             </Tabs.List>
           </Tabs.ListContainer>
-          {/* Phones: progress, then the agenda with the chosen day and the
-              overdue trainings (side by side from lg). Wide: progress in a
-              narrow column beside the agenda. */}
-          <Tabs.Panel
-            id="week"
-            className="flex flex-col gap-8 pt-6 xl:grid xl:grid-cols-[minmax(0,1fr)_var(--container-overview-side)] xl:items-start"
-          >
-            <div className="min-w-0 xl:col-start-2 xl:row-start-1">
-              {offerCopy ? (
-                <CopyWeekPlan recap={recap} onCopied={() => setCopied(true)} />
-              ) : (
-                <WeeklyStats data={stats} />
-              )}
-            </div>
-            <div className="min-w-0 xl:col-start-1 xl:row-start-1">
-              <WeekAgenda
-                weekStart={stats.weekStart}
-                today={query.data.today}
-                overdue={unfinished}
-              />
-            </div>
+          <Tabs.Panel id="week" className="pt-6">
+            <WeekAgenda
+              weekStart={stats.weekStart}
+              today={query.data.today}
+              overdue={unfinished}
+              summary={
+                offerCopy ? (
+                  <CopyWeekPlan
+                    recap={recap}
+                    onCopied={() => setCopied(true)}
+                  />
+                ) : (
+                  <WeeklyStats data={stats} />
+                )
+              }
+            />
           </Tabs.Panel>
           <Tabs.Panel
             id="stats"

@@ -1,6 +1,7 @@
 import {
   type ComponentProps,
   type CSSProperties,
+  type ReactNode,
   useId,
   useState,
 } from "react";
@@ -44,11 +45,14 @@ export function WeekAgenda({
   weekStart,
   today,
   overdue,
+  summary,
 }: {
   weekStart: string;
   today: string;
   /** Overdue trainings, listed beside the chosen day from lg up. */
   overdue: ComponentProps<typeof UnfinishedEvents>["events"];
+  /** This week's card, beside the strip on wide screens. */
+  summary: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
@@ -88,170 +92,179 @@ export function WeekAgenda({
     );
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex w-full min-w-0 flex-col gap-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2
-          id={headingId}
-          className="text-xl leading-7 font-semibold tracking-tight"
-        >
-          {t(($) => $.overview.agenda.title)}
-        </h2>
-        <Link
-          to={ROUTES.calendar}
-          className={buttonVariants({ variant: "ghost", size: "sm" })}
-        >
-          {t(($) => $.overview.agenda.openCalendar)}
-          <ChevronRight className="size-4" aria-hidden="true" />
-        </Link>
+    // Wide: the week strip with this week's card beside it, the chosen day
+    // and the overdue trainings below across the full width. Phones: the
+    // card first, then the strip and the lists.
+    <div className="flex w-full min-w-0 flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,1fr)_var(--container-overview-side)] xl:items-start">
+      <div className="order-first min-w-0 xl:order-none xl:col-start-2 xl:row-start-1">
+        {summary}
       </div>
-
-      <ToggleButtonGroup
-        aria-label={t(($) => $.overview.agenda.days)}
-        selectionMode="single"
-        disallowEmptySelection
-        isDetached
-        fullWidth
-        selectedKeys={[selected]}
-        onSelectionChange={(keys) => {
-          const [key] = keys;
-          if (typeof key === "string" && key !== selected) select(key);
-        }}
-      >
-        {days.map((day, index) => {
-          const key = keys[index]!;
-          const dayEvents = eventsOf(day);
-          return (
-            <ToggleButton
-              key={key}
-              id={key}
-              aria-label={t(($) => $.overview.agenda.dayLabel, {
-                date: longDate.format(day),
-                exercises: count(dayEvents.length),
-              })}
-              aria-current={key === today ? "date" : undefined}
-              variant="ghost"
-              className="group h-auto min-w-0 flex-1 flex-col gap-1 border border-border px-0 py-2 data-[selected=true]:border-transparent"
+      <section aria-labelledby={headingId} className="contents">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id={headingId}
+              className="text-xl leading-7 font-semibold tracking-tight"
             >
-              {/* Today stands out in the accent; the chosen day is filled. */}
-              <span
-                className={cn(
-                  "text-xs leading-4 group-data-[selected=true]:text-accent-foreground",
-                  key === today ? "font-semibold text-accent" : "text-muted",
-                )}
-              >
-                {weekday.format(day)}
-              </span>
-              <span
-                className={cn(
-                  "text-lg leading-6 font-semibold tabular-nums group-data-[selected=true]:text-accent-foreground",
-                  key === today && "text-accent",
-                )}
-              >
-                {format(day, "d")}
-              </span>
-              <span aria-hidden="true" className="flex h-1.5 gap-0.5">
-                {dayEvents.slice(0, MAX_DOTS).map((event) => (
-                  <span
-                    key={event.id}
-                    className={cn(
-                      "size-1.5 rounded-full state-colors",
-                      dots[event.state ?? "upcoming"],
-                    )}
-                  />
-                ))}
-              </span>
-            </ToggleButton>
-          );
-        })}
-      </ToggleButtonGroup>
-      <ul
-        aria-hidden="true"
-        className="flex flex-wrap gap-x-4 gap-y-1 text-xs leading-5 text-muted"
-      >
-        {(
-          [
-            ["completed", t(($) => $.overview.agenda.legendDone)],
-            ["upcoming", t(($) => $.overview.agenda.legendPlanned)],
-            ["unfinished", t(($) => $.overview.agenda.legendUnfinished)],
-          ] as const
-        ).map(([state, label]) => (
-          <li key={state} className="flex items-center gap-1.5">
-            <span className={cn("size-1.5 rounded-full", dots[state])} />
-            {label}
-          </li>
-        ))}
-      </ul>
-
-      {/* One grid for both lists (from lg): the n-th tile of the chosen day
-          and the n-th overdue one share a row, so they always line up. */}
-      <div className="grid gap-3 pt-2 lg:grid-cols-2 lg:gap-x-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 lg:col-start-1 lg:row-start-1">
-          <h3 className="text-base leading-6 font-semibold tracking-tight">
-            {capitalizeFirst(longDate.format(parseISO(selected)))}
-            {relative && ` · ${relative}`}
-          </h3>
-          {events.length > 0 && (
-            <p className="text-sm leading-6 text-muted">
-              {count(events.length)}
-            </p>
-          )}
-        </div>
-        {query.isError ? (
-          <div className="flex flex-col items-start gap-3 lg:col-start-1 lg:row-start-2">
-            <p role="alert" className="text-sm leading-6 text-danger">
-              {t(($) => $.overview.agenda.loadError)}
-            </p>
-            <Button variant="secondary" onPress={() => void query.refetch()}>
-              {t(($) => $.dogs.retry)}
-            </Button>
+              {t(($) => $.overview.agenda.title)}
+            </h2>
+            <Link
+              to={ROUTES.calendar}
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              {t(($) => $.overview.agenda.openCalendar)}
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
-        ) : query.isPending ? (
-          <p
-            role="status"
-            className="text-sm leading-6 text-muted lg:col-start-1 lg:row-start-2"
+
+          <ToggleButtonGroup
+            aria-label={t(($) => $.overview.agenda.days)}
+            selectionMode="single"
+            disallowEmptySelection
+            isDetached
+            fullWidth
+            selectedKeys={[selected]}
+            onSelectionChange={(keys) => {
+              const [key] = keys;
+              if (typeof key === "string" && key !== selected) select(key);
+            }}
           >
-            {t(($) => $.overview.loading)}
-          </p>
-        ) : events.length === 0 ? (
-          <p
-            key={selected}
-            className="animate-enter text-sm leading-6 text-muted lg:col-start-1 lg:row-start-2"
-          >
-            {t(($) => $.overview.agenda.empty)}
-          </p>
-        ) : (
-          <ul key={selected} className="contents">
-            {events.map(({ id, ...event }, index) => (
-              <li
-                key={id}
-                className="flex min-w-0 animate-enter stagger-delay lg:col-start-1 lg:row-start-(--row)"
-                style={{ "--row": index + 2, "--i": index } as CSSProperties}
-              >
-                <Event
-                  {...event}
-                  headingLevel="h4"
-                  action={
-                    event.state === "unfinished" && (
-                      <MoveToTodayButton
-                        event={{ id, ...event }}
-                        today={today}
+            {days.map((day, index) => {
+              const key = keys[index]!;
+              const dayEvents = eventsOf(day);
+              return (
+                <ToggleButton
+                  key={key}
+                  id={key}
+                  aria-label={t(($) => $.overview.agenda.dayLabel, {
+                    date: longDate.format(day),
+                    exercises: count(dayEvents.length),
+                  })}
+                  aria-current={key === today ? "date" : undefined}
+                  variant="ghost"
+                  className="group h-auto min-w-0 flex-1 flex-col gap-1 border border-border px-0 py-2 data-[selected=true]:border-transparent"
+                >
+                  {/* Today stands out in the accent; the chosen day is filled. */}
+                  <span
+                    className={cn(
+                      "text-xs leading-4 group-data-[selected=true]:text-accent-foreground",
+                      key === today
+                        ? "font-semibold text-accent"
+                        : "text-muted",
+                    )}
+                  >
+                    {weekday.format(day)}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-lg leading-6 font-semibold tabular-nums group-data-[selected=true]:text-accent-foreground",
+                      key === today && "text-accent",
+                    )}
+                  >
+                    {format(day, "d")}
+                  </span>
+                  <span aria-hidden="true" className="flex h-1.5 gap-0.5">
+                    {dayEvents.slice(0, MAX_DOTS).map((event) => (
+                      <span
+                        key={event.id}
+                        className={cn(
+                          "size-1.5 rounded-full state-colors",
+                          dots[event.state ?? "upcoming"],
+                        )}
                       />
-                    )
-                  }
-                />
+                    ))}
+                  </span>
+                </ToggleButton>
+              );
+            })}
+          </ToggleButtonGroup>
+          <ul
+            aria-hidden="true"
+            className="flex flex-wrap gap-x-4 gap-y-1 text-xs leading-5 text-muted"
+          >
+            {(
+              [
+                ["completed", t(($) => $.overview.agenda.legendDone)],
+                ["upcoming", t(($) => $.overview.agenda.legendPlanned)],
+                ["unfinished", t(($) => $.overview.agenda.legendUnfinished)],
+              ] as const
+            ).map(([state, label]) => (
+              <li key={state} className="flex items-center gap-1.5">
+                <span className={cn("size-1.5 rounded-full", dots[state])} />
+                {label}
               </li>
             ))}
           </ul>
-        )}
-        <UnfinishedEvents
-          events={overdue}
-          today={today}
-          before={selected < today ? selected : undefined}
-        />
-      </div>
-    </section>
+        </div>
+
+        {/* One grid for both lists (from lg): the n-th tile of the chosen day
+          and the n-th overdue one share a row, so they always line up. */}
+        <div className="grid gap-3 lg:grid-cols-2 lg:gap-x-8 xl:col-span-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 lg:col-start-1 lg:row-start-1">
+            <h3 className="text-base leading-6 font-semibold tracking-tight">
+              {capitalizeFirst(longDate.format(parseISO(selected)))}
+              {relative && ` · ${relative}`}
+            </h3>
+            {events.length > 0 && (
+              <p className="text-sm leading-6 text-muted">
+                {count(events.length)}
+              </p>
+            )}
+          </div>
+          {query.isError ? (
+            <div className="flex flex-col items-start gap-3 lg:col-start-1 lg:row-start-2">
+              <p role="alert" className="text-sm leading-6 text-danger">
+                {t(($) => $.overview.agenda.loadError)}
+              </p>
+              <Button variant="secondary" onPress={() => void query.refetch()}>
+                {t(($) => $.dogs.retry)}
+              </Button>
+            </div>
+          ) : query.isPending ? (
+            <p
+              role="status"
+              className="text-sm leading-6 text-muted lg:col-start-1 lg:row-start-2"
+            >
+              {t(($) => $.overview.loading)}
+            </p>
+          ) : events.length === 0 ? (
+            <p
+              key={selected}
+              className="animate-enter text-sm leading-6 text-muted lg:col-start-1 lg:row-start-2"
+            >
+              {t(($) => $.overview.agenda.empty)}
+            </p>
+          ) : (
+            <ul key={selected} className="contents">
+              {events.map(({ id, ...event }, index) => (
+                <li
+                  key={id}
+                  className="flex min-w-0 animate-enter stagger-delay lg:col-start-1 lg:row-start-(--row)"
+                  style={{ "--row": index + 2, "--i": index } as CSSProperties}
+                >
+                  <Event
+                    {...event}
+                    headingLevel="h4"
+                    action={
+                      event.state === "unfinished" && (
+                        <MoveToTodayButton
+                          event={{ id, ...event }}
+                          today={today}
+                        />
+                      )
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          <UnfinishedEvents
+            events={overdue}
+            today={today}
+            before={selected < today ? selected : undefined}
+          />
+        </div>
+      </section>
+    </div>
   );
 }
