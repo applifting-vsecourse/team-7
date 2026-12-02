@@ -152,20 +152,32 @@ describe("overview backend data", () => {
     );
   });
 
-  it("swaps only the top cards between this week and the statistics", async () => {
+  it("shows the week agenda in this week and the last-week recap in statistics", async () => {
+    const user = userEvent.setup();
+    state.get.mockResolvedValue({
+      ...data,
+      weeklyRecap: {
+        weekStart: "2026-10-19",
+        weekEnd: "2026-10-25",
+        completed: 7,
+        minutes: 140,
+        dogs: [{ id: "dog-a", name: "Buddy" }],
+        biggestGain: null,
+        nextWeek: { weekStart: "2026-10-26", planned: [1, 1, 1, 1, 1, 0, 0] },
+      },
+    });
     renderOverview();
     await screen.findByText("Completed 2 of 5 exercises");
-    // Both panels stay mounted (one grid cell, no jump); the hidden one is inert.
-    const trends = screen.getByRole("heading", { name: "Trends" });
-    expect(trends.closest("[inert]")).not.toBeNull();
-    await userEvent
-      .setup()
-      .click(screen.getByRole("tab", { name: "Statistics" }));
-    expect(trends.closest("[inert]")).toBeNull();
-    // The week strip stays below either way.
     expect(
       screen.getByRole("region", { name: "Calendar" }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Trends" })).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Statistics" }));
+    expect(
+      await screen.findByRole("heading", { name: "Trends" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Calendar" })).toBeNull();
+    expect(screen.getByText(/last week/i)).toBeInTheDocument();
   });
 
   it("refetches for dog selection, preserves an empty selection, and refreshes after event mutations", async () => {

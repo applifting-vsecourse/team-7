@@ -5,6 +5,8 @@ import { format, parseISO } from "date-fns";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 
+import { cn } from "@/lib/utils";
+
 import { useSession } from "@/features/auth/hooks/useSession";
 import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
 import {
@@ -22,6 +24,9 @@ import { WeeklyRecap } from "./WeeklyRecap";
 import { WeeklyStats } from "./WeeklyStats";
 import { WeeklyTrends } from "./WeeklyTrends";
 import { WelcomeBack } from "./WelcomeBack";
+
+const layout =
+  "grid w-full gap-8 xl:grid-cols-[var(--container-overview-side)_minmax(0,1fr)] xl:items-start";
 
 export function OverviewContent() {
   const { t } = useTranslation();
@@ -107,32 +112,23 @@ export function OverviewContent() {
         weekStart={query.data.stats.weekStart}
       />
       <OverviewEvents isUpdating={query.isPlaceholderData}>
-        {/* Wide screens: a narrow column of summary cards beside the
-            agenda, so neither stretches into empty space. Phones: stacked. */}
-        <div className="grid w-full gap-8 xl:grid-cols-[var(--container-overview-side)_minmax(0,1fr)] xl:items-start">
-          {/* US-019: the tabs swap only the summary cards (this week and
-            last week, or the trends and the month); the week strip with
-            the day's and the overdue trainings stays beside them. Both
-            panels stay mounted in one grid cell, so the taller one sets the
-            height and nothing below jumps when switching. */}
-          <Tabs className="grid w-full">
-            <Tabs.ListContainer>
-              <Tabs.List aria-label={t(($) => $.navigation.overview)}>
-                <Tabs.Tab id="week">
-                  {t(($) => $.overview.thisWeek)}
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-                <Tabs.Tab id="stats">
-                  {t(($) => $.overview.statsTab)}
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-              </Tabs.List>
-            </Tabs.ListContainer>
-            <Tabs.Panel
-              id="week"
-              shouldForceMount
-              className="col-start-1 row-start-2 grid content-start gap-8 pt-6 data-[inert=true]:invisible"
-            >
+        {/* US-019: two self-contained tabs. Wide screens: a narrow column of
+            summary cards beside the main column; phones: stacked. */}
+        <Tabs className="w-full">
+          <Tabs.ListContainer>
+            <Tabs.List aria-label={t(($) => $.navigation.overview)}>
+              <Tabs.Tab id="week">
+                {t(($) => $.overview.thisWeek)}
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="stats">
+                {t(($) => $.overview.statsTab)}
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
+          <Tabs.Panel id="week" className="pt-6">
+            <div className={layout}>
               <div className="flex min-w-0">
                 {offerCopy ? (
                   <CopyWeekPlan
@@ -143,27 +139,29 @@ export function OverviewContent() {
                   <WeeklyStats data={stats} />
                 )}
               </div>
-              {recap && (
-                <div className="flex min-w-0">
-                  <WeeklyRecap recap={recap} stats={stats} />
-                </div>
-              )}
-            </Tabs.Panel>
-            <Tabs.Panel
-              id="stats"
-              shouldForceMount
-              className="col-start-1 row-start-2 grid content-start gap-8 pt-6 data-[inert=true]:invisible"
-            >
+              <WeekAgenda
+                weekStart={stats.weekStart}
+                today={query.data.today}
+                overdue={unfinished}
+              />
+            </div>
+          </Tabs.Panel>
+          <Tabs.Panel id="stats" className="pt-6">
+            <div className={cn(layout, "xl:items-stretch")}>
+              <div className="flex min-w-0 flex-col gap-8">
+                {/* Wrapped so its h-full keeps the natural height. */}
+                {recap && (
+                  <div className="flex min-w-0">
+                    <WeeklyRecap recap={recap} stats={stats} />
+                  </div>
+                )}
+                <MonthlyRecap />
+              </div>
+              {/* Stretches to the side column's height (h-full). */}
               <WeeklyTrends data={stats} />
-              <MonthlyRecap />
-            </Tabs.Panel>
-          </Tabs>
-          <WeekAgenda
-            weekStart={stats.weekStart}
-            today={query.data.today}
-            overdue={unfinished}
-          />
-        </div>
+            </div>
+          </Tabs.Panel>
+        </Tabs>
       </OverviewEvents>
     </>
   );
