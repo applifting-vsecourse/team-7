@@ -27,6 +27,7 @@ import {
   TextArea,
   TextField,
   toast,
+  useMediaQuery,
 } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "@tanstack/react-router";
@@ -75,6 +76,7 @@ export function ScheduledExerciseDialog({
 }) {
   const { t } = useTranslation();
   const { user } = useSession();
+  const isMobile = useMediaQuery("(max-width: 767px)");
   const [activeClicker, setActiveClicker] = useAtom(clickerAtom);
   const [measurement, setMeasurement] = useState<Measurement | null>(
     () =>
@@ -205,7 +207,11 @@ export function ScheduledExerciseDialog({
         if (!open && !busy) closeDialog();
       }}
     >
-      <Modal.Container size="lg" scroll="outside" className="grow-from-trigger">
+      <Modal.Container
+        size="lg"
+        scroll={isMobile ? "outside" : "inside"}
+        className="grow-from-trigger"
+      >
         {/* Shares the tile's name, so the tile grows into this dialog. */}
         <Modal.Dialog
           className="bg-background sm:max-w-160"
