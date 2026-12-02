@@ -45,7 +45,7 @@ export function CopyWeekPlan({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex w-full min-w-0 flex-col gap-4"
+      className="flex h-full w-full min-w-0 flex-col gap-4"
     >
       <h2
         id={headingId}
@@ -55,7 +55,7 @@ export function CopyWeekPlan({
       </h2>
       <div
         className={cn(
-          "relative flex flex-col gap-4 rounded-2xl bg-background p-4 shadow-card",
+          "relative flex flex-1 flex-col gap-4 rounded-2xl bg-background p-4 shadow-card",
           total === 0 && "glow",
         )}
       >

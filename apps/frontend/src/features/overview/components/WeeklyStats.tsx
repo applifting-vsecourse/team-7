@@ -65,7 +65,7 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex w-full min-w-0 flex-col items-start gap-4"
+      className="flex h-full w-full min-w-0 flex-col items-start gap-4"
     >
       <div className="flex w-full flex-wrap items-end justify-between gap-2">
         <h2

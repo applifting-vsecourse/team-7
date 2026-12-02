@@ -127,6 +127,7 @@ export function OverviewContent() {
               weekStart={stats.weekStart}
               today={query.data.today}
               overdue={unfinished}
+              lastWeek={recap && <WeeklyRecap recap={recap} />}
               summary={
                 offerCopy ? (
                   <CopyWeekPlan
@@ -141,9 +142,8 @@ export function OverviewContent() {
           </Tabs.Panel>
           <Tabs.Panel
             id="stats"
-            className="grid items-start gap-8 pt-6 lg:grid-cols-2 2xl:grid-cols-3"
+            className="grid items-start gap-8 pt-6 lg:grid-cols-2"
           >
-            {recap && <WeeklyRecap recap={recap} />}
             <WeeklyTrends data={stats} />
             <MonthlyRecap />
           </Tabs.Panel>

@@ -46,13 +46,16 @@ export function WeekAgenda({
   today,
   overdue,
   summary,
+  lastWeek,
 }: {
   weekStart: string;
   today: string;
   /** Overdue trainings, listed beside the chosen day from lg up. */
   overdue: ComponentProps<typeof UnfinishedEvents>["events"];
-  /** This week's card, beside the strip on wide screens. */
+  /** This week's card, the main one on the left on wide screens. */
   summary: ReactNode;
+  /** Last week's recap, above the strip on wide screens. */
+  lastWeek?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
@@ -92,15 +95,26 @@ export function WeekAgenda({
     );
 
   return (
-    // Wide: the week strip with this week's card beside it, the chosen day
-    // and the overdue trainings below across the full width. Phones: the
-    // card first, then the strip and the lists.
-    <div className="flex w-full min-w-0 flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,1fr)_var(--container-overview-side)] xl:items-start">
-      <div className="order-first min-w-0 xl:order-none xl:col-start-2 xl:row-start-1">
+    // Wide: this week is the main card on the left, as tall as last week
+    // and the week strip stacked on the right; the chosen day and the
+    // overdue trainings follow across the full width. Phones: this week,
+    // last week, the strip, the lists.
+    <div className="flex w-full min-w-0 flex-col gap-8 xl:grid xl:grid-cols-2">
+      <div className="order-first flex min-w-0 xl:order-none xl:col-start-1 xl:row-span-2 xl:row-start-1">
         {summary}
       </div>
+      {lastWeek && (
+        <div className="flex min-w-0 xl:col-start-2 xl:row-start-1">
+          {lastWeek}
+        </div>
+      )}
       <section aria-labelledby={headingId} className="contents">
-        <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
+        <div
+          className={cn(
+            "flex min-w-0 flex-col gap-4 xl:col-start-2",
+            lastWeek ? "xl:row-start-2" : "xl:row-span-2 xl:row-start-1",
+          )}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
               id={headingId}
