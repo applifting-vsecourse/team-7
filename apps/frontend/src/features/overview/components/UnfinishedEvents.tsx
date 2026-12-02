@@ -1,14 +1,9 @@
-import { useId, useState } from "react";
+import { type CSSProperties, useId, useState } from "react";
 import { ArrowRightToLine, ChevronDown } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { addDays, format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
-import {
-  PresenceItem,
-  PresenceList,
-  PresenceSection,
-} from "@/components/PresenceList";
 import { pluralForm } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 
@@ -44,8 +39,14 @@ export function UnfinishedEvents({
       startsAt: new Date(`${today}T${event.time}:00`),
       durationMinutes: event.durationMinutes,
     });
-  const tile = (event: Unfinished) => (
-    <PresenceItem key={event.id}>
+  // Rows of the agenda's shared grid: 1 is the header, tiles follow.
+  const buttonRow = 2 + Math.max(recent.length, 1);
+  const tile = (event: Unfinished, row: number, index: number) => (
+    <li
+      key={event.id}
+      className="flex min-w-0 animate-enter stagger-delay lg:col-start-2 lg:row-start-(--row)"
+      style={{ "--row": row, "--i": index } as CSSProperties}
+    >
       <Event
         {...event}
         headingLevel="h4"
@@ -66,15 +67,12 @@ export function UnfinishedEvents({
           </Button>
         }
       />
-    </PresenceItem>
+    </li>
   );
 
   return (
-    <PresenceSection
-      aria-labelledby={headingId}
-      className="flex w-full min-w-0 flex-col gap-3"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <section aria-labelledby={headingId} className="contents">
+      <div className="mt-5 flex flex-wrap items-baseline justify-between gap-2 lg:col-start-2 lg:row-start-1 lg:mt-0">
         <h3
           id={headingId}
           className="text-base leading-6 font-semibold tracking-tight text-warning-soft-foreground"
@@ -88,19 +86,20 @@ export function UnfinishedEvents({
         )}
       </div>
       {recent.length === 0 && (
-        <p className="animate-enter text-sm leading-6 text-muted">
+        <p className="animate-enter text-sm leading-6 text-muted lg:col-start-2 lg:row-start-2">
           {t(($) => $.overview.unfinished.empty)}
         </p>
       )}
-      <PresenceList className="flex stagger flex-col gap-3">
-        {recent.map(tile)}
-      </PresenceList>
+      <ul className="contents">
+        {recent.map((event, index) => tile(event, index + 2, index))}
+      </ul>
       {older.length > 0 && (
         <>
           <Button
             size="sm"
             variant="ghost"
-            className="self-start"
+            className="self-start justify-self-start lg:col-start-2 lg:row-start-(--row)"
+            style={{ "--row": buttonRow } as CSSProperties}
             aria-expanded={showOlder}
             onPress={() => setShowOlder(!showOlder)}
           >
@@ -117,17 +116,17 @@ export function UnfinishedEvents({
             />
           </Button>
           {showOlder && (
-            <section
+            <ul
               aria-label={t(($) => $.overview.unfinished.older)}
-              className="flex flex-col gap-3"
+              className="contents"
             >
-              <PresenceList className="flex stagger flex-col gap-3">
-                {older.map(tile)}
-              </PresenceList>
-            </section>
+              {older.map((event, index) =>
+                tile(event, buttonRow + 1 + index, index),
+              )}
+            </ul>
           )}
         </>
       )}
-    </PresenceSection>
+    </section>
   );
 }
