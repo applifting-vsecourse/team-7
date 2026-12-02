@@ -181,7 +181,7 @@ describe("overview backend data", () => {
       await screen.findByText("Nothing planned for this day."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Nothing left behind, everything is done."),
+      screen.getByText("Nothing left behind in the last week."),
     ).toBeInTheDocument();
     expect(api.get).toHaveBeenLastCalledWith(
       "overview",

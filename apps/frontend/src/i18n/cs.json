@@ -205,8 +205,6 @@
       "loadError": "Kalendář se nepodařilo načíst."
     },
     "unfinished": {
-      "thisWeek": "Tento týden",
-      "lastWeek": "Minulý týden",
       "older": "Starší",
       "showOlder": {
         "one": "Zobrazit {{count}} starší",
@@ -216,7 +214,7 @@
       "hideOlder": "Skrýt starší",
       "moveToday": "Na dnes",
       "moveTodayFor": "Přesunout na dnes: {{name}}",
-      "empty": "Nic nevisí, všechno je splněné."
+      "empty": "Za poslední týden nic nevisí."
     }
   },
   "weeklyStats": {

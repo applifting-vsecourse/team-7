@@ -205,8 +205,6 @@
       "loadError": "Could not load the calendar."
     },
     "unfinished": {
-      "thisWeek": "This week",
-      "lastWeek": "Last week",
       "older": "Older",
       "showOlder": {
         "one": "Show {{count}} older",
@@ -216,7 +214,7 @@
       "hideOlder": "Hide older",
       "moveToday": "To today",
       "moveTodayFor": "Move to today: {{name}}",
-      "empty": "Nothing left behind, everything is done."
+      "empty": "Nothing left behind in the last week."
     }
   },
   "weeklyStats": {

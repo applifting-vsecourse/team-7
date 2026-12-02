@@ -144,7 +144,6 @@ export function OverviewContent() {
                 aside={
                   <UnfinishedEvents
                     events={unfinished}
-                    weekStart={stats.weekStart}
                     today={query.data.today}
                   />
                 }
