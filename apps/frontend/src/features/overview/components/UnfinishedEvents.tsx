@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { ChevronDown } from "@gravity-ui/icons";
+import { ArrowRightToLine, ChevronDown } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { addDays, format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
@@ -96,26 +96,30 @@ export function UnfinishedEvents({
               <PresenceList className="flex stagger flex-col gap-3">
                 {group.events.map((event) => (
                   <PresenceItem key={event.id}>
-                    <div className="flex items-center gap-2">
-                      <Event {...event} headingLevel="h4" className="flex-1" />
-                      <Button
-                        size="sm"
-                        variant="tertiary"
-                        className="shrink-0"
-                        aria-label={t(
-                          ($) => $.overview.unfinished.moveTodayFor,
-                          {
-                            name: event.exercise ?? "",
-                          },
-                        )}
-                        isPending={
-                          move.isPending && move.variables.id === event.id
-                        }
-                        onPress={() => toToday(event)}
-                      >
-                        {t(($) => $.overview.unfinished.moveToday)}
-                      </Button>
-                    </div>
+                    <Event
+                      {...event}
+                      headingLevel="h4"
+                      action={
+                        <Button
+                          size="sm"
+                          variant="tertiary"
+                          aria-label={t(
+                            ($) => $.overview.unfinished.moveTodayFor,
+                            { name: event.exercise ?? "" },
+                          )}
+                          isPending={
+                            move.isPending && move.variables.id === event.id
+                          }
+                          onPress={() => toToday(event)}
+                        >
+                          <ArrowRightToLine
+                            className="size-4"
+                            aria-hidden="true"
+                          />
+                          {t(($) => $.overview.unfinished.moveToday)}
+                        </Button>
+                      }
+                    />
                   </PresenceItem>
                 ))}
               </PresenceList>

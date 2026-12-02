@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import type { ScheduledEvent } from "../api/eventsQueryOptions";
 import type { DraggedEvent } from "../lib/calendarDrag";
 import {
@@ -42,6 +42,8 @@ export type EventProps = {
   headingLevel?: "h3" | "h4";
   /** Lets an unfinished training be dragged to another calendar day. */
   isDraggable?: boolean;
+  /** A quick action in the tile's top right corner, above the button that opens it. */
+  action?: ReactNode;
 };
 
 const backgrounds = {
@@ -70,6 +72,7 @@ export function Event({
   className,
   headingLevel: Heading = "h3",
   isDraggable = false,
+  action,
 }: EventProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
@@ -175,6 +178,10 @@ export function Event({
           )}
           aria-hidden="true"
         />
+        {action && (
+          // Beside the time and status lines, so the tile gets no taller.
+          <div className="absolute top-2 right-3 z-20">{action}</div>
+        )}
         {isLesson && (
           // Figma Event Type=Lesson (579:4096): a full-width band in the
           // state colour carries a fixed title instead of the exercise name.
