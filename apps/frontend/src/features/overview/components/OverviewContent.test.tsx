@@ -171,10 +171,10 @@ describe("overview backend data", () => {
     expect(
       screen.getByRole("region", { name: "Calendar" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Trends" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Weekly trends" })).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Statistics" }));
     expect(
-      await screen.findByRole("heading", { name: "Trends" }),
+      await screen.findByRole("heading", { name: "Weekly trends" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Calendar" })).toBeNull();
     expect(screen.getByText(/last week/i)).toBeInTheDocument();

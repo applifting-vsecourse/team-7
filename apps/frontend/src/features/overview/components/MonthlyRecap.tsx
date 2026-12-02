@@ -118,7 +118,7 @@ export function MonthlyRecap() {
   return (
     <article
       aria-labelledby={headingId}
-      className="flex w-full min-w-0 flex-col gap-4 rounded-2xl bg-background p-4 shadow-card"
+      className="flex w-full min-w-0 flex-col gap-3 rounded-2xl bg-background p-4 shadow-card"
     >
       <div className="flex items-center justify-between gap-3">
         <h2
@@ -250,7 +250,7 @@ export function MonthlyRecap() {
                     }
                     aria-current={index === todayIndex ? "date" : undefined}
                     className={cn(
-                      "flex h-9 min-w-0 items-center justify-center rounded-md text-xs tabular-nums state-colors",
+                      "flex h-7 min-w-0 items-center justify-center rounded-md text-xs tabular-nums state-colors",
                       future ? "bg-default/40 text-muted" : shade(count),
                       // Today: a ring in the text colour, visible on every shade.
                       index === todayIndex &&

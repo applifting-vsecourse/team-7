@@ -59,7 +59,7 @@ export function WeeklyRecap({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex h-full w-full min-w-0 flex-col gap-4"
+      className="flex h-full w-full min-w-0 flex-col gap-3"
     >
       <div className="flex w-full flex-wrap items-end justify-between gap-2">
         <h2
@@ -80,13 +80,13 @@ export function WeeklyRecap({
           })}
         </p>
       </div>
-      <div className="relative flex flex-1 flex-col gap-4 rounded-2xl p-4 shadow-card highlight-surface">
-        <dl className="grid stagger grid-cols-2 gap-4">
+      <div className="relative flex flex-1 flex-col gap-3 rounded-2xl p-4 shadow-card highlight-surface">
+        <dl className="grid stagger grid-cols-2 gap-x-4 gap-y-2">
           <div className="flex flex-col gap-1">
             <dt className="text-sm leading-6 text-muted">
               {t(($) => $.weeklyRecap.trainings)}
             </dt>
-            <dd className="text-2xl leading-8 font-semibold tracking-tight tabular-nums">
+            <dd className="text-xl leading-7 font-semibold tracking-tight tabular-nums">
               {completed}
             </dd>
           </div>
@@ -94,7 +94,7 @@ export function WeeklyRecap({
             <dt className="text-sm leading-6 text-muted">
               {t(($) => $.weeklyRecap.time)}
             </dt>
-            <dd className="text-2xl leading-8 font-semibold tracking-tight">
+            <dd className="text-xl leading-7 font-semibold tracking-tight">
               {recap.minutes < 60
                 ? t(($) => $.weeklyStats.durationMinutes, {
                     minutes: recap.minutes,
@@ -162,7 +162,7 @@ export function WeeklyRecap({
             </div>
           )}
         </dl>
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="mt-auto flex flex-col gap-1">
           <p className="text-sm leading-6 text-muted">
             {t(($) => $.weeklyRecap.activeDays[pluralForm(activeDays)], {
               count: activeDays,
@@ -185,7 +185,7 @@ export function WeeklyRecap({
                       count,
                     })}
                     className={cn(
-                      "flex size-8 items-center justify-center rounded-full text-sm font-semibold",
+                      "flex size-6 items-center justify-center rounded-full text-xs font-semibold",
                       count
                         ? "animate-pop bg-accent text-accent-foreground stagger-delay"
                         : "ring-1 ring-border ring-inset",
@@ -221,7 +221,7 @@ function Metric({
     <div className="flex flex-col gap-1">
       <dt className="text-sm leading-6 text-muted">{label}</dt>
       <dd className="flex flex-wrap items-center gap-2">
-        <span className="text-2xl leading-8 font-semibold tracking-tight tabular-nums">
+        <span className="text-xl leading-7 font-semibold tracking-tight tabular-nums">
           {value}
         </span>
         {change !== null && change !== 0 && (
