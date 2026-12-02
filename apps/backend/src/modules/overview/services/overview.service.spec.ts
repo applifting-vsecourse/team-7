@@ -171,7 +171,7 @@ describe("overview", () => {
     expect(neglected.findPlannable).toHaveBeenCalledWith("owner", [], prisma);
   });
 
-  it("loads 42 local days of completions and this week's open trainings, padded for time zones", async () => {
+  it("loads 42 local days of completions and open trainings up to this week's end, padded for time zones", async () => {
     await service.get("owner", { timeZone: "Europe/Prague" });
     const range = prisma.scheduledExercise.findMany.mock.calls[0]![0]?.where
       ?.OR as {
@@ -183,7 +183,7 @@ describe("overview", () => {
     );
     expect(range[0]!.completedAt!.lte).toEqual(new Date());
     expect(range[1]!.startsAt).toEqual({
-      gte: new Date("2026-10-25T00:00:00Z"),
+      gte: new Date("2026-09-14T00:00:00Z"),
       lt: new Date("2026-11-03T00:00:00Z"),
     });
   });

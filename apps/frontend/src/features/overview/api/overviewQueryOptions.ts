@@ -37,6 +37,14 @@ const weeklyStatsSchema = z.object({
       }),
     )
     .default([]),
+  planHistory: z
+    .array(
+      z.object({
+        weekStart: z.string(),
+        rate: z.number().min(0).max(1).nullable(),
+      }),
+    )
+    .default([]),
   trendsLocked: z.boolean().default(false),
   satisfactionHistory: z.array(
     z.object({ weekStart: z.string(), rating: z.number() }),

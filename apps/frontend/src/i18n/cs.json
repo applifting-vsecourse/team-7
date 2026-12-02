@@ -229,6 +229,8 @@
     "rating": "{{value}} / 5",
     "successRate": "Úspěšnost",
     "weeklySuccessRate": "Úspěšnost po týdnech",
+    "weeklyPlanRate": "Plnění plánu",
+    "emptyPlanHistory": "Zatím žádné naplánované tréninky.",
     "noMeasurement": "–",
     "emptySuccessHistory": "Zde se zobrazí úspěšnost z předchozích týdnů.",
     "weeklySatisfaction": "Spokojenost po týdnech",

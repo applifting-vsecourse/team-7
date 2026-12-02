@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
 
 import { LockedFeature } from "@/features/subscription/components/LockedFeature";
 
-import { WeeklySuccessRate } from "./WeeklySuccessRate";
+import { WeeklyPlanRate, WeeklySuccessRate } from "./WeeklySuccessRate";
 
 /**
- * US-019: satisfaction and success week by week, on the statistics tab, so
+ * US-019: satisfaction, success and plan completion week by week, on the statistics tab, so
  * this week's card only shows progress.
  */
 export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
@@ -47,7 +47,7 @@ export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex h-full w-full min-w-0 flex-col gap-4"
+      className="flex h-full w-full min-w-0 flex-col gap-3"
     >
       <h2
         id={headingId}
@@ -63,12 +63,14 @@ export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
               aria-hidden="true"
               className="pointer-events-none flex flex-col gap-6 opacity-35 blur-sm select-none"
             >
-              {[false, true].map((success) => (
-                <div key={String(success)} className="flex flex-col gap-3">
+              {["satisfaction", "success", "plan"].map((kind) => (
+                <div key={kind} className="flex flex-col gap-3">
                   <p className="text-sm font-medium">
-                    {success
+                    {kind === "success"
                       ? t(($) => $.limits.weeklySuccess)
-                      : t(($) => $.weeklyStats.weeklySatisfaction)}
+                      : kind === "plan"
+                        ? t(($) => $.weeklyStats.weeklyPlanRate)
+                        : t(($) => $.weeklyStats.weeklySatisfaction)}
                   </p>
                   <div className="flex h-20 items-end justify-around gap-3">
                     {/* Static sample bars (40–75 % of h-20); Free never gets real trends. */}
@@ -77,9 +79,8 @@ export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
                         <div
                           key={i}
                           className={cn(
-                            "w-6 rounded-md",
+                            "w-6 rounded-md bg-accent-soft",
                             height,
-                            success ? "bg-success-soft" : "bg-accent-soft",
                           )}
                         />
                       ),
@@ -178,6 +179,10 @@ export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
               <Separator variant="secondary" />
             </div>
             <WeeklySuccessRate data={data} />
+            <div className="flex h-3 items-center">
+              <Separator variant="secondary" />
+            </div>
+            <WeeklyPlanRate data={data} />
           </>
         )}
       </div>

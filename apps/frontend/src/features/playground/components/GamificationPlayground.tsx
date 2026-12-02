@@ -145,6 +145,7 @@ function WeekDemo() {
     satisfaction: trainedThisWeek ? 4.5 : null,
     successRate: trainedThisWeek ? 0.85 : null,
     successHistory: [],
+    planHistory: [],
     trendsLocked: false,
     satisfactionHistory: [],
   };

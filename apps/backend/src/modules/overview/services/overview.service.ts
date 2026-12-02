@@ -127,6 +127,7 @@ export class OverviewService {
             // Free gets no real trend values; the locked charts use sample data.
             satisfactionHistory: access.isPlus ? stats.satisfactionHistory : [],
             successHistory: access.isPlus ? stats.successHistory : [],
+            planHistory: access.isPlus ? stats.planHistory : [],
             trendsLocked: !access.isPlus,
           },
           events: await withEventFlags(
@@ -154,7 +155,7 @@ export class OverviewService {
     };
   }
 
-  /** Completions in the 42-day statistics window and open trainings this week. */
+  /** Completions and open trainings in the 42-day statistics window, open ones up to this week's end. */
   private findRecords(
     db: Prisma.TransactionClient,
     scope: Scope,
@@ -162,14 +163,13 @@ export class OverviewService {
   ) {
     // UTC padding covers local midnight in every time zone; exact days are checked later.
     const historyFrom = new Date(Date.parse(streakStart) - dayMs);
-    const weekFrom = new Date(Date.parse(weekStart) - dayMs);
     const weekTo = new Date(Date.parse(shiftDay(weekStart, 7)) + dayMs);
     return db.scheduledExercise.findMany({
       where: {
         ...this.where(scope),
         OR: [
           { completedAt: { gte: historyFrom, lte: now } },
-          { completedAt: null, startsAt: { gte: weekFrom, lt: weekTo } },
+          { completedAt: null, startsAt: { gte: historyFrom, lt: weekTo } },
         ],
       },
       select: {

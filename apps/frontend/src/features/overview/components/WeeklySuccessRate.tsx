@@ -7,7 +7,22 @@ import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
-export function WeeklySuccessRate({ data }: { data: WeeklyStatsData }) {
+type RateChartProps = {
+  weekStart: string;
+  title: string;
+  empty: string;
+  /** This week's value, which wins over the history entry. */
+  current: number | null;
+  history: { weekStart: string; value: number | null }[];
+};
+
+function WeeklyRateChart({
+  weekStart: currentWeek,
+  title,
+  empty,
+  current,
+  history,
+}: RateChartProps) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const locale = i18n.resolvedLanguage ?? "cs";
@@ -21,28 +36,28 @@ export function WeeklySuccessRate({ data }: { data: WeeklyStatsData }) {
   });
   const weeks = Array.from({ length: 6 }, (_, index) => {
     const weekStart = format(
-      addWeeks(parseISO(data.weekStart), index - 5),
+      addWeeks(parseISO(currentWeek), index - 5),
       "yyyy-MM-dd",
     );
     return {
       weekStart,
-      successRate:
-        weekStart === data.weekStart
-          ? data.successRate
-          : (data.successHistory.find((week) => week.weekStart === weekStart)
-              ?.successRate ?? null),
+      value:
+        weekStart === currentWeek
+          ? current
+          : (history.find((week) => week.weekStart === weekStart)?.value ??
+            null),
     };
   });
-  const measured = weeks.filter((week) => week.successRate !== null);
-  const latest = weeks.at(-1)?.successRate;
-  const previous = weeks.at(-2)?.successRate;
+  const measured = weeks.filter((week) => week.value !== null);
+  const latest = weeks.at(-1)?.value;
+  const previous = weeks.at(-2)?.value;
   const trend = latest != null && previous != null ? latest - previous : null;
 
   return (
     <figure aria-labelledby={headingId} className="flex w-full flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <figcaption id={headingId} className="text-sm leading-6 font-medium">
-          {t(($) => $.weeklyStats.weeklySuccessRate)}
+          {title}
         </figcaption>
         {trend !== null && (
           <Chip
@@ -62,20 +77,18 @@ export function WeeklySuccessRate({ data }: { data: WeeklyStatsData }) {
         )}
       </div>
       {measured.length === 0 && (
-        <p className="animate-enter text-xs text-muted">
-          {t(($) => $.weeklyStats.emptySuccessHistory)}
-        </p>
+        <p className="animate-enter text-xs text-muted">{empty}</p>
       )}
       <ol className="flex items-end gap-2 [--bar-height:3.5rem]">
         {weeks.map((week, index) => {
-          const isCurrent = week.weekStart === data.weekStart;
+          const isCurrent = week.weekStart === currentWeek;
           return (
             <li
               key={week.weekStart}
               className="flex min-w-0 flex-1 flex-col items-center gap-1 text-xs leading-5 text-muted"
               style={
                 {
-                  "--ratio": week.successRate ?? 0,
+                  "--ratio": week.value ?? 0,
                   "--i": index,
                 } as CSSProperties
               }
@@ -83,30 +96,28 @@ export function WeeklySuccessRate({ data }: { data: WeeklyStatsData }) {
               <span
                 className={cn(
                   "bar-label whitespace-nowrap",
-                  isCurrent &&
-                    week.successRate !== null &&
-                    "font-medium text-success-soft-foreground",
+                  isCurrent && week.value !== null && "font-medium text-accent",
                 )}
               >
-                {week.successRate === null
+                {week.value === null
                   ? t(($) => $.weeklyStats.noMeasurement)
-                  : percent.format(week.successRate)}
+                  : percent.format(week.value)}
               </span>
               <div
                 aria-hidden="true"
                 className={cn(
                   "flex h-14 w-6 max-w-full items-end",
-                  week.successRate === null && "justify-center",
+                  week.value === null && "justify-center",
                 )}
               >
                 <div
                   className={cn(
                     "w-full rounded-md",
-                    week.successRate === null
+                    week.value === null
                       ? "h-1 bg-default"
                       : cn(
                           "h-14 bar-fill",
-                          isCurrent ? "bg-success" : "bg-success-soft",
+                          isCurrent ? "bg-accent" : "bg-accent-soft",
                         ),
                   )}
                 />
@@ -119,5 +130,41 @@ export function WeeklySuccessRate({ data }: { data: WeeklyStatsData }) {
         })}
       </ol>
     </figure>
+  );
+}
+
+export function WeeklySuccessRate({ data }: { data: WeeklyStatsData }) {
+  const { t } = useTranslation();
+  return (
+    <WeeklyRateChart
+      weekStart={data.weekStart}
+      title={t(($) => $.weeklyStats.weeklySuccessRate)}
+      empty={t(($) => $.weeklyStats.emptySuccessHistory)}
+      current={data.successRate}
+      history={data.successHistory.map((week) => ({
+        weekStart: week.weekStart,
+        value: week.successRate,
+      }))}
+    />
+  );
+}
+
+export function WeeklyPlanRate({ data }: { data: WeeklyStatsData }) {
+  const { t } = useTranslation();
+  return (
+    <WeeklyRateChart
+      weekStart={data.weekStart}
+      title={t(($) => $.weeklyStats.weeklyPlanRate)}
+      empty={t(($) => $.weeklyStats.emptyPlanHistory)}
+      current={
+        data.plannedExercises
+          ? data.completedExercises / data.plannedExercises
+          : null
+      }
+      history={data.planHistory.map((week) => ({
+        weekStart: week.weekStart,
+        value: week.rate,
+      }))}
+    />
   );
 }

@@ -49,8 +49,32 @@ describe("training stats", () => {
       satisfaction: null,
       successRate: null,
       successHistory: expect.any(Array),
+      planHistory: expect.any(Array),
       satisfactionHistory: [],
     });
+  });
+
+  it("plan completion per week: missed training lowers it, empty week is null, current week matches completed/planned", () => {
+    const calendar = localCalendar(new Date("2026-10-28T12:00:00Z"), "UTC");
+    const stats = trainingStats(
+      [
+        record("2026-10-20T09:00:00Z", "2026-10-20T09:00:00Z"),
+        record("2026-10-21T09:00:00Z", null),
+        record("2026-10-27T09:00:00Z", "2026-10-27T09:00:00Z"),
+        record("2026-10-29T09:00:00Z", null),
+        record("2026-10-30T09:00:00Z", null),
+      ],
+      calendar,
+    );
+    expect(stats.planHistory).toHaveLength(6);
+    expect(stats.planHistory.at(-2)).toEqual({
+      weekStart: "2026-10-19",
+      rate: 0.5,
+    });
+    expect(stats.planHistory.at(-3)?.rate).toBeNull();
+    expect(stats.planHistory.at(-1)?.rate).toBe(
+      stats.completedExercises / stats.plannedExercises,
+    );
   });
 
   it("counts this week's completions and averages only rated ones", () => {
@@ -102,6 +126,7 @@ describe("training stats", () => {
       satisfaction: 5,
       successRate: null,
       successHistory: expect.any(Array),
+      planHistory: expect.any(Array),
       satisfactionHistory: [
         { weekStart: "2026-10-19", rating: 3 },
         { weekStart: "2026-10-26", rating: 5 },

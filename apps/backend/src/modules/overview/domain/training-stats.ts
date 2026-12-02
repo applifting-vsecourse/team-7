@@ -21,7 +21,7 @@ const average = (ratings: number[]) =>
 
 /**
  * The overview's weekly statistics. Expects completions from the 42-day window
- * and open trainings planned this week; exact local days are checked here.
+ * and open trainings planned in it up to this week's end; exact local days are checked here.
  */
 export function trainingStats(
   records: TrainingRecord[],
@@ -75,6 +75,18 @@ export function trainingStats(
       ),
     };
   });
+  const planHistory = Array.from({ length: 6 }, (_, index) => {
+    const start = shiftDay(weekStart, (index - 5) * 7);
+    const end = shiftDay(start, 7);
+    const inWeek = (day: string) => day >= start && day < end;
+    const done = completed.filter(({ day }) => inWeek(day)).length;
+    const planned =
+      done +
+      records.filter(
+        (record) => !record.completedAt && inWeek(dayOf(record.startsAt)),
+      ).length;
+    return { weekStart: start, rate: planned ? done / planned : null };
+  });
   return {
     weekStart,
     weekEnd,
@@ -92,6 +104,7 @@ export function trainingStats(
     satisfactionHistory,
     successRate: successRate(thisWeek),
     successHistory,
+    planHistory,
   };
 }
 

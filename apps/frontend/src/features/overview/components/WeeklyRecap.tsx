@@ -61,17 +61,19 @@ export function WeeklyRecap({
       aria-labelledby={headingId}
       className="flex h-full w-full min-w-0 flex-col gap-3"
     >
-      <div className="flex w-full flex-wrap items-end justify-between gap-2">
-        <h2
-          id={headingId}
-          className="flex items-center gap-2 text-xl leading-7 font-semibold tracking-tight"
-        >
-          <Sparkles
-            className="size-5 shrink-0 animate-pop text-accent"
-            aria-hidden="true"
-          />
-          {t(($) => $.weeklyRecap.lastWeek)}
-        </h2>
+      {/* Only the heading sits above the card, so its top edge lines up
+          with the weekly trends card beside it. */}
+      <h2
+        id={headingId}
+        className="flex items-center gap-2 text-xl leading-7 font-semibold tracking-tight"
+      >
+        <Sparkles
+          className="size-5 shrink-0 animate-pop text-accent"
+          aria-hidden="true"
+        />
+        {t(($) => $.weeklyRecap.lastWeek)}
+      </h2>
+      <div className="relative flex flex-1 flex-col gap-3 rounded-2xl p-4 shadow-card highlight-surface">
         <p className="text-sm leading-6 text-muted">
           {t(($) => $.weeklyRecap.subtitle, {
             dogs: recap.dogs.map((dog) => dog.name).join(", "),
@@ -79,8 +81,6 @@ export function WeeklyRecap({
             end: date.format(at(recap.weekEnd)),
           })}
         </p>
-      </div>
-      <div className="relative flex flex-1 flex-col gap-3 rounded-2xl p-4 shadow-card highlight-surface">
         <dl className="grid stagger grid-cols-2 gap-x-4 gap-y-2">
           <div className="flex flex-col gap-1">
             <dt className="text-sm leading-6 text-muted">

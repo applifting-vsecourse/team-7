@@ -417,6 +417,7 @@ describe("subscription boundaries", () => {
       trendsLocked: true,
       satisfactionHistory: [],
       successHistory: [],
+      planHistory: [],
       plannedExercises: 0,
     });
     expect(neglected.findPlannable).toHaveBeenCalledWith(user.id, ["a"], db);
