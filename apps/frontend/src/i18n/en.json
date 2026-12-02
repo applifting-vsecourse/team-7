@@ -240,7 +240,8 @@
     "remaining": "{{count}} exercises left before Sunday.",
     "remainingOne": "{{count}} exercise left before Sunday.",
     "remainingFew": "{{count}} exercises left before Sunday.",
-    "days": "{{value}}"
+    "days": "{{value}}",
+    "durationMinutes": "{{minutes}} min"
   },
   "theme": {
     "dark": "Dark",

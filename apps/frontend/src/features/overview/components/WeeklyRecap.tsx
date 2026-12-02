@@ -95,10 +95,14 @@ export function WeeklyRecap({
               {t(($) => $.weeklyRecap.time)}
             </dt>
             <dd className="text-2xl leading-8 font-semibold tracking-tight">
-              {t(($) => $.weeklyStats.duration, {
-                hours: Math.floor(recap.minutes / 60),
-                minutes: recap.minutes % 60,
-              })}
+              {recap.minutes < 60
+                ? t(($) => $.weeklyStats.durationMinutes, {
+                    minutes: recap.minutes,
+                  })
+                : t(($) => $.weeklyStats.duration, {
+                    hours: Math.floor(recap.minutes / 60),
+                    minutes: recap.minutes % 60,
+                  })}
             </dd>
           </div>
           {success !== null && (
@@ -184,11 +188,11 @@ export function WeeklyRecap({
                       "flex size-8 items-center justify-center rounded-full text-sm font-semibold",
                       count
                         ? "animate-pop bg-accent text-accent-foreground stagger-delay"
-                        : "bg-default text-muted",
+                        : "ring-1 ring-border ring-inset",
                     )}
                     style={{ "--i": index } as CSSProperties}
                   >
-                    {count || "–"}
+                    {count || null}
                   </span>
                 </li>
               );

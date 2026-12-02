@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { WeeklyStatsData } from "../api/overviewQueryOptions";
 import { ChartLine, CircleCheck, Clock, Flame } from "@gravity-ui/icons";
-import { ProgressCircle, Separator } from "@heroui/react";
+import { ProgressBar, ProgressCircle, Separator } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 import { useCountUp } from "@/hooks/useCountUp";
@@ -55,10 +55,15 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
       label: t(($) => $.weeklyStats.trainingTime),
       icon: Clock,
       color: "text-accent",
-      value: t(($) => $.weeklyStats.duration, {
-        hours: Math.floor(trainingMinutes / 60),
-        minutes: trainingMinutes % 60,
-      }),
+      value:
+        trainingMinutes < 60
+          ? t(($) => $.weeklyStats.durationMinutes, {
+              minutes: trainingMinutes,
+            })
+          : t(($) => $.weeklyStats.duration, {
+              hours: Math.floor(trainingMinutes / 60),
+              minutes: trainingMinutes % 60,
+            }),
     },
   ];
 
@@ -101,7 +106,9 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
                 <ProgressCircle.FillCircle />
               </ProgressCircle.Track>
             </ProgressCircle>
-            <p className="text-sm leading-6 font-medium">{completedLabel}</p>
+            <p className="text-base leading-6 font-semibold">
+              {completedLabel}
+            </p>
           </div>
           <p className="text-sm leading-6 text-muted">{remainingLabel}</p>
           {/* One row would only repeat the circle (US-007). */}
@@ -111,19 +118,34 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
               className="flex flex-col gap-1 text-sm leading-6"
             >
               {data.dogProgress.map(({ dog, completed, planned }) => (
-                <li key={dog.id} className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate">{dog.name}</span>
-                  {completed === planned && (
-                    <CircleCheck
-                      className="size-4 shrink-0 text-accent"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="shrink-0 text-muted tabular-nums">
-                    {t(($) => $.weeklyStats.dogProgress, {
-                      completed,
-                      total: planned,
-                    })}
+                <li
+                  key={dog.id}
+                  className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_auto] items-center gap-3"
+                >
+                  <span className="min-w-0 truncate">{dog.name}</span>
+                  <ProgressBar
+                    aria-hidden="true"
+                    size="sm"
+                    value={completed}
+                    maxValue={Math.max(1, planned)}
+                  >
+                    <ProgressBar.Track>
+                      <ProgressBar.Fill />
+                    </ProgressBar.Track>
+                  </ProgressBar>
+                  <span className="flex items-center gap-1">
+                    {completed === planned && (
+                      <CircleCheck
+                        className="size-4 shrink-0 text-accent"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="shrink-0 text-muted tabular-nums">
+                      {t(($) => $.weeklyStats.dogProgress, {
+                        completed,
+                        total: planned,
+                      })}
+                    </span>
                   </span>
                 </li>
               ))}
@@ -131,7 +153,8 @@ export function WeeklyStats({ data }: { data: WeeklyStatsData }) {
           )}
         </div>
 
-        <div className="flex h-3 items-center">
+        {/* The card matches last week's height: the totals sit at its foot. */}
+        <div className="mt-auto flex h-3 items-center">
           <Separator variant="secondary" />
         </div>
 

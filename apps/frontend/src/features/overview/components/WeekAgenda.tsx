@@ -52,9 +52,9 @@ export function WeekAgenda({
   today: string;
   /** Overdue trainings, listed beside the chosen day from lg up. */
   overdue: ComponentProps<typeof UnfinishedEvents>["events"];
-  /** This week's card, the main one on the left on wide screens. */
+  /** This week's card, first (left of last week on wide screens). */
   summary: ReactNode;
-  /** Last week's recap, above the strip on wide screens. */
+  /** Last week's recap, beside this week on wide screens. */
   lastWeek?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -95,26 +95,16 @@ export function WeekAgenda({
     );
 
   return (
-    // Wide: this week is the main card on the left, as tall as last week
-    // and the week strip stacked on the right; the chosen day and the
-    // overdue trainings follow across the full width. Phones: this week,
-    // last week, the strip, the lists.
+    // Wide: this week and last week side by side, then the week strip
+    // across the full width with the chosen day right under it (and the
+    // overdue trainings beside that). Phones: the same order, stacked.
     <div className="flex w-full min-w-0 flex-col gap-8 xl:grid xl:grid-cols-2">
-      <div className="order-first flex min-w-0 xl:order-none xl:col-start-1 xl:row-span-2 xl:row-start-1">
+      <div className={cn("flex min-w-0", !lastWeek && "xl:col-span-2")}>
         {summary}
       </div>
-      {lastWeek && (
-        <div className="flex min-w-0 xl:col-start-2 xl:row-start-1">
-          {lastWeek}
-        </div>
-      )}
+      {lastWeek && <div className="flex min-w-0">{lastWeek}</div>}
       <section aria-labelledby={headingId} className="contents">
-        <div
-          className={cn(
-            "flex min-w-0 flex-col gap-4 xl:col-start-2",
-            lastWeek ? "xl:row-start-2" : "xl:row-span-2 xl:row-start-1",
-          )}
-        >
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
               id={headingId}
@@ -213,7 +203,7 @@ export function WeekAgenda({
 
         {/* One grid for both lists (from lg): the n-th tile of the chosen day
           and the n-th overdue one share a row, so they always line up. */}
-        <div className="grid gap-3 lg:grid-cols-2 lg:gap-x-8 xl:col-span-2">
+        <div className="-mt-4 grid gap-3 lg:grid-cols-2 lg:gap-x-8 xl:col-span-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2 lg:col-start-1 lg:row-start-1">
             <h3 className="text-base leading-6 font-semibold tracking-tight">
               {capitalizeFirst(longDate.format(parseISO(selected)))}

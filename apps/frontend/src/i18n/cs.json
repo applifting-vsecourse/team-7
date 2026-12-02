@@ -240,7 +240,8 @@
     "remaining": "Do neděle zbývá {{count}} cvičení.",
     "remainingOne": "Do neděle zbývá {{count}} cvičení.",
     "remainingFew": "Do neděle zbývají {{count}} cvičení.",
-    "days": "{{value}}"
+    "days": "{{value}}",
+    "durationMinutes": "{{minutes}} min"
   },
   "theme": {
     "dark": "Tmavý",
