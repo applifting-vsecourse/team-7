@@ -41,6 +41,7 @@
   --container-login-block: 900px;
   --container-weekly-stats-min: 292px;
   --container-overview-side: 360px; /* the overview's summary column (US-019) */
+  --container-overview-trends: 44rem; /* weekly trends: six ~7rem week columns (US-019) */
   /* Figma "Coach Mark" bubble (onboarding tour) */
   --container-coach-mark: 320px;
 

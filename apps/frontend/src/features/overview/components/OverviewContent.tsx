@@ -5,8 +5,6 @@ import { format, parseISO } from "date-fns";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 
-import { cn } from "@/lib/utils";
-
 import { useSession } from "@/features/auth/hooks/useSession";
 import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
 import {
@@ -147,7 +145,9 @@ export function OverviewContent() {
             </div>
           </Tabs.Panel>
           <Tabs.Panel id="stats" className="pt-6">
-            <div className={cn(layout, "xl:items-stretch")}>
+            {/* Trends get up to six week columns; last week and the
+                month widen into the rest instead of leaving it empty. */}
+            <div className="grid w-full gap-8 xl:grid-cols-[minmax(var(--container-overview-side),1fr)_minmax(0,var(--container-overview-trends))]">
               <div className="flex min-w-0 flex-col gap-8">
                 {/* Wrapped so its h-full keeps the natural height. */}
                 {recap && (

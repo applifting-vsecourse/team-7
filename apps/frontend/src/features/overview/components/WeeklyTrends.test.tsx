@@ -15,17 +15,17 @@ const stats = overviewSchema.shape.stats.parse({
   satisfactionHistory: [],
 });
 
-const row = (name: string) =>
-  screen.getByRole("row", { name: new RegExp(name) });
+// Each metric is its own row group: name and change above its bars.
+const row = (name: string) => screen.getByText(name).closest("tbody")!;
 
 describe("weekly trends table", () => {
   it("has six week columns with relative labels and the Monday-Sunday range", () => {
     render(<WeeklyTrends data={stats} />);
     const headers = screen.getAllByRole("columnheader");
-    expect(headers).toHaveLength(8); // blank corner, 6 weeks, change
-    expect(headers[1]).toHaveTextContent("5 weeks ago");
-    expect(headers[5]).toHaveTextContent("Last week10/19 – 10/25");
-    expect(headers[6]).toHaveTextContent("This week10/26 – 11/1");
+    expect(headers).toHaveLength(6);
+    expect(headers[0]).toHaveTextContent("5 weeks ago");
+    expect(headers[4]).toHaveTextContent("Last week10/19 – 10/25");
+    expect(headers[5]).toHaveTextContent("This week10/26 – 11/1");
   });
 
   it("keeps columns aligned: a week without a rating shows a marker while other rows show values", () => {

@@ -11,8 +11,16 @@ import { LockedFeature } from "@/features/subscription/components/LockedFeature"
 
 const WEEKS = 6;
 const last = WEEKS - 1;
-// The current week's column reads as one vertical pill: soft band, rounded at both ends.
-const band = "bg-default/50";
+// Columns by the card's width (container query), each at least ~7rem so the
+// labels and date ranges never wrap or crowd; the oldest weeks drop out first.
+const visible = [
+  "hidden @2xl:table-cell",
+  "hidden @xl:table-cell",
+  "hidden @md:table-cell",
+  "",
+  "",
+  "",
+];
 
 /**
  * US-019: satisfaction, success and plan completion as one table of weeks x metrics, on the
@@ -116,7 +124,7 @@ export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
         <ChartLine className="size-5 shrink-0 text-accent" aria-hidden="true" />
         {t(($) => $.overview.trends)}
       </h2>
-      <div className="flex flex-1 flex-col gap-4 rounded-2xl bg-background p-4 shadow-card">
+      <div className="@container flex flex-1 flex-col gap-4 rounded-2xl bg-background p-3 shadow-card sm:p-4">
         {data.trendsLocked ? (
           <div className="relative min-h-64 overflow-hidden">
             <div
@@ -159,132 +167,55 @@ export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            {/* Fixed column widths: the table keeps its natural size instead of stretching
-                to the card; --bar-height matches the bars' h-14. */}
-            <table className="w-auto border-separate border-spacing-0 text-xs leading-5 text-muted [--bar-height:3.5rem]">
-              <caption className="sr-only">
-                {t(($) => $.overview.trends)}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="sticky left-0 bg-background">
-                    <span className="sr-only">
-                      {t(($) => $.weeklyStats.metric)}
-                    </span>
-                  </th>
-                  {weeks.map((week, index) => (
-                    <th
-                      key={week.key}
-                      scope="col"
+          // Never scrolls or wraps: each metric's name and change sit on their own
+          // line above its bars, and narrower cards show fewer (most recent) weeks.
+          // --bar-height matches the bars' h-14.
+          <table className="w-full border-separate border-spacing-0 text-xs leading-5 text-muted [--bar-height:3.5rem]">
+            <caption className="sr-only">{t(($) => $.overview.trends)}</caption>
+            <thead>
+              <tr>
+                {weeks.map((week, index) => (
+                  <th
+                    key={week.key}
+                    scope="col"
+                    className={cn("px-0.5 pb-1 font-normal", visible[index])}
+                  >
+                    <span
                       className={cn(
-                        "w-24 min-w-24 px-1 pt-2 pb-1 align-bottom font-normal",
-                        index === last && cn(band, "rounded-t-2xl"),
+                        "block text-xs font-semibold whitespace-nowrap text-foreground @md:text-sm",
+                        index === last && "text-accent",
                       )}
                     >
-                      <span
-                        className={cn(
-                          "block text-sm font-semibold text-foreground",
-                          index === last && "text-accent",
-                        )}
-                      >
-                        {weekLabel(index)}
-                      </span>
-                      <span className="block whitespace-nowrap">
-                        {week.range}
-                      </span>
-                    </th>
-                  ))}
-                  <th
-                    scope="col"
-                    className="w-20 min-w-20 px-1 pb-1 align-bottom text-sm font-semibold text-foreground"
-                  >
-                    {t(($) => $.weeklyStats.change)}
+                      {weekLabel(index)}
+                    </span>
+                    <span className="block whitespace-nowrap">
+                      {week.range}
+                    </span>
                   </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, rowIndex) => {
-                  const latest = row.values[last];
-                  const previous = row.values[last - 1];
-                  const trend =
-                    latest != null && previous != null
-                      ? latest - previous
-                      : null;
-                  const Icon = row.icon;
-                  return (
-                    <tr key={row.key}>
-                      <th
-                        scope="row"
-                        className="sticky left-0 min-w-28 bg-background py-2 pr-3 text-left text-sm font-medium text-foreground"
-                      >
-                        {row.label}
-                      </th>
-                      {row.values.map((value, index) => {
-                        const isCurrent = index === last;
-                        return (
-                          <td
-                            key={weeks[index]!.key}
-                            className={cn(
-                              "px-1 py-2",
-                              isCurrent && band,
-                              isCurrent &&
-                                rowIndex === rows.length - 1 &&
-                                "rounded-b-2xl",
-                            )}
-                          >
-                            {/* Bars grow in one after another and ease to new values. */}
-                            <div
-                              className="flex flex-col items-center gap-1"
-                              style={
-                                {
-                                  "--ratio":
-                                    value === null
-                                      ? 0
-                                      : Math.min(row.max, Math.max(0, value)) /
-                                        row.max,
-                                  "--i": index,
-                                } as CSSProperties
-                              }
-                            >
-                              <span
-                                className={cn(
-                                  "bar-label whitespace-nowrap",
-                                  isCurrent &&
-                                    value !== null &&
-                                    "font-medium text-accent",
-                                )}
-                              >
-                                {value === null
-                                  ? t(($) => $.weeklyStats.noMeasurement)
-                                  : row.format(value)}
-                              </span>
-                              <div
-                                aria-hidden="true"
-                                className="flex h-14 w-10 items-end"
-                              >
-                                <div
-                                  className={cn(
-                                    "w-full rounded-md",
-                                    value === null
-                                      ? "h-1 bg-default"
-                                      : cn(
-                                          "h-14 bar-fill",
-                                          isCurrent
-                                            ? "bg-accent"
-                                            : "bg-accent-soft",
-                                        ),
-                                  )}
-                                />
-                              </div>
-                            </div>
-                          </td>
-                        );
-                      })}
-                      <td className="px-1 text-center">
-                        {trend !== null && (
+                ))}
+              </tr>
+            </thead>
+            {rows.map((row) => {
+              const latest = row.values[last];
+              const previous = row.values[last - 1];
+              const trend =
+                latest != null && previous != null ? latest - previous : null;
+              const Icon = row.icon;
+              return (
+                <tbody key={row.key}>
+                  <tr>
+                    <th
+                      scope="rowgroup"
+                      colSpan={WEEKS}
+                      className="pt-4 font-normal"
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="truncate text-left text-sm leading-6 font-medium text-foreground">
+                          {row.label}
+                        </span>
+                        {!!trend && (
                           <Chip
-                            className="animate-enter"
+                            className="shrink-0 animate-enter"
                             color={trend > 0 ? "success" : "default"}
                             size="sm"
                             variant="soft"
@@ -295,13 +226,70 @@ export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
                             </Chip.Label>
                           </Chip>
                         )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </span>
+                    </th>
+                  </tr>
+                  <tr>
+                    {row.values.map((value, index) => {
+                      const isCurrent = index === last;
+                      return (
+                        <td
+                          key={weeks[index]!.key}
+                          className={cn("px-0.5 pt-1", visible[index])}
+                        >
+                          {/* Bars grow in one after another and ease to new values. */}
+                          <div
+                            className="flex flex-col items-center gap-1"
+                            style={
+                              {
+                                "--ratio":
+                                  value === null
+                                    ? 0
+                                    : Math.min(row.max, Math.max(0, value)) /
+                                      row.max,
+                                "--i": index,
+                              } as CSSProperties
+                            }
+                          >
+                            <span
+                              className={cn(
+                                "bar-label whitespace-nowrap",
+                                isCurrent &&
+                                  value !== null &&
+                                  "font-medium text-accent",
+                              )}
+                            >
+                              {value === null
+                                ? t(($) => $.weeklyStats.noMeasurement)
+                                : row.format(value)}
+                            </span>
+                            <div
+                              aria-hidden="true"
+                              className="flex h-14 w-10 items-end"
+                            >
+                              <div
+                                className={cn(
+                                  "w-full rounded-md",
+                                  value === null
+                                    ? "h-1 bg-default"
+                                    : cn(
+                                        "h-14 bar-fill",
+                                        isCurrent
+                                          ? "bg-accent"
+                                          : "bg-accent-soft",
+                                      ),
+                                )}
+                              />
+                            </div>
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                </tbody>
+              );
+            })}
+          </table>
         )}
       </div>
     </section>

@@ -236,8 +236,6 @@
     "rowSatisfaction": "Satisfaction",
     "rowSuccess": "Success rate",
     "rowPlan": "Plan completion",
-    "metric": "Metric",
-    "change": "Change",
     "weeklySatisfaction": "Weekly satisfaction",
     "streakValue": "{{value}}",
     "streakPaused": "Last week was a break. Train this week to keep your streak.",

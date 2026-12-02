@@ -236,8 +236,6 @@
     "rowSatisfaction": "Spokojenost",
     "rowSuccess": "Úspěšnost",
     "rowPlan": "Plnění plánu",
-    "metric": "Ukazatel",
-    "change": "Změna",
     "weeklySatisfaction": "Spokojenost po týdnech",
     "streakValue": "{{value}}",
     "streakPaused": "Minulý týden byla pauza. Zatrénuj si tento týden, ať série nespadne.",
