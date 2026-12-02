@@ -177,7 +177,9 @@ describe("overview backend data", () => {
       await screen.findByRole("heading", { name: "Weekly trends" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Calendar" })).toBeNull();
-    expect(screen.getByText(/last week/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /last week/i }),
+    ).toBeInTheDocument();
   });
 
   it("refetches for dog selection, preserves an empty selection, and refreshes after event mutations", async () => {

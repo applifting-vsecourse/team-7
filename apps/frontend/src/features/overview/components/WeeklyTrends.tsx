@@ -1,48 +1,108 @@
 import { type CSSProperties, useId } from "react";
 import type { WeeklyStatsData } from "../api/overviewQueryOptions";
-import { ChartLine, Star } from "@gravity-ui/icons";
-import { Chip, Separator } from "@heroui/react";
+import { ChartLine, Star, Target } from "@gravity-ui/icons";
+import { Chip } from "@heroui/react";
+import { addDays, addWeeks, format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
 import { LockedFeature } from "@/features/subscription/components/LockedFeature";
 
-import { WeeklyPlanRate, WeeklySuccessRate } from "./WeeklySuccessRate";
+const WEEKS = 6;
+const last = WEEKS - 1;
+// The current week's column reads as one vertical pill: soft band, rounded at both ends.
+const band = "bg-default/50";
 
 /**
- * US-019: satisfaction, success and plan completion week by week, on the statistics tab, so
- * this week's card only shows progress.
+ * US-019: satisfaction, success and plan completion as one table of weeks x metrics, on the
+ * statistics tab, so this week's card only shows progress.
  */
 export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
-  const trendId = useId();
   const locale = i18n.resolvedLanguage ?? "cs";
-  const ratingFormat = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  const dateFormat = new Intl.DateTimeFormat(locale, {
+  const number = (options: Intl.NumberFormatOptions) =>
+    new Intl.NumberFormat(locale, options);
+  const rating = number({ minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const percent = number({ style: "percent", maximumFractionDigits: 0 });
+  const range = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "numeric",
   });
-  const formatDate = (date: string) =>
-    dateFormat.format(new Date(`${date}T12:00:00`));
-  const currentIndex = data.satisfactionHistory.findIndex(
-    (week) => week.weekStart === data.weekStart,
-  );
-  const previousWeek = data.satisfactionHistory[currentIndex - 1];
-  const previousRating =
-    previousWeek &&
-    Date.parse(data.weekStart) - Date.parse(previousWeek.weekStart) ===
-      7 * 86400000
-      ? previousWeek.rating
-      : undefined;
-  const trend =
-    previousRating === undefined || data.satisfaction === null
-      ? null
-      : data.satisfaction - previousRating;
+  const weeks = Array.from({ length: WEEKS }, (_, index) => {
+    const monday = addWeeks(parseISO(data.weekStart), index - last);
+    return {
+      key: format(monday, "yyyy-MM-dd"),
+      range: range.formatRange(monday, addDays(monday, 6)),
+    };
+  });
+  const weekLabel = (index: number) =>
+    index === last
+      ? t(($) => $.weeklyStats.thisWeek)
+      : index === last - 1
+        ? t(($) => $.weeklyStats.lastWeek)
+        : t(($) => $.weeklyStats.weeksAgo, { count: last - index });
+  const byWeek = <T,>(
+    history: T[],
+    current: number | null,
+    pick: (week: T) => [string, number | null],
+  ) => {
+    const map = new Map(history.map(pick));
+    return weeks.map(({ key }, index) =>
+      index === last ? current : (map.get(key) ?? null),
+    );
+  };
+  const percentTrend = number({
+    style: "percent",
+    maximumFractionDigits: 0,
+    signDisplay: "exceptZero",
+  });
+  const rows = [
+    {
+      key: "satisfaction",
+      label: t(($) => $.weeklyStats.rowSatisfaction),
+      icon: Star,
+      max: 5,
+      format: (value: number) => rating.format(value),
+      trendFormat: number({
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+        signDisplay: "exceptZero",
+      }),
+      values: byWeek(data.satisfactionHistory, data.satisfaction, (week) => [
+        week.weekStart,
+        week.rating,
+      ]),
+    },
+    {
+      key: "success",
+      label: t(($) => $.weeklyStats.rowSuccess),
+      icon: Target,
+      max: 1,
+      format: (value: number) => percent.format(value),
+      trendFormat: percentTrend,
+      values: byWeek(data.successHistory, data.successRate, (week) => [
+        week.weekStart,
+        week.successRate,
+      ]),
+    },
+    {
+      key: "plan",
+      label: t(($) => $.weeklyStats.rowPlan),
+      icon: Target,
+      max: 1,
+      format: (value: number) => percent.format(value),
+      trendFormat: percentTrend,
+      values: byWeek(
+        data.planHistory,
+        data.plannedExercises
+          ? data.completedExercises / data.plannedExercises
+          : null,
+        (week) => [week.weekStart, week.rate],
+      ),
+    },
+  ];
 
   return (
     <section
@@ -99,91 +159,149 @@ export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
             </div>
           </div>
         ) : (
-          <>
-            <figure aria-labelledby={trendId} className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <figcaption
-                  id={trendId}
-                  className="text-sm leading-6 font-medium"
-                >
-                  {t(($) => $.weeklyStats.weeklySatisfaction)}
-                </figcaption>
-                {trend !== null && trend !== 0 && (
-                  <Chip
-                    className="animate-enter"
-                    color={trend > 0 ? "success" : "default"}
-                    size="sm"
-                    variant="soft"
-                  >
-                    <Star width={12} aria-hidden="true" />
-                    <Chip.Label>
-                      {new Intl.NumberFormat(locale, {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1,
-                        signDisplay: "exceptZero",
-                      }).format(trend)}
-                    </Chip.Label>
-                  </Chip>
-                )}
-              </div>
-              {data.satisfactionHistory.length === 0 ? (
-                <p className="animate-enter text-xs text-muted">
-                  {t(($) => $.weeklyStats.emptyHistory)}
-                </p>
-              ) : (
-                // Bars grow in one after another and ease to new values when the
-                // dog filter changes; --bar-height matches the bars' h-14.
-                <ol className="flex items-end gap-2 [--bar-height:3.5rem]">
-                  {data.satisfactionHistory.map((week, index) => {
-                    const isCurrent = week.weekStart === data.weekStart;
-                    return (
-                      <li
-                        key={week.weekStart}
-                        className="flex min-w-0 flex-1 flex-col items-center gap-1 text-xs leading-5 text-muted"
-                        style={
-                          {
-                            "--ratio":
-                              Math.min(5, Math.max(0, week.rating)) / 5,
-                            "--i": index,
-                          } as CSSProperties
-                        }
+          <div className="overflow-x-auto">
+            {/* Fixed column widths: the table keeps its natural size instead of stretching
+                to the card; --bar-height matches the bars' h-14. */}
+            <table className="w-auto border-separate border-spacing-0 text-xs leading-5 text-muted [--bar-height:3.5rem]">
+              <caption className="sr-only">
+                {t(($) => $.overview.trends)}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="sticky left-0 bg-background">
+                    <span className="sr-only">
+                      {t(($) => $.weeklyStats.metric)}
+                    </span>
+                  </th>
+                  {weeks.map((week, index) => (
+                    <th
+                      key={week.key}
+                      scope="col"
+                      className={cn(
+                        "w-24 min-w-24 px-1 pt-2 pb-1 align-bottom font-normal",
+                        index === last && cn(band, "rounded-t-2xl"),
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "block text-sm font-semibold text-foreground",
+                          index === last && "text-accent",
+                        )}
                       >
-                        <span
-                          className={cn(
-                            "bar-label",
-                            isCurrent && "font-medium text-accent",
-                          )}
-                        >
-                          {ratingFormat.format(week.rating)}
-                        </span>
-                        <div
-                          aria-hidden="true"
-                          className={cn(
-                            "h-14 w-6 max-w-full rounded-md bar-fill",
-                            isCurrent ? "bg-accent" : "bg-accent-soft",
-                          )}
-                        />
-                        <time
-                          dateTime={week.weekStart}
-                          className="whitespace-nowrap"
-                        >
-                          {formatDate(week.weekStart)}
-                        </time>
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
-            </figure>
-            <div className="flex h-3 items-center">
-              <Separator variant="secondary" />
-            </div>
-            <WeeklySuccessRate data={data} />
-            <div className="flex h-3 items-center">
-              <Separator variant="secondary" />
-            </div>
-            <WeeklyPlanRate data={data} />
-          </>
+                        {weekLabel(index)}
+                      </span>
+                      <span className="block whitespace-nowrap">
+                        {week.range}
+                      </span>
+                    </th>
+                  ))}
+                  <th
+                    scope="col"
+                    className="w-20 min-w-20 px-1 pb-1 align-bottom text-sm font-semibold text-foreground"
+                  >
+                    {t(($) => $.weeklyStats.change)}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, rowIndex) => {
+                  const latest = row.values[last];
+                  const previous = row.values[last - 1];
+                  const trend =
+                    latest != null && previous != null
+                      ? latest - previous
+                      : null;
+                  const Icon = row.icon;
+                  return (
+                    <tr key={row.key}>
+                      <th
+                        scope="row"
+                        className="sticky left-0 min-w-28 bg-background py-2 pr-3 text-left text-sm font-medium text-foreground"
+                      >
+                        {row.label}
+                      </th>
+                      {row.values.map((value, index) => {
+                        const isCurrent = index === last;
+                        return (
+                          <td
+                            key={weeks[index]!.key}
+                            className={cn(
+                              "px-1 py-2",
+                              isCurrent && band,
+                              isCurrent &&
+                                rowIndex === rows.length - 1 &&
+                                "rounded-b-2xl",
+                            )}
+                          >
+                            {/* Bars grow in one after another and ease to new values. */}
+                            <div
+                              className="flex flex-col items-center gap-1"
+                              style={
+                                {
+                                  "--ratio":
+                                    value === null
+                                      ? 0
+                                      : Math.min(row.max, Math.max(0, value)) /
+                                        row.max,
+                                  "--i": index,
+                                } as CSSProperties
+                              }
+                            >
+                              <span
+                                className={cn(
+                                  "bar-label whitespace-nowrap",
+                                  isCurrent &&
+                                    value !== null &&
+                                    "font-medium text-accent",
+                                )}
+                              >
+                                {value === null
+                                  ? t(($) => $.weeklyStats.noMeasurement)
+                                  : row.format(value)}
+                              </span>
+                              <div
+                                aria-hidden="true"
+                                className="flex h-14 w-10 items-end"
+                              >
+                                <div
+                                  className={cn(
+                                    "w-full rounded-md",
+                                    value === null
+                                      ? "h-1 bg-default"
+                                      : cn(
+                                          "h-14 bar-fill",
+                                          isCurrent
+                                            ? "bg-accent"
+                                            : "bg-accent-soft",
+                                        ),
+                                  )}
+                                />
+                              </div>
+                            </div>
+                          </td>
+                        );
+                      })}
+                      <td className="px-1 text-center">
+                        {trend !== null && (
+                          <Chip
+                            className="animate-enter"
+                            color={trend > 0 ? "success" : "default"}
+                            size="sm"
+                            variant="soft"
+                          >
+                            <Icon width={12} aria-hidden="true" />
+                            <Chip.Label>
+                              {row.trendFormat.format(trend)}
+                            </Chip.Label>
+                          </Chip>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </section>
