@@ -23,12 +23,11 @@ describe("weekly recap", () => {
   const at = (iso: string) =>
     recapWeekStart(localCalendar(new Date(iso), "Europe/Prague"));
 
-  it("is about this week on Sunday and the last one on Monday and Tuesday", () => {
-    expect(at("2026-11-29T18:00:00Z")).toBe("2026-11-23"); // Sunday
+  it("is always about the last finished week", () => {
+    expect(at("2026-11-29T18:00:00Z")).toBe("2026-11-16"); // Sunday
     expect(at("2026-11-30T08:00:00Z")).toBe("2026-11-23"); // Monday
-    expect(at("2026-12-01T08:00:00Z")).toBe("2026-11-23"); // Tuesday
-    expect(at("2026-12-02T08:00:00Z")).toBeNull(); // Wednesday
-    expect(at("2026-11-28T08:00:00Z")).toBeNull(); // Saturday
+    expect(at("2026-12-02T08:00:00Z")).toBe("2026-11-23"); // Wednesday
+    expect(at("2026-12-06T20:00:00Z")).toBe("2026-11-23"); // Sunday
   });
 
   it("is empty for a week without a completed training", () => {

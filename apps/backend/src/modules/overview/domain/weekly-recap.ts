@@ -15,14 +15,12 @@ export type RecapRecord = {
 const BASELINE = 3;
 
 /**
- * US-011: the week a recap is about, or null when none is shown. On Sunday it
- * is the week ending today; on Monday and Tuesday the week that just ended.
+ * US-011: the week a recap is about: always the last finished week (Monday to
+ * Sunday before this one). `weeklyRecap` drops it when that week had no
+ * completed training.
  */
-export function recapWeekStart({ today, weekStart }: LocalCalendar) {
-  const weekday = (new Date(today).getUTCDay() + 6) % 7; // Monday = 0
-  if (weekday === 6) return weekStart;
-  if (weekday <= 1) return shiftDay(weekStart, -7);
-  return null;
+export function recapWeekStart({ weekStart }: LocalCalendar) {
+  return shiftDay(weekStart, -7);
 }
 
 const rate = (records: RecapRecord[]) =>

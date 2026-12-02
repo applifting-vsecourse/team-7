@@ -66,7 +66,7 @@ export class OverviewService {
             this.findCandidates(tx, scope, calendar),
             this.findCompletions(tx, streakScope, calendar),
             this.neglected.findPlannable(userId, visibleDogIds, tx),
-            recapStart && this.findRecap(tx, streakScope, calendar, recapStart),
+            this.findRecap(tx, streakScope, calendar, recapStart),
             month && this.findMonths(tx, streakScope, month.previous),
           ]);
         const stats = trainingStats(records, calendar);
@@ -77,16 +77,13 @@ export class OverviewService {
         return {
           today: calendar.today,
           tomorrow: calendar.tomorrow,
-          // US-011: Sunday to Tuesday, a recap of the handler's week, all dogs.
-          weeklyRecap:
-            recap && recapStart
-              ? weeklyRecap(
-                  recap.completions,
-                  recap.planned.map(({ startsAt }) => calendar.dayOf(startsAt)),
-                  recapStart,
-                  calendar.dayOf,
-                )
-              : null,
+          // US-011: last week's recap for the handler (all dogs), when it had a training.
+          weeklyRecap: weeklyRecap(
+            recap.completions,
+            recap.planned.map(({ startsAt }) => calendar.dayOf(startsAt)),
+            recapStart,
+            calendar.dayOf,
+          ),
           // US-013: after a pause, a welcome with one exercise to start with.
           welcomeBack: welcomeBack(completions, calendar),
           // US-012: the first week of a month, a recap of the last one.
