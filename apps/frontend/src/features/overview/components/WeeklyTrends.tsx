@@ -47,7 +47,7 @@ export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex w-full min-w-0 flex-col gap-4"
+      className="flex h-full w-full min-w-0 flex-col gap-4"
     >
       <h2
         id={headingId}
@@ -56,7 +56,7 @@ export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
         <ChartLine className="size-5 shrink-0 text-accent" aria-hidden="true" />
         {t(($) => $.overview.trends)}
       </h2>
-      <div className="flex flex-col gap-4 rounded-2xl bg-background p-4 shadow-card">
+      <div className="flex flex-1 flex-col gap-4 rounded-2xl bg-background p-4 shadow-card">
         {data.trendsLocked ? (
           <div className="relative min-h-64 overflow-hidden">
             <div
@@ -107,7 +107,7 @@ export function WeeklyTrends({ data }: { data: WeeklyStatsData }) {
                 >
                   {t(($) => $.weeklyStats.weeklySatisfaction)}
                 </figcaption>
-                {trend !== null && (
+                {trend !== null && trend !== 0 && (
                   <Chip
                     className="animate-enter"
                     color={trend > 0 ? "success" : "default"}

@@ -5,6 +5,8 @@ import { format, parseISO } from "date-fns";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 
+import { cn } from "@/lib/utils";
+
 import { useSession } from "@/features/auth/hooks/useSession";
 import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
 import {
@@ -106,10 +108,13 @@ export function OverviewContent() {
         items={query.data.neglected}
         weekStart={query.data.stats.weekStart}
       />
-      {/* US-019: this week (agenda, progress, overdue) and the statistics of
-          finished periods on separate tabs. */}
       <OverviewEvents isUpdating={query.isPlaceholderData}>
-        <Tabs className="w-full">
+        {/* US-019: the tabs swap only the two cards on top (this week and
+            last week, or the trends and the month); the week strip with
+            the day's and the overdue trainings stays below either way. Both
+            panels stay mounted in one grid cell, so the taller one sets the
+            height and nothing below jumps when switching. */}
+        <Tabs className="grid w-full">
           <Tabs.ListContainer>
             <Tabs.List aria-label={t(($) => $.navigation.overview)}>
               <Tabs.Tab id="week">
@@ -122,32 +127,38 @@ export function OverviewContent() {
               </Tabs.Tab>
             </Tabs.List>
           </Tabs.ListContainer>
-          <Tabs.Panel id="week" className="pt-6">
-            <WeekAgenda
-              weekStart={stats.weekStart}
-              today={query.data.today}
-              overdue={unfinished}
-              lastWeek={recap && <WeeklyRecap recap={recap} stats={stats} />}
-              summary={
-                offerCopy ? (
-                  <CopyWeekPlan
-                    recap={recap}
-                    onCopied={() => setCopied(true)}
-                  />
-                ) : (
-                  <WeeklyStats data={stats} />
-                )
-              }
-            />
+          <Tabs.Panel
+            id="week"
+            shouldForceMount
+            className="col-start-1 row-start-2 grid gap-8 pt-6 data-[inert=true]:invisible xl:grid-cols-2"
+          >
+            <div className={cn("flex min-w-0", !recap && "xl:col-span-2")}>
+              {offerCopy ? (
+                <CopyWeekPlan recap={recap} onCopied={() => setCopied(true)} />
+              ) : (
+                <WeeklyStats data={stats} />
+              )}
+            </div>
+            {recap && (
+              <div className="flex min-w-0">
+                <WeeklyRecap recap={recap} stats={stats} />
+              </div>
+            )}
           </Tabs.Panel>
           <Tabs.Panel
             id="stats"
-            className="grid items-start gap-8 pt-6 lg:grid-cols-2"
+            shouldForceMount
+            className="col-start-1 row-start-2 grid gap-8 pt-6 data-[inert=true]:invisible xl:grid-cols-2"
           >
             <WeeklyTrends data={stats} />
             <MonthlyRecap />
           </Tabs.Panel>
         </Tabs>
+        <WeekAgenda
+          weekStart={stats.weekStart}
+          today={query.data.today}
+          overdue={unfinished}
+        />
       </OverviewEvents>
     </>
   );

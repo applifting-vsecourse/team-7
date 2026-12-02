@@ -152,15 +152,19 @@ describe("overview backend data", () => {
     );
   });
 
-  it("keeps the statistics of finished periods on their own tab", async () => {
+  it("swaps only the top cards between this week and the statistics", async () => {
     renderOverview();
     await screen.findByText("Completed 2 of 5 exercises");
-    expect(screen.queryByRole("heading", { name: "Trends" })).toBeNull();
+    // Both panels stay mounted (one grid cell, no jump); the hidden one is inert.
+    const trends = screen.getByRole("heading", { name: "Trends" });
+    expect(trends.closest("[inert]")).not.toBeNull();
     await userEvent
       .setup()
       .click(screen.getByRole("tab", { name: "Statistics" }));
+    expect(trends.closest("[inert]")).toBeNull();
+    // The week strip stays below either way.
     expect(
-      await screen.findByRole("heading", { name: "Trends" }),
+      screen.getByRole("region", { name: "Calendar" }),
     ).toBeInTheDocument();
   });
 
