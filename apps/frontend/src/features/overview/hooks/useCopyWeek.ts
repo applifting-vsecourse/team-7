@@ -1,11 +1,13 @@
 import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAtomValue } from "jotai";
 import { HTTPError } from "ky";
 import { useTranslation } from "react-i18next";
 
 import { api } from "@/lib/api-client";
 
 import { useSession } from "@/features/auth/hooks/useSession";
+import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
 import { eventsKey } from "@/features/events/api/eventsQueryOptions";
 
 /** US-011: copies a week's plan to the next week in one tap. */
@@ -13,6 +15,8 @@ export function useCopyWeek(onCopied: () => void) {
   const { user } = useSession();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  // The recap shows the selected dogs, so only their plan is copied.
+  const dogIds = useAtomValue(selectedDogIdsAtom);
   return useMutation({
     mutationFn: (weekStart: string) =>
       api
@@ -20,6 +24,7 @@ export function useCopyWeek(onCopied: () => void) {
           json: {
             weekStart,
             timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            ...(dogIds && { dogIds }),
           },
         })
         .json<{ created: number }>(),

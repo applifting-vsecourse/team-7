@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -7,6 +7,7 @@ import {
   IsDateString,
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
   IsTimeZone,
   Matches,
@@ -81,4 +82,15 @@ export class CopyWeekDto {
   })
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   weekStart!: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      "Only these dogs (the overview filter); all visible dogs when left out",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  dogIds?: string[];
 }

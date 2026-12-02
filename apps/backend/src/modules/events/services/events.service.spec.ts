@@ -309,6 +309,20 @@ describe("copy a week (US-011)", () => {
     });
   });
 
+  it("copies only the dogs selected in the overview filter", async () => {
+    prisma.subscription.findUnique.mockResolvedValue({
+      userId: "user-a",
+      trialEndsAt: null,
+      paidUntil: new Date("2100-01-01"),
+    } as never);
+    prisma.scheduledExercise.findMany.mockResolvedValue([]);
+    prisma.dogExercise.findMany.mockResolvedValue([]);
+    await service.copyWeek("user-a", { ...input, dogIds: ["dog-b"] });
+    expect(
+      prisma.scheduledExercise.findMany.mock.calls[0]![0]?.where?.dogId,
+    ).toEqual({ in: ["dog-b"] });
+  });
+
   it("leaves a week that already has a plan alone", async () => {
     prisma.scheduledExercise.findMany.mockResolvedValueOnce([
       { startsAt: new Date("2099-12-02T07:00:00Z") },

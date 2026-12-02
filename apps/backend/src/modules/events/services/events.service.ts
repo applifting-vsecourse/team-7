@@ -160,7 +160,11 @@ export class EventsService {
    */
   async copyWeek(
     userId: string,
-    { weekStart, timeZone }: { weekStart: string; timeZone: string },
+    {
+      weekStart,
+      timeZone,
+      dogIds,
+    }: { weekStart: string; timeZone: string; dogIds?: string[] },
   ) {
     if (
       Number.isNaN(Date.parse(weekStart)) ||
@@ -179,9 +183,19 @@ export class EventsService {
     };
     return this.prisma.$transaction(async (tx) => {
       const access = await subscriptionAccess(tx, userId);
+      // Free sees only its active dog; the overview filter narrows further.
+      const visible = access.isPlus ? dogIds : [access.activeDogId ?? ""];
       const where = {
         dog: { userId, archivedAt: null },
-        ...(!access.isPlus ? { dogId: access.activeDogId ?? "" } : {}),
+        ...(visible
+          ? {
+              dogId: {
+                in: dogIds
+                  ? visible.filter((id) => dogIds.includes(id))
+                  : visible,
+              },
+            }
+          : {}),
         deletedAt: null,
       };
       const target = await tx.scheduledExercise.findMany({
