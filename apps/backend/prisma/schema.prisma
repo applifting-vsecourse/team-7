@@ -50,6 +50,7 @@ model Dog {
   userId        String
   archivedAt    DateTime?
   scheduledExercises ScheduledExercise[]
+  exerciseSeries ExerciseSeries[]
   disciplines   DogDiscipline[]
   goals         DogGoal[]
   videos        Video[]
@@ -363,6 +364,8 @@ model Subscription {
 // Recurrence owns scheduling rules only. Results and media remain on occurrences.
 model ExerciseSeries {
   id String @id @default(cuid())
+  dogId String
+  dog Dog @relation(fields: [dogId], references: [id], onDelete: Cascade)
   days Int[]
   endType String
   weeks Int
@@ -373,5 +376,6 @@ model ExerciseSeries {
   startsAt DateTime
   occurrences ScheduledExercise[]
 
+  @@index([dogId])
   @@map("exercise_series")
 }

@@ -380,6 +380,32 @@ describe("scheduled exercise dialog", () => {
     );
     expect(close).not.toHaveBeenCalled();
   });
+  it("allows a missed session to be rescheduled", async () => {
+    const { user, close } = setup({
+      ...event,
+      startsAt: "2000-01-02T08:00:00Z",
+    });
+    await user.click(screen.getByRole("button", { name: "Training actions" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Edit schedule" }),
+    );
+    fireEvent.change(screen.getByLabelText("Date"), {
+      target: { value: "2099-02-03" },
+    });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(state.patch.mock.calls[0]?.[1]).toMatchObject({
+      json: { startsAt: "2099-02-03T08:00:00.000Z" },
+    });
+  });
+  it("shows the completion date used by the calendar", () => {
+    const completedAt = "2026-10-22T08:00:00Z";
+    setup({ ...event, completedAt, rating: 5 });
+    expect(document.querySelector("time")).toHaveAttribute(
+      "datetime",
+      "2026-10-22",
+    );
+  });
   it("edits completed results and offers reopening instead of rescheduling", async () => {
     const { user } = setup({
       ...event,
@@ -547,7 +573,7 @@ describe("recurring exercise scopes", () => {
       endType: "date",
       weeks: 4,
       until: "2099-02-02",
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      timeZone: "Pacific/Auckland",
     },
   };
   it("asks for scope after a time change and preserves the rule for a single exception", async () => {
@@ -570,7 +596,7 @@ describe("recurring exercise scopes", () => {
       json: {
         startsAt: new Date("2099-01-02T18:30").toISOString(),
         durationMinutes: 10,
-        timeZone: recurring.series!.timeZone,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         scope: "single",
       },
     });
@@ -598,5 +624,48 @@ describe("recurring exercise scopes", () => {
         searchParams: { scope: "following" },
       }),
     );
+  });
+  it("reschedules one missed occurrence beyond the end of its unchanged series", async () => {
+    const { user, close } = setup({
+      ...recurring,
+      startsAt: "2000-01-02T08:00:00Z",
+      series: { ...recurring.series!, until: "2000-02-02" },
+    });
+    await user.click(screen.getByRole("button", { name: "Training actions" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Edit schedule" }),
+    );
+    fireEvent.change(screen.getByLabelText("Date"), {
+      target: { value: "2099-02-03" },
+    });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByRole("radio", { name: "Only this exercise" }),
+    ).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(state.patch.mock.calls[0]?.[1]).toMatchObject({
+      json: { scope: "single", startsAt: "2099-02-03T08:00:00.000Z" },
+    });
+  });
+  it("previews a weekday change within the original four week series end", async () => {
+    const { user } = setup({
+      ...recurring,
+      startsAt: "2099-01-26T08:00:00Z",
+      series: { ...recurring.series!, endType: "weeks", until: "2099-01-31" },
+    });
+    await user.click(screen.getByRole("button", { name: "Training actions" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Edit schedule" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Fri", pressed: false }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Save 3 exercises" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/^Applies to this and 2 following exercises/),
+    ).toBeVisible();
   });
 });

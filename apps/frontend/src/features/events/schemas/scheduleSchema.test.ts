@@ -79,6 +79,28 @@ describe("repeat scheduling", () => {
       }),
     ).toEqual(["2026-12-30", "2027-01-04"]);
   });
+  it("previews an edited rule within the original series boundary", () => {
+    expect(
+      recurrenceDates(
+        { date: "2026-11-23", repeat: { ...repeat, days: [1, 3, 5] } },
+        "2026-11-29",
+      ),
+    ).toEqual(["2026-11-23", "2026-11-25", "2026-11-27"]);
+  });
+  it("includes the last day at the five calendar year limit", () => {
+    const item = {
+      ...exercise,
+      date: "2027-03-01",
+      repeat: {
+        ...repeat,
+        days: [1],
+        endType: "date" as const,
+        until: "2032-03-01",
+      },
+    };
+    expect(scheduleSchema.safeParse({ exercises: [item] }).success).toBe(true);
+    expect(recurrenceDates(item).at(-1)).toBe("2032-03-01");
+  });
   it.each([
     { ...repeat, days: [] },
     { ...repeat, weeks: 0 },

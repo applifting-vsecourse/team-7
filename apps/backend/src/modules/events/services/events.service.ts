@@ -157,6 +157,7 @@ export class EventsService {
               );
               const series = await tx.exerciseSeries.create({
                 data: {
+                  dogId: dog.id,
                   ...repeat,
                   until,
                   time,
@@ -202,6 +203,7 @@ export class EventsService {
         );
         const series = await tx.exerciseSeries.create({
           data: {
+            dogId: dog.id,
             ...input.repeat!,
             until,
             time,
@@ -343,11 +345,6 @@ export class EventsService {
       const event = await this.owned(tx, userId, id);
       if (event.completedAt)
         throw new ConflictException("Completed exercises cannot be moved");
-      if (
-        localDayOf(input.timeZone)(event.startsAt) <
-        localDayOf(input.timeZone)(new Date())
-      )
-        throw new ConflictException("Past exercises cannot be moved");
       const series = event.seriesId
         ? await tx.exerciseSeries.findUnique({ where: { id: event.seriesId } })
         : null;
@@ -434,8 +431,9 @@ export class EventsService {
           orderBy: [{ startsAt: "asc" }, { id: "asc" }],
         })
       : [event];
+    const token = randomUUID();
+    const undoIds = events.map((item) => item.id);
     if (input.repeat === null) {
-      const token = randomUUID();
       await this.checkOccurrenceDates(
         tx,
         event,
@@ -443,6 +441,9 @@ export class EventsService {
         [startsAt],
         input.timeZone,
       );
+      const seriesUndo = series
+        ? await this.truncateSeries(tx, series, event.startsAt)
+        : undefined;
       for (const item of events)
         await tx.scheduledExercise.update({
           where: { id: item.id },
@@ -455,7 +456,10 @@ export class EventsService {
                 }
               : { deletedAt: new Date() }),
             undoToken: token,
-            undoState: this.snapshot(item),
+            undoState: this.snapshot(
+              item,
+              item.id === event.id ? { seriesUndo, undoIds } : undefined,
+            ),
           },
         });
       return { token, count: Math.max(0, events.length - 1) };
@@ -477,6 +481,7 @@ export class EventsService {
       await this.checkOccurrenceDates(tx, event, events, dates, input.timeZone);
       const next = await tx.exerciseSeries.create({
         data: {
+          dogId: event.dogId,
           days: series.days.map(
             (day) => ((((day - 1 + delta) % 7) + 7) % 7) + 1,
           ),
@@ -489,12 +494,7 @@ export class EventsService {
           durationMinutes: input.durationMinutes,
         },
       });
-      await tx.exerciseSeries.update({
-        where: { id: series.id },
-        data: {
-          until: shiftDay(localDayOf(series.timeZone)(event.startsAt), -1),
-        },
-      });
+      const seriesUndo = await this.truncateSeries(tx, series, event.startsAt);
       for (const [index, item] of events.entries())
         await tx.scheduledExercise.update({
           where: { id: item.id },
@@ -502,14 +502,26 @@ export class EventsService {
             startsAt: dates[index]!,
             seriesId: next.id,
             durationMinutes: input.durationMinutes,
-            undoToken: null,
-            undoState: Prisma.DbNull,
+            undoToken: token,
+            undoState: this.snapshot(
+              item,
+              item.id === event.id ? { seriesUndo, undoIds } : undefined,
+            ),
           },
         });
-      return { count: events.length };
+      return { token, count: events.length };
     }
     const repeat = input.repeat!;
-    const generated = recurrenceDates(startsAt, repeat, input.timeZone);
+    const generated = recurrenceDates(
+      startsAt,
+      repeat,
+      input.timeZone,
+      series?.endType === "weeks" &&
+        repeat.endType === "weeks" &&
+        repeat.weeks === series.weeks
+        ? series.until
+        : undefined,
+    );
     const { until, time } = generated;
     const dates = await this.checkOccurrenceDates(
       tx,
@@ -524,6 +536,7 @@ export class EventsService {
     const next = await tx.exerciseSeries.create({
       data: {
         ...repeat,
+        dogId: event.dogId,
         until,
         time,
         timeZone: input.timeZone,
@@ -531,52 +544,75 @@ export class EventsService {
         durationMinutes: input.durationMinutes,
       },
     });
-    if (series)
-      await tx.exerciseSeries.update({
-        where: { id: series.id },
+    const seriesUndo = series
+      ? await this.truncateSeries(tx, series, event.startsAt)
+      : undefined;
+    // Keep media and notes on their original local day. Only the selected row
+    // follows the explicitly edited date; new weekdays get new occurrences.
+    const dayOf = localDayOf(input.timeZone);
+    const retained = new Map<string, Date>([[event.id, dates[0]!]]);
+    const availableByDay = new Map(
+      events
+        .filter((item) => item.id !== event.id)
+        .map((item) => [dayOf(item.startsAt), item]),
+    );
+    const additions: { id: string; date: Date }[] = [];
+    for (const date of dates.slice(1)) {
+      const day = dayOf(date);
+      const item = availableByDay.get(day);
+      if (item) {
+        retained.set(item.id, date);
+        availableByDay.delete(day);
+      } else additions.push({ id: randomUUID(), date });
+    }
+    undoIds.push(...additions.map(({ id }) => id));
+    for (const item of events) {
+      const date = retained.get(item.id);
+      await tx.scheduledExercise.update({
+        where: { id: item.id },
         data: {
-          until: shiftDay(localDayOf(series.timeZone)(event.startsAt), -1),
-        },
-      });
-    // Keep the selected occurrence as the first row even if it is an exception.
-    const ordered = [event, ...events.filter((item) => item.id !== event.id)];
-    for (
-      let index = 0;
-      index < Math.max(ordered.length, dates.length);
-      index++
-    ) {
-      const item = ordered[index];
-      const date = dates[index];
-      if (item)
-        await tx.scheduledExercise.update({
-          where: { id: item.id },
-          data: date
+          ...(date
             ? {
                 startsAt: date,
                 durationMinutes: input.durationMinutes,
                 seriesId: next.id,
-                undoToken: null,
-                undoState: Prisma.DbNull,
               }
-            : {
-                deletedAt: new Date(),
-                undoToken: null,
-                undoState: Prisma.DbNull,
-              },
-        });
-      else if (date)
-        await tx.scheduledExercise.create({
-          data: {
-            dogId: event.dogId,
-            exerciseId: event.exerciseId,
-            kind: event.kind,
-            startsAt: date,
-            durationMinutes: input.durationMinutes,
-            seriesId: next.id,
-          },
-        });
+            : { deletedAt: new Date() }),
+          undoToken: token,
+          undoState: this.snapshot(
+            item,
+            item.id === event.id ? { seriesUndo, undoIds } : undefined,
+          ),
+        },
+      });
     }
-    return { count: dates.length };
+    for (const { id, date } of additions)
+      await tx.scheduledExercise.create({
+        data: {
+          id,
+          dogId: event.dogId,
+          exerciseId: event.exerciseId,
+          kind: event.kind,
+          startsAt: date,
+          durationMinutes: input.durationMinutes,
+          seriesId: next.id,
+          undoToken: token,
+          undoState: { created: true },
+        },
+      });
+    return { token, count: dates.length };
+  }
+
+  private async truncateSeries(
+    tx: Prisma.TransactionClient,
+    series: { id: string; until: string; timeZone: string },
+    startsAt: Date,
+  ) {
+    await tx.exerciseSeries.update({
+      where: { id: series.id },
+      data: { until: shiftDay(localDayOf(series.timeZone)(startsAt), -1) },
+    });
+    return { id: series.id, until: series.until };
   }
 
   /** Match the existing single-occurrence move constraint before writing any
@@ -629,7 +665,13 @@ export class EventsService {
     });
   }
 
-  private snapshot(event: ScheduledExercise) {
+  private snapshot(
+    event: ScheduledExercise,
+    metadata?: {
+      seriesUndo?: { id: string; until: string };
+      undoIds?: string[];
+    },
+  ) {
     return {
       startsAt: event.startsAt.toISOString(),
       durationMinutes: event.durationMinutes,
@@ -641,6 +683,8 @@ export class EventsService {
       note: event.note,
       completedAt: event.completedAt?.toISOString() ?? null,
       deletedAt: event.deletedAt?.toISOString() ?? null,
+      ...(metadata?.seriesUndo ? { seriesUndo: metadata.seriesUndo } : {}),
+      ...(metadata?.undoIds ? { undoIds: metadata.undoIds } : {}),
     };
   }
 
@@ -666,6 +710,15 @@ export class EventsService {
               },
             })
           : [event];
+      const series =
+        action === "delete" && scope === "following" && event.seriesId
+          ? await tx.exerciseSeries.findUnique({
+              where: { id: event.seriesId },
+            })
+          : null;
+      const seriesUndo = series
+        ? await this.truncateSeries(tx, series, event.startsAt)
+        : undefined;
       for (const item of events)
         await tx.scheduledExercise.update({
           where: { id: item.id },
@@ -681,7 +734,12 @@ export class EventsService {
                   elapsedSeconds: null,
                 }),
             undoToken: token,
-            undoState: this.snapshot(item),
+            undoState: this.snapshot(
+              item,
+              item.id === event.id && seriesUndo
+                ? { seriesUndo, undoIds: events.map(({ id }) => id) }
+                : undefined,
+            ),
           },
         });
       return { token, count: events.length };
@@ -698,11 +756,15 @@ export class EventsService {
         },
       });
       const anchorMatches = event.undoToken === token && !!event.undoState;
-      const seriesMatches =
-        event.seriesId &&
-        events.length > 0 &&
-        events.every((item) => item.seriesId === event.seriesId);
-      if (!anchorMatches && !seriesMatches)
+      const undoIds = (
+        event.undoState as ReturnType<EventsService["snapshot"]> | null
+      )?.undoIds;
+      if (
+        !anchorMatches ||
+        (undoIds &&
+          (events.length !== undoIds.length ||
+            events.some((item) => !undoIds.includes(item.id))))
+      )
         throw new ConflictException("This action can no longer be undone");
       // The anchor can be retained when stopping repetition; all changed rows
       // carry the same token, so one undo restores the entire operation.
@@ -712,29 +774,37 @@ export class EventsService {
           throw new ConflictException("This action can no longer be undone");
         const previous = item.undoState as ReturnType<
           EventsService["snapshot"]
-        > & { seriesUndo?: { id: string; until: string } };
+        > & { created?: true };
         const { count } = await tx.scheduledExercise.updateMany({
           where: { id: item.id, undoToken: token },
-          data: {
-            ...(previous.startsAt
-              ? {
-                  startsAt: new Date(previous.startsAt),
-                  durationMinutes: previous.durationMinutes,
-                  seriesId: previous.seriesId,
-                }
-              : {}),
-            rating: previous.rating,
-            successfulAttempts: previous.successfulAttempts ?? null,
-            totalAttempts: previous.totalAttempts ?? null,
-            elapsedSeconds: previous.elapsedSeconds ?? null,
-            note: previous.note,
-            completedAt: previous.completedAt
-              ? new Date(previous.completedAt)
-              : null,
-            deletedAt: previous.deletedAt ? new Date(previous.deletedAt) : null,
-            undoToken: null,
-            undoState: Prisma.DbNull,
-          },
+          data: previous.created
+            ? {
+                deletedAt: new Date(),
+                undoToken: null,
+                undoState: Prisma.DbNull,
+              }
+            : {
+                ...(previous.startsAt
+                  ? {
+                      startsAt: new Date(previous.startsAt),
+                      durationMinutes: previous.durationMinutes,
+                      seriesId: previous.seriesId,
+                    }
+                  : {}),
+                rating: previous.rating,
+                successfulAttempts: previous.successfulAttempts ?? null,
+                totalAttempts: previous.totalAttempts ?? null,
+                elapsedSeconds: previous.elapsedSeconds ?? null,
+                note: previous.note,
+                completedAt: previous.completedAt
+                  ? new Date(previous.completedAt)
+                  : null,
+                deletedAt: previous.deletedAt
+                  ? new Date(previous.deletedAt)
+                  : null,
+                undoToken: null,
+                undoState: Prisma.DbNull,
+              },
         });
         if (!count)
           throw new ConflictException("This action can no longer be undone");

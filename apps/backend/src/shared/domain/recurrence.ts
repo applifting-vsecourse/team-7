@@ -50,6 +50,7 @@ export function recurrenceDates(
   startsAt: Date,
   repeat: RepeatInput,
   timeZone: string,
+  preservedUntil?: string,
 ) {
   if (
     !repeat.days.length ||
@@ -66,16 +67,19 @@ export function recurrenceDates(
     throw new BadRequestException("Choose a recurrence within five years");
   const firstDay = localDayOf(timeZone)(startsAt);
   const until =
-    repeat.endType === "weeks"
+    preservedUntil ??
+    (repeat.endType === "weeks"
       ? shiftDay(firstDay, repeat.weeks * 7 - 1)
-      : repeat.until;
+      : repeat.until);
+  const limit = new Date(firstDay);
+  limit.setUTCFullYear(limit.getUTCFullYear() + 5);
   if (
     !until ||
     !/^\d{4}-\d{2}-\d{2}$/.test(until) ||
     !Number.isFinite(Date.parse(until)) ||
     new Date(until).toISOString().slice(0, 10) !== until ||
-    until <= firstDay ||
-    until > shiftDay(firstDay, 1826)
+    (preservedUntil ? until < firstDay : until <= firstDay) ||
+    until > limit.toISOString().slice(0, 10)
   )
     throw new BadRequestException(
       "The recurrence end must follow the first occurrence and be within five years",

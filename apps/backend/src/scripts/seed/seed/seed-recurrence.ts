@@ -75,6 +75,7 @@ export async function seedRecurrence(prisma: PrismaService): Promise<void> {
         await tx.exerciseSeries.create({
           data: {
             id,
+            dogId: dog.id,
             ...repeat,
             startsAt,
             until,

@@ -473,6 +473,21 @@ describe("scheduled exercise actions", () => {
       }),
     ).rejects.toThrow("cannot be moved");
   });
+  it("reschedules a missed unfinished exercise to today", async () => {
+    prisma.scheduledExercise.findFirst.mockResolvedValue({
+      ...event,
+      startsAt: new Date("2026-10-23T08:00:00Z"),
+    });
+    await service.move("user-a", event.id, {
+      startsAt: now.toISOString(),
+      durationMinutes: 20,
+      timeZone: "Europe/Prague",
+    });
+    expect(prisma.scheduledExercise.update).toHaveBeenCalledWith({
+      where: { id: event.id },
+      data: expect.objectContaining({ startsAt: now, durationMinutes: 20 }),
+    });
+  });
   it("rejects moving onto a day where the dog already has the same exercise", async () => {
     const move = (startsAt: string) =>
       service.move("user-a", event.id, {
@@ -627,6 +642,7 @@ describe("recurring occurrences", () => {
     } as never);
     prisma.exerciseSeries.findUnique.mockResolvedValue({
       id: "series",
+      dogId: "dog",
       days: [3],
       endType: "weeks",
       weeks: 4,
@@ -646,6 +662,10 @@ describe("recurring occurrences", () => {
       "following",
     );
     expect(result.count).toBe(2);
+    expect(prisma.exerciseSeries.update).toHaveBeenCalledWith({
+      where: { id: "series" },
+      data: { until: "2099-06-09" },
+    });
     expect(prisma.scheduledExercise.findMany).toHaveBeenCalledWith({
       where: {
         seriesId: "series",
@@ -676,6 +696,10 @@ describe("recurring occurrences", () => {
     prisma.scheduledExercise.findFirst.mockResolvedValue(saved[0] as never);
     prisma.scheduledExercise.findMany.mockResolvedValue(saved as never);
     await service.undo("user", "anchor", token);
+    expect(prisma.exerciseSeries.update).toHaveBeenLastCalledWith({
+      where: { id: "series" },
+      data: { until: "2099-07-07" },
+    });
     expect(prisma.scheduledExercise.updateMany).toHaveBeenCalledTimes(2);
     expect(
       prisma.scheduledExercise.updateMany.mock.calls.map(
@@ -754,7 +778,10 @@ describe("recurring occurrences", () => {
     expect(
       prisma.scheduledExercise.update.mock.calls[0]![0].data.undoState,
     ).toEqual(expect.objectContaining({ seriesId: "series" }));
-    expect(prisma.exerciseSeries.update).not.toHaveBeenCalled();
+    expect(prisma.exerciseSeries.update).toHaveBeenCalledWith({
+      where: { id: "series" },
+      data: { until: "2099-06-09" },
+    });
   });
   it("regenerates around completed occurrences without duplicating or changing their results", async () => {
     const completed = {
@@ -789,5 +816,164 @@ describe("recurring occurrences", () => {
         ([args]) => args.where.id !== "completed",
       ),
     ).toBe(true);
+  });
+  it.each([4, 5])(
+    "only extends an existing series when its week count changes (%i)",
+    async (weeks) => {
+      prisma.exerciseSeries.findUnique.mockResolvedValue({
+        id: "series",
+        dogId: "dog",
+        days: [3],
+        endType: "weeks",
+        weeks: 4,
+        startsAt: new Date("2099-05-20T08:00:00Z"),
+        until: "2099-06-16",
+        timeZone: "Europe/Prague",
+        time: "10:00:00",
+        durationMinutes: 10,
+      });
+      prisma.scheduledExercise.findMany
+        .mockResolvedValueOnce([anchor])
+        .mockResolvedValueOnce([]);
+      await service.move("user", "anchor", {
+        startsAt: anchor.startsAt.toISOString(),
+        durationMinutes: 10,
+        timeZone: "Europe/Prague",
+        repeat: { days: [1, 3, 5], endType: "weeks", weeks },
+      });
+      expect(prisma.exerciseSeries.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          until: weeks === 4 ? "2099-06-16" : "2099-07-14",
+        }),
+      });
+    },
+  );
+  it("keeps notes and media on the same occurrence day and undoes additions and removals together", async () => {
+    const removed = {
+      ...anchor,
+      id: "removed",
+      startsAt: new Date("2099-06-11T08:00:00Z"),
+      note: "Keep this video and note",
+    };
+    const retained = {
+      ...anchor,
+      id: "retained",
+      startsAt: new Date("2099-06-12T08:00:00Z"),
+      note: "Still on the twelfth",
+    };
+    const days = ["2099-06-12", "2099-06-13"].map(
+      (day) => new Date(day).getUTCDay() || 7,
+    );
+    prisma.scheduledExercise.findMany
+      .mockResolvedValueOnce([anchor, removed, retained])
+      .mockResolvedValueOnce([]);
+    const result = await service.move("user", "anchor", {
+      startsAt: anchor.startsAt.toISOString(),
+      durationMinutes: 20,
+      timeZone: "Europe/Prague",
+      repeat: { days, endType: "date", weeks: 4, until: "2099-06-13" },
+    });
+    if (!("token" in result)) throw new Error("Missing Undo token");
+    expect(result).toEqual({ token: expect.any(String), count: 3 });
+    const updates = prisma.scheduledExercise.update.mock.calls.map(
+      ([args]) => args,
+    );
+    expect(updates.find(({ where }) => where.id === "removed")?.data).toEqual(
+      expect.objectContaining({
+        deletedAt: expect.any(Date),
+        undoToken: result.token,
+        undoState: expect.objectContaining({
+          note: removed.note,
+          startsAt: removed.startsAt.toISOString(),
+        }),
+      }),
+    );
+    expect(updates.find(({ where }) => where.id === "retained")?.data).toEqual(
+      expect.objectContaining({
+        startsAt: retained.startsAt,
+        seriesId: "next-series",
+        undoToken: result.token,
+      }),
+    );
+    expect(prisma.scheduledExercise.create).toHaveBeenCalledOnce();
+    const created = prisma.scheduledExercise.create.mock.calls[0]![0].data;
+    expect(created).toEqual(
+      expect.objectContaining({
+        startsAt: new Date("2099-06-13T08:00:00Z"),
+        undoToken: result.token,
+      }),
+    );
+    const changed = updates.map(({ where, data }) => ({
+      ...anchor,
+      ...data,
+      id: where.id!,
+    }));
+    prisma.scheduledExercise.findFirst.mockResolvedValue(changed[0] as never);
+    prisma.scheduledExercise.findMany.mockResolvedValue([
+      ...changed,
+      { ...anchor, ...created },
+    ] as never);
+    await service.undo("user", "anchor", result.token!);
+    expect(prisma.scheduledExercise.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "removed", undoToken: result.token },
+        data: expect.objectContaining({
+          deletedAt: null,
+          note: removed.note,
+          startsAt: removed.startsAt,
+          seriesId: "series",
+        }),
+      }),
+    );
+    expect(prisma.scheduledExercise.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: created.id, undoToken: result.token },
+        data: expect.objectContaining({
+          deletedAt: expect.any(Date),
+          undoToken: null,
+        }),
+      }),
+    );
+    expect(prisma.exerciseSeries.update).toHaveBeenLastCalledWith({
+      where: { id: "series" },
+      data: { until: "2099-07-07" },
+    });
+  });
+  it("restores the original series boundary after undoing a time shift", async () => {
+    const result = await service.move("user", "anchor", {
+      startsAt: "2099-06-10T16:00:00Z",
+      durationMinutes: 20,
+      timeZone: "Europe/Prague",
+      scope: "following",
+    });
+    if (!("token" in result)) throw new Error("Missing Undo token");
+    const changed = prisma.scheduledExercise.update.mock.calls.map(
+      ([args]) => ({ ...anchor, ...args.data, id: args.where.id! }),
+    );
+    prisma.scheduledExercise.findFirst.mockResolvedValue(changed[0] as never);
+    prisma.scheduledExercise.findMany.mockResolvedValue(changed as never);
+    await service.undo("user", "anchor", result.token!);
+    expect(prisma.scheduledExercise.updateMany).toHaveBeenCalledTimes(2);
+    expect(prisma.exerciseSeries.update).toHaveBeenLastCalledWith({
+      where: { id: "series" },
+      data: { until: "2099-07-07" },
+    });
+  });
+  it("rejects undo of a series edit after one of its occurrences changes again", async () => {
+    const result = await service.move("user", "anchor", {
+      startsAt: "2099-06-10T16:00:00Z",
+      durationMinutes: 20,
+      timeZone: "Europe/Prague",
+      scope: "following",
+    });
+    if (!("token" in result)) throw new Error("Missing Undo token");
+    const first = prisma.scheduledExercise.update.mock.calls[0]![0];
+    const changed = { ...anchor, ...first.data };
+    prisma.scheduledExercise.findFirst.mockResolvedValue(changed as never);
+    prisma.scheduledExercise.findMany.mockResolvedValue([changed] as never);
+    await expect(service.undo("user", "anchor", result.token!)).rejects.toThrow(
+      "no longer be undone",
+    );
+    expect(prisma.scheduledExercise.updateMany).not.toHaveBeenCalled();
   });
 });
