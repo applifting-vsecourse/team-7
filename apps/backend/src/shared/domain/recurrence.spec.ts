@@ -3,6 +3,29 @@ import { atLocalTime, recurrenceDates } from "./recurrence";
 
 const repeat = { days: [1, 3], endType: "weeks" as const, weeks: 2 };
 describe("weekly recurrence", () => {
+  it("uses five calendar years even when the interval includes two leap days", () => {
+    const result = recurrenceDates(
+      new Date("2027-03-01T09:00:00Z"),
+      {
+        ...repeat,
+        endType: "date",
+        until: "2032-03-01",
+      },
+      "Europe/Prague",
+    );
+    expect(result.until).toBe("2032-03-01");
+    expect(() =>
+      recurrenceDates(
+        new Date("2027-03-01T09:00:00Z"),
+        {
+          ...repeat,
+          endType: "date",
+          until: "2032-03-02",
+        },
+        "Europe/Prague",
+      ),
+    ).toThrow();
+  });
   it("keeps the first occurrence and uses an inclusive whole-week window", () => {
     const result = recurrenceDates(
       new Date("2026-10-27T09:00:00Z"),

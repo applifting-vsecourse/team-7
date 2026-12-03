@@ -142,7 +142,7 @@ export function ScheduleExerciseDialog({
     name: "exercises",
   });
   const occurrenceCount = (lesson ? lessonPlanned : planned).reduce(
-    (sum, item) => sum + recurrenceDates(item).length,
+    (sum, item) => sum + Math.max(1, recurrenceDates(item).length),
     0,
   );
   const isPending = save.isPending || saveLesson.isPending;

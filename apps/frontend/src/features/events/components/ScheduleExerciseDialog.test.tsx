@@ -169,6 +169,24 @@ describe("exercise planning dialog", () => {
       },
     });
   });
+  it("keeps the schedule count useful while a repeat rule is invalid", async () => {
+    const { user } = setup();
+    await user.click(await screen.findByRole("radio", { name: /Mája/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Recall" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("switch", { name: "Repeat" }));
+    await user.click(
+      screen.getByRole("button", { name: "Sun", pressed: true }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Schedule 1 exercises" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Choose at least one day.",
+    );
+    expect(state.post).not.toHaveBeenCalled();
+  });
   it.each([null, [], ["dog-a", "dog-b"]])(
     "preserves the dog filter %j after scheduling",
     async (selection) => {

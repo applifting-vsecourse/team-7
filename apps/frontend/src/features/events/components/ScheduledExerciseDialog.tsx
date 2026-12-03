@@ -58,7 +58,7 @@ import { ExerciseVideos } from "@/features/videos/components/ExerciseVideos";
 
 import { useEventAction } from "../hooks/useEventAction";
 import { isDuplicateDayError } from "../hooks/useMoveEvent";
-import { recurrenceDates } from "../lib/recurrence";
+import { recurrenceDates, sameRepeatRule } from "../lib/recurrence";
 import {
   eventResultSchema,
   type EventResultValues,
@@ -126,7 +126,21 @@ export function ScheduledExerciseDialog({
         : { rating: event.rating ?? 0, note: event.note ?? "" },
   });
   const schedule = useForm<ScheduleValues>({
-    resolver: zodResolver(futureScheduleSchema),
+    // An unchanged rule can end before the new date of a single exception.
+    // Validate the new timing without requiring that old rule to extend.
+    resolver: (values, context, options) =>
+      zodResolver(futureScheduleSchema)(
+        {
+          ...values,
+          exercises: values.exercises.map((item) =>
+            event.series && sameRepeatRule(item.repeat, event.series)
+              ? { ...item, repeat: null }
+              : item,
+          ),
+        },
+        context,
+        options,
+      ),
     defaultValues: {
       exercises: [
         {
@@ -149,15 +163,15 @@ export function ScheduledExerciseDialog({
   });
   const row = useWatch({ control: schedule.control, name: "exercises.0" });
   const ruleChanged =
-    Boolean(event.series) &&
-    (!row.repeat ||
-      row.repeat.endType !== event.series!.endType ||
-      (row.repeat.endType === "date"
-        ? row.repeat.until !== event.series!.until.slice(0, 10)
-        : row.repeat.weeks !== event.series!.weeks) ||
-      [...row.repeat.days].sort((a, b) => a - b).join() !==
-        [...event.series!.days].sort((a, b) => a - b).join());
-  const occurrences = recurrenceDates(row);
+    Boolean(event.series) && !sameRepeatRule(row.repeat, event.series);
+  const occurrences = recurrenceDates(
+    row,
+    row.repeat?.endType === "weeks" &&
+      event.series?.endType === "weeks" &&
+      row.repeat.weeks === event.series.weeks
+      ? event.series.until
+      : undefined,
+  );
   const last = occurrences.at(-1);
   const impact =
     ruleChanged && row.repeat && last
@@ -176,9 +190,7 @@ export function ScheduledExerciseDialog({
       type: "schedule",
       startsAt: new Date(`${value.date}T${value.time}`).toISOString(),
       durationMinutes: value.durationMinutes,
-      timeZone:
-        event.series?.timeZone ??
-        Intl.DateTimeFormat().resolvedOptions().timeZone,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       ...(event.seriesId ? { scope: selectedScope } : {}),
       ...(ruleChanged || (!event.series && value.repeat)
         ? { repeat: value.repeat ?? null }
@@ -376,7 +388,7 @@ export function ScheduledExerciseDialog({
                             : t(($) => $.training.reopen)}
                         </Label>
                       </Dropdown.Item>
-                    ) : !overdue ? (
+                    ) : (
                       <Dropdown.Item
                         id="schedule"
                         textValue={t(($) => $.training.move)}
@@ -384,7 +396,7 @@ export function ScheduledExerciseDialog({
                         <Calendar className="size-4" aria-hidden="true" />
                         <Label>{t(($) => $.training.move)}</Label>
                       </Dropdown.Item>
-                    ) : null}
+                    )}
                     <Dropdown.Item
                       id="delete"
                       variant="danger"

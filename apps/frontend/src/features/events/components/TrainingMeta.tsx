@@ -20,7 +20,7 @@ export function TrainingMeta({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "cs";
-  const date = parseISO(event.startsAt);
+  const date = parseISO(event.completedAt ?? event.startsAt);
   const weekdays = [
     "monday",
     "tuesday",
