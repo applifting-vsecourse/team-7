@@ -25,7 +25,10 @@ describe("/api/catalog", () => {
   let app: INestApplication;
   let url: string;
   const getSession = vi.mocked(getSessionFromRequest);
-  const prisma = { discipline: { findUnique: vi.fn(), create: vi.fn() } };
+  const prisma = {
+    catalogSample: { findMany: vi.fn() },
+    discipline: { findUnique: vi.fn(), create: vi.fn() },
+  };
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -75,6 +78,26 @@ describe("/api/catalog", () => {
       expect(body.categories[0].disciplines[0]).toMatchObject({
         key: "obedience",
         name: "Základy poslušnosti",
+      });
+    });
+
+    it("uses database membership and limits each category to three samples", async () => {
+      getSession.mockResolvedValue(null);
+      prisma.catalogSample.findMany.mockResolvedValue(
+        ["puppy", "calm", "tricks", "obedience"].map((disciplineKey) => ({
+          disciplineKey,
+          categoryKey: "everyday",
+        })),
+      );
+      const response = await fetch(url + "/samples?lng=en");
+      expect(response.status).toBe(200);
+      const { categories } = await response.json();
+      expect(categories).toHaveLength(1);
+      expect(
+        categories[0].disciplines.map((d: { key: string }) => d.key),
+      ).toEqual(["puppy", "calm", "tricks"]);
+      expect(prisma.catalogSample.findMany).toHaveBeenCalledWith({
+        orderBy: { position: "asc" },
       });
     });
 
