@@ -22,8 +22,10 @@ import { Route as DisciplinesIndexRouteImport } from './routes/disciplines/index
 import { Route as DisciplinesDisciplineIdRouteImport } from './routes/disciplines/$disciplineId'
 import { Route as DogsDogIdRouteImport } from './routes/dogs/$dogId'
 import { Route as DogsArchiveRouteImport } from './routes/dogs/archive'
+import { Route as STokenRouteImport } from './routes/s/$token'
 import { Route as DogsDogIdDisciplinesDisciplineIdRouteImport } from './routes/dogs/$dogId_/disciplines/$disciplineId'
 import { Route as DogsDogIdExercisesExerciseIdRouteImport } from './routes/dogs/$dogId_/exercises/$exerciseId'
+import { Route as STokenExercisesExerciseIdRouteImport } from './routes/s/$token_/exercises/$exerciseId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -90,6 +92,11 @@ const DogsArchiveRoute = DogsArchiveRouteImport.update({
   path: '/dogs/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
+const STokenRoute = STokenRouteImport.update({
+  id: '/s/$token',
+  path: '/s/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DogsDogIdDisciplinesDisciplineIdRoute =
   DogsDogIdDisciplinesDisciplineIdRouteImport.update({
     id: '/dogs/$dogId_/disciplines/$disciplineId',
@@ -100,6 +107,12 @@ const DogsDogIdExercisesExerciseIdRoute =
   DogsDogIdExercisesExerciseIdRouteImport.update({
     id: '/dogs/$dogId_/exercises/$exerciseId',
     path: '/dogs/$dogId/exercises/$exerciseId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const STokenExercisesExerciseIdRoute =
+  STokenExercisesExerciseIdRouteImport.update({
+    id: '/s/$token_/exercises/$exerciseId',
+    path: '/s/$token/exercises/$exerciseId',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -116,9 +129,11 @@ export interface FileRoutesByFullPath {
   '/disciplines/$disciplineId': typeof DisciplinesDisciplineIdRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/dogs/archive': typeof DogsArchiveRoute
+  '/s/$token': typeof STokenRoute
   '/disciplines/': typeof DisciplinesIndexRoute
   '/dogs/$dogId/disciplines/$disciplineId': typeof DogsDogIdDisciplinesDisciplineIdRoute
   '/dogs/$dogId/exercises/$exerciseId': typeof DogsDogIdExercisesExerciseIdRoute
+  '/s/$token/exercises/$exerciseId': typeof STokenExercisesExerciseIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -133,9 +148,11 @@ export interface FileRoutesByTo {
   '/disciplines/$disciplineId': typeof DisciplinesDisciplineIdRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/dogs/archive': typeof DogsArchiveRoute
+  '/s/$token': typeof STokenRoute
   '/disciplines': typeof DisciplinesIndexRoute
   '/dogs/$dogId/disciplines/$disciplineId': typeof DogsDogIdDisciplinesDisciplineIdRoute
   '/dogs/$dogId/exercises/$exerciseId': typeof DogsDogIdExercisesExerciseIdRoute
+  '/s/$token/exercises/$exerciseId': typeof STokenExercisesExerciseIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -151,9 +168,11 @@ export interface FileRoutesById {
   '/disciplines/$disciplineId': typeof DisciplinesDisciplineIdRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/dogs/archive': typeof DogsArchiveRoute
+  '/s/$token': typeof STokenRoute
   '/disciplines/': typeof DisciplinesIndexRoute
   '/dogs/$dogId_/disciplines/$disciplineId': typeof DogsDogIdDisciplinesDisciplineIdRoute
   '/dogs/$dogId_/exercises/$exerciseId': typeof DogsDogIdExercisesExerciseIdRoute
+  '/s/$token_/exercises/$exerciseId': typeof STokenExercisesExerciseIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -170,9 +189,11 @@ export interface FileRouteTypes {
     | '/disciplines/$disciplineId'
     | '/dogs/$dogId'
     | '/dogs/archive'
+    | '/s/$token'
     | '/disciplines/'
     | '/dogs/$dogId/disciplines/$disciplineId'
     | '/dogs/$dogId/exercises/$exerciseId'
+    | '/s/$token/exercises/$exerciseId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -187,9 +208,11 @@ export interface FileRouteTypes {
     | '/disciplines/$disciplineId'
     | '/dogs/$dogId'
     | '/dogs/archive'
+    | '/s/$token'
     | '/disciplines'
     | '/dogs/$dogId/disciplines/$disciplineId'
     | '/dogs/$dogId/exercises/$exerciseId'
+    | '/s/$token/exercises/$exerciseId'
   id:
     | '__root__'
     | '/'
@@ -204,9 +227,11 @@ export interface FileRouteTypes {
     | '/disciplines/$disciplineId'
     | '/dogs/$dogId'
     | '/dogs/archive'
+    | '/s/$token'
     | '/disciplines/'
     | '/dogs/$dogId_/disciplines/$disciplineId'
     | '/dogs/$dogId_/exercises/$exerciseId'
+    | '/s/$token_/exercises/$exerciseId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -222,9 +247,11 @@ export interface RootRouteChildren {
   DisciplinesDisciplineIdRoute: typeof DisciplinesDisciplineIdRoute
   DogsDogIdRoute: typeof DogsDogIdRoute
   DogsArchiveRoute: typeof DogsArchiveRoute
+  STokenRoute: typeof STokenRoute
   DisciplinesIndexRoute: typeof DisciplinesIndexRoute
   DogsDogIdDisciplinesDisciplineIdRoute: typeof DogsDogIdDisciplinesDisciplineIdRoute
   DogsDogIdExercisesExerciseIdRoute: typeof DogsDogIdExercisesExerciseIdRoute
+  STokenExercisesExerciseIdRoute: typeof STokenExercisesExerciseIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -320,6 +347,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DogsArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/s/$token': {
+      id: '/s/$token'
+      path: '/s/$token'
+      fullPath: '/s/$token'
+      preLoaderRoute: typeof STokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dogs/$dogId_/disciplines/$disciplineId': {
       id: '/dogs/$dogId_/disciplines/$disciplineId'
       path: '/dogs/$dogId/disciplines/$disciplineId'
@@ -332,6 +366,13 @@ declare module '@tanstack/react-router' {
       path: '/dogs/$dogId/exercises/$exerciseId'
       fullPath: '/dogs/$dogId/exercises/$exerciseId'
       preLoaderRoute: typeof DogsDogIdExercisesExerciseIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/s/$token_/exercises/$exerciseId': {
+      id: '/s/$token_/exercises/$exerciseId'
+      path: '/s/$token/exercises/$exerciseId'
+      fullPath: '/s/$token/exercises/$exerciseId'
+      preLoaderRoute: typeof STokenExercisesExerciseIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -350,9 +391,11 @@ const rootRouteChildren: RootRouteChildren = {
   DisciplinesDisciplineIdRoute: DisciplinesDisciplineIdRoute,
   DogsDogIdRoute: DogsDogIdRoute,
   DogsArchiveRoute: DogsArchiveRoute,
+  STokenRoute: STokenRoute,
   DisciplinesIndexRoute: DisciplinesIndexRoute,
   DogsDogIdDisciplinesDisciplineIdRoute: DogsDogIdDisciplinesDisciplineIdRoute,
   DogsDogIdExercisesExerciseIdRoute: DogsDogIdExercisesExerciseIdRoute,
+  STokenExercisesExerciseIdRoute: STokenExercisesExerciseIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

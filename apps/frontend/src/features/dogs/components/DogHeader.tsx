@@ -1,8 +1,15 @@
 import { useState } from "react";
 import type { DogProfile } from "../api/dogProfileQueryOptions";
-import { Archive, EllipsisVertical, Pencil, TrashBin } from "@gravity-ui/icons";
+import {
+  Archive,
+  EllipsisVertical,
+  Link as LinkIcon,
+  Pencil,
+  TrashBin,
+} from "@gravity-ui/icons";
 import {
   Button,
+  Chip,
   Description,
   Dropdown,
   Label,
@@ -10,13 +17,15 @@ import {
   toast,
 } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { api } from "@/lib/api-client";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { DeleteDialog } from "@/features/disciplines/components/DeleteDialog";
+import { dogShareQueryOptions } from "@/features/sharing/api/shareQueryOptions";
+import { ShareDogDialog } from "@/features/sharing/components/ShareDogDialog";
 import { useSubscription } from "@/features/subscription/hooks/useSubscription";
 
 import { archivedDogsQueryOptions } from "../api/dogsQueryOptions";
@@ -34,6 +43,11 @@ export function DogHeader({ dog }: { dog: DogProfile }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const openShare = useSearch({
+    strict: false,
+    select: (search) => search.share,
+  });
+  const [sharing, setSharing] = useState(Boolean(openShare));
   const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
   const action = useDogAction(dog.id);
   const restoreDog = useRestoreDog();
@@ -41,6 +55,7 @@ export function DogHeader({ dog }: { dog: DogProfile }) {
   const subscription = useSubscription().data;
   const { user } = useSession();
   const archivedDogs = useQuery(archivedDogsQueryOptions(user?.id)).data;
+  const share = useQuery(dogShareQueryOptions(user?.id, dog.id));
   // On Free the active dog can't be archived while other dogs exist, archived
   // ones included; that would swap the active dog, which only Plus may do.
   const activeOnFree =
@@ -93,18 +108,46 @@ export function DogHeader({ dog }: { dog: DogProfile }) {
             />
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1
-              id="dog-heading"
-              className="text-3xl leading-9 font-semibold tracking-tight"
-            >
-              {dog.name}
-            </h1>
+            {/* Figma SH3 "Title row": the chip wraps under a long name. */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1
+                id="dog-heading"
+                className="min-w-0 text-3xl leading-9 font-semibold tracking-tight"
+              >
+                {dog.name}
+              </h1>
+              {share.data && (
+                // SH7: on an archived dog the chip is the way to the link.
+                <button
+                  type="button"
+                  className="rounded-xl outline-none focus-visible:focus-ring"
+                  onClick={() => setSharing(true)}
+                >
+                  <Chip color="accent" variant="soft" size="sm">
+                    <LinkIcon className="size-3" aria-hidden="true" />
+                    <Chip.Label>{t(($) => $.sharing.sharedChip)}</Chip.Label>
+                  </Chip>
+                </button>
+              )}
+            </div>
             {meta && <p className="text-sm leading-6 text-muted">{meta}</p>}
           </div>
         </div>
         {/* An archived dog is read-only until it is restored; it can only be
             deleted. */}
         <div className="flex items-center gap-2">
+          {/* An archived dog gets no new link (SH7). */}
+          {!archived && (
+            <Button
+              variant="outline"
+              className="flex-1 md:flex-none"
+              isDisabled={share.isPending}
+              onPress={() => setSharing(true)}
+            >
+              <LinkIcon className="size-4" aria-hidden="true" />
+              {t(($) => $.sharing.share)}
+            </Button>
+          )}
           {!archived && (
             <Button
               variant="outline"
@@ -214,6 +257,14 @@ export function DogHeader({ dog }: { dog: DogProfile }) {
           </Modal.Dialog>
         </Modal.Container>
       </Modal.Backdrop>
+      {/* If the link couldn't be loaded, creating one returns the existing link. */}
+      {sharing && !share.isPending && (
+        <ShareDogDialog
+          dog={dog}
+          share={share.data ?? null}
+          onClose={() => setSharing(false)}
+        />
+      )}
       {confirm && (
         <DeleteDialog
           isOpen

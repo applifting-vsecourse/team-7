@@ -1,0 +1,58 @@
+import { Controller, Get, Headers, Param, Req, Res } from "@nestjs/common";
+import { ApiNotFoundResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import type { Request, Response } from "express";
+import { sendAvatar } from "@/modules/dogs/avatars/send-avatar";
+import { SharedDogService } from "@/modules/sharing/services/shared-dog.service";
+import {
+  type BetterAuth,
+  InjectBetterAuth,
+} from "@/shared/auth/providers/better-auth.provider";
+import { getSessionFromRequest } from "@/shared/auth/utils/get-session-from-request";
+
+/** Public, read-only: no auth guard. Unknown or revoked tokens are 404. */
+@ApiTags("sharing")
+@ApiNotFoundResponse({ description: "Not found" })
+@Controller("shared/:token")
+export class SharedDogController {
+  constructor(
+    private readonly shared: SharedDogService,
+    @InjectBetterAuth private readonly betterAuth: BetterAuth,
+  ) {}
+
+  @Get()
+  @ApiOperation({ summary: "Get a shared dog's progress (public link)" })
+  async getSummary(@Param("token") token: string, @Req() request: Request) {
+    return this.shared.getSummary(token, await this.viewerId(request));
+  }
+
+  @Get("exercises/:exerciseId")
+  @ApiOperation({
+    summary: "Get a shared dog's exercise and its completed trainings",
+  })
+  getExercise(
+    @Param("token") token: string,
+    @Param("exerciseId") exerciseId: string,
+  ) {
+    return this.shared.getExercise(token, exerciseId);
+  }
+
+  @Get("avatar")
+  @ApiOperation({ summary: "Get a shared dog's avatar" })
+  async getAvatar(
+    @Param("token") token: string,
+    @Headers("if-none-match") ifNoneMatch: string | undefined,
+    @Res() response: Response,
+  ): Promise<void> {
+    sendAvatar(response, await this.shared.getAvatar(token), ifNoneMatch);
+  }
+
+  /** The signed-in viewer, if any: the owner sees their link as a preview. */
+  private async viewerId(request: Request): Promise<string | null> {
+    try {
+      const session = await getSessionFromRequest(request, this.betterAuth);
+      return session?.user.id ?? null;
+    } catch {
+      return null;
+    }
+  }
+}

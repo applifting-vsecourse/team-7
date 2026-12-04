@@ -11,6 +11,7 @@ import { pluralForm } from "@/lib/plural";
 import { useSession } from "@/features/auth/hooks/useSession";
 import { eventsQueryOptions } from "@/features/events/api/eventsQueryOptions";
 import { useTour } from "@/features/onboarding/hooks/useTour";
+import { dogShareQueryOptions } from "@/features/sharing/api/shareQueryOptions";
 
 import { AssignDisciplineButton } from "./AssignDisciplineButton";
 import { AssignDisciplineDialog } from "./AssignDisciplineDialog";
@@ -46,6 +47,7 @@ export function DogProfileView({ dog }: { dog: DogProfile }) {
     0,
   );
   const archived = Boolean(dog.archivedAt);
+  const shared = Boolean(useQuery(dogShareQueryOptions(user?.id, dog.id)).data);
   // An archived dog is read-only: its history opens, but nothing is assigned.
   const assignButton = (className?: string) =>
     !archived && (
@@ -73,7 +75,9 @@ export function DogProfileView({ dog }: { dog: DogProfile }) {
                 {t(($) => $.dogArchive.archivedTitle, { name: dog.name })}
               </Alert.Title>
               <Alert.Description>
-                {t(($) => $.dogArchive.archivedDescription)}
+                {shared
+                  ? t(($) => $.sharing.archivedSharedDescription)
+                  : t(($) => $.dogArchive.archivedDescription)}
               </Alert.Description>
             </div>
             <RestoreDogButton dog={dog} className="shrink-0" />
