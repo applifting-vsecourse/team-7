@@ -32,12 +32,15 @@ export type CatalogLanguage = "cs" | "en";
 export const catalogLanguage = (lng: string): CatalogLanguage =>
   lng.startsWith("en") ? "en" : "cs";
 
-export const catalogQueryOptions = (lng: CatalogLanguage) =>
+export const catalogQueryOptions = (
+  lng: CatalogLanguage,
+  resource: "catalog" | "catalog/samples" = "catalog",
+) =>
   queryOptions({
-    queryKey: ["catalog", lng],
+    queryKey: [resource, lng],
     queryFn: async ({ signal }) =>
       catalogSchema.parse(
-        await api.get("catalog", { searchParams: { lng }, signal }).json(),
+        await api.get(resource, { searchParams: { lng }, signal }).json(),
       ).categories,
-    staleTime: Infinity,
+    staleTime: resource === "catalog" ? Infinity : 0,
   });
