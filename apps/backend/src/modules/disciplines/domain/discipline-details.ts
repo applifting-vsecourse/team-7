@@ -19,6 +19,7 @@ export type ExerciseDetail = {
   id: string;
   name: string;
   procedure: string | null;
+  steps: Prisma.JsonValue;
   dogCount: number;
 };
 
@@ -151,6 +152,7 @@ export function toDisciplineDetail(
         id: exercise.id,
         name: exercise.name,
         procedure: exercise.procedure,
+        steps: exercise.steps ?? [],
         dogCount: exercise._count.dogs,
       })),
       dogs: goal.dogs.map(({ dog }) => dog).filter(({ id }) => isVisible(id)),

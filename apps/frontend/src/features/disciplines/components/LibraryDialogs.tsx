@@ -168,6 +168,7 @@ export function ExerciseDialog({
   return (
     <LibraryItemDialog
       {...state}
+      withSteps
       title={
         exercise
           ? t(($) => $.disciplines.exerciseForm.editTitle)
@@ -217,7 +218,11 @@ export function ExerciseDialog({
           : t(($) => $.disciplines.exerciseForm.submit)
       }
       defaultValues={
-        exercise && { name: exercise.name, text: exercise.procedure ?? "" }
+        exercise && {
+          name: exercise.name,
+          text: exercise.procedure ?? "",
+          steps: exercise.steps ?? [],
+        }
       }
       isPending={save.isPending}
       onSubmit={async (values) => {

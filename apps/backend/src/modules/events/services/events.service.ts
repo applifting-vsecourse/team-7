@@ -99,6 +99,7 @@ export class EventsService {
               id: true,
               name: true,
               procedure: true,
+              steps: true,
               goal: {
                 select: {
                   id: true,

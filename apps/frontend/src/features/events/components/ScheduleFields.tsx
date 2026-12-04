@@ -72,7 +72,7 @@ export function ScheduleFields({
                   className="min-w-0"
                 />
               </InputGroup>
-              <FieldError>
+              <FieldError className="text-danger-soft-foreground">
                 {fieldState.error &&
                   translateMessage(t, fieldState.error.message!)}
               </FieldError>
@@ -115,7 +115,7 @@ export function ScheduleFields({
                   ))}
               </ListBox>
             </Select.Popover>
-            <FieldError>
+            <FieldError className="text-danger-soft-foreground">
               {fieldState.error &&
                 translateMessage(t, fieldState.error.message!)}
             </FieldError>

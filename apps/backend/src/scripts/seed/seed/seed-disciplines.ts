@@ -4,6 +4,7 @@ import type { DogExerciseStatus } from "@/generated/prisma/client";
 type ExerciseSeed = {
   name: string;
   procedure: string;
+  steps?: { id: string; text: string }[];
   // The dogs' status for this exercise; in progress when omitted.
   status?: DogExerciseStatus;
 };
@@ -54,6 +55,24 @@ const disciplines: DisciplineSeed[] = [
           {
             name: "Přivolání od hračky",
             procedure: "5 opakování, nejvyšší vzrušení",
+            steps: [
+              {
+                id: "f383d1a2-c606-4a11-8af1-fb0e995b2341",
+                text: "Nechte psa hrát si s hračkou na dlouhé šňůře.",
+              },
+              {
+                id: "f383d1a2-c606-4a11-8af1-fb0e995b2342",
+                text: "Ve chvíli nejvyšší hry zavolejte jméno a Ke mně.",
+              },
+              {
+                id: "f383d1a2-c606-4a11-8af1-fb0e995b2343",
+                text: "Když hračku pustí a běží k vám, označte Ano!",
+              },
+              {
+                id: "f383d1a2-c606-4a11-8af1-fb0e995b2344",
+                text: "Odměňte přetahovanou druhou hračkou.",
+              },
+            ],
             status: "mastered",
           },
         ],
@@ -152,11 +171,14 @@ export async function seedDisciplines(prisma: PrismaService): Promise<void> {
               name: goal.name,
               criterion: goal.criterion,
               exercises: {
-                create: goal.exercises.map(({ name, procedure }, position) => ({
-                  name,
-                  procedure,
-                  position,
-                })),
+                create: goal.exercises.map(
+                  ({ name, procedure, steps }, position) => ({
+                    name,
+                    procedure,
+                    steps: steps ?? [],
+                    position,
+                  }),
+                ),
               },
               dogs: goal.dogs && {
                 create: user.dogs.map((dog) => ({
