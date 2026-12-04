@@ -34,6 +34,7 @@ import { AVATAR_UPLOAD_LIMIT } from "@/modules/dogs/avatars/avatars.constants";
 import { DogAvatarsService } from "@/modules/dogs/avatars/avatars.service";
 import type { DogDetails } from "@/modules/dogs/domain/dog-details";
 import { findActiveDog } from "@/modules/dogs/domain/owned-dog";
+import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import { User } from "@/shared/auth/decorators/user.decorator";
 import { Identity } from "@/shared/auth/domain/identity";
 import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.guard";
@@ -355,10 +356,12 @@ export class DogsController {
         })) >= dogLimit(access.isPlus)
       )
         throw subscriptionRequired("dogLimit");
-      return tx.dog.create({
+      const dog = await tx.dog.create({
         data: { ...dogFields(body), userId: user.id, ...avatar },
         omit: omitAvatar,
       });
+      await recordAnalyticsEvent(tx, user.id, "dog_created");
+      return dog;
     });
   }
 

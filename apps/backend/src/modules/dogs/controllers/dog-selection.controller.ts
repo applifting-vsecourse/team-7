@@ -75,18 +75,7 @@ export class DogSelectionController {
   @ApiOperation({ summary: "Assign a discipline, including one without goals" })
   assignDiscipline(@User() user: Identity, @Param() params: SelectionParams) {
     const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, (tx) =>
-      tx.dogDiscipline.upsert({
-        where: {
-          dogId_disciplineId: {
-            dogId: params.dogId,
-            disciplineId: params.disciplineId,
-          },
-        },
-        create: { dogId: params.dogId, disciplineId: params.disciplineId },
-        update: {},
-      }),
-    );
+    return this.selections.assignDiscipline(scope);
   }
 
   @Delete()

@@ -15,7 +15,7 @@ import { HeaderMenu } from "@/components/Header/HeaderMenu";
 import { Route as RootRoute } from "@/routes/__root";
 
 const state = vi.hoisted(() => ({
-  user: null as { name: string } | null,
+  user: null as { name: string; role?: string } | null,
   isPending: false,
   mutate: vi.fn(),
   startTour: vi.fn(),
@@ -56,8 +56,13 @@ function renderNavigation(initialEntry = "/") {
     path: "/settings",
     component: () => <p>Settings destination</p>,
   });
+  const analytics = createRoute({
+    getParentRoute: () => root,
+    path: "/admin/analytics",
+    component: () => <p>Analytics destination</p>,
+  });
   const router = createRouter({
-    routeTree: root.addChildren([home, login, settings]),
+    routeTree: root.addChildren([home, login, settings, analytics]),
     history: createMemoryHistory({ initialEntries: [initialEntry] }),
   });
   render(<RouterProvider router={router} />);
@@ -87,6 +92,31 @@ describe("user menu and navigation", () => {
     await waitFor(() => expect(trigger).toHaveFocus());
     await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{Enter}");
     await waitFor(() => expect(state.mutate).toHaveBeenCalledOnce());
+  });
+
+  it("hides product analytics from users without the admin role", async () => {
+    const user = userEvent.setup();
+    renderNavigation();
+    await user.click(await screen.findByRole("button", { name: "User menu" }));
+    await screen.findByRole("menuitem", { name: "Settings" });
+    expect(
+      screen.queryByRole("menuitem", { name: "Analytics" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("links admins to product analytics", async () => {
+    state.user = { name: "Admin Duck", role: "admin" };
+    const user = userEvent.setup();
+    renderNavigation();
+    await user.click(await screen.findByRole("button", { name: "User menu" }));
+    const analytics = await screen.findByRole("menuitem", {
+      name: "Analytics",
+    });
+    expect(analytics).toHaveAttribute("href", "/admin/analytics");
+    await user.click(analytics);
+    expect(
+      await screen.findByText("Analytics destination"),
+    ).toBeInTheDocument();
   });
 
   it("shows the account name in the user menu", async () => {

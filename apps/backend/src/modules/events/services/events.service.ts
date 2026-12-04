@@ -7,6 +7,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { Prisma, type ScheduledExercise } from "@/generated/prisma/client";
+import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import { withEventFlags } from "@/shared/domain/event-videos";
 import { dogExerciseOrder } from "@/shared/domain/exercise-order";
 import { plannableDogExercise } from "@/shared/domain/exercise-status";
@@ -136,13 +137,20 @@ export class EventsService {
         throw new BadRequestException(
           "Exercise is not assigned to this dog, or it or its goal is not in progress",
         );
-      return tx.scheduledExercise.createMany({
+      const created = await tx.scheduledExercise.createMany({
         data: input.exercises.map((item) => ({
           ...item,
           dogId: dog.id,
           startsAt: new Date(item.startsAt),
         })),
       });
+      await recordAnalyticsEvent(
+        tx,
+        userId,
+        "exercise_scheduled",
+        created.count,
+      );
+      return created;
     });
   }
   async scheduleLesson(
@@ -159,14 +167,18 @@ export class EventsService {
       select: { id: true },
     });
     if (!dog) throw new NotFoundException("Dog not found");
-    return this.prisma.scheduledExercise.create({
-      data: {
-        kind: "lesson",
-        dogId: dog.id,
-        startsAt: new Date(input.startsAt),
-        durationMinutes: input.durationMinutes,
-      },
-      select: { id: true },
+    return this.prisma.$transaction(async (tx) => {
+      const lesson = await tx.scheduledExercise.create({
+        data: {
+          kind: "lesson",
+          dogId: dog.id,
+          startsAt: new Date(input.startsAt),
+          durationMinutes: input.durationMinutes,
+        },
+        select: { id: true },
+      });
+      await recordAnalyticsEvent(tx, userId, "lesson_scheduled");
+      return lesson;
     });
   }
 
@@ -236,6 +248,18 @@ export class EventsService {
         throw new BadRequestException("A lesson has no rating or note");
       if (!lesson && result.rating === undefined)
         throw new BadRequestException("Rate the exercise from 1 to 5");
+      // Only the first save counts; editing a result is not new activity.
+      if (!event.completedAt)
+        await recordAnalyticsEvent(
+          tx,
+          userId,
+          lesson ? "lesson_completed" : "result_saved",
+        );
+      if (
+        event.totalAttempts === null &&
+        typeof result.totalAttempts === "number"
+      )
+        await recordAnalyticsEvent(tx, userId, "clicker_used");
       return tx.scheduledExercise.update({
         where: { id },
         data: {
