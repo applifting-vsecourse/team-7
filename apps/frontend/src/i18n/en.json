@@ -301,16 +301,12 @@
     "closingLead": "Signing up is free. Once you're in, you can add your dog and set up a first plan right away.",
     "samples": {
       "heading": "Start with ready-made disciplines",
-      "lead": "Once you sign up, pick from {{count}} disciplines in {{categoryCount}} areas, complete with goals and exercises. Adjust them to suit you, or create your own.",
+      "lead": "After signing up, you can use these ready-made disciplines, complete with goals and exercises. Adjust them to suit you, or create your own.",
       "loading": "Loading discipline samples…",
       "loadError": "The discipline samples couldn't be loaded.",
       "retry": "Try again",
       "empty": "There are no discipline samples yet."
     }
-  },
-  "catalog": {
-    "categories": "Discipline areas",
-    "disciplinesIn": "Disciplines in {{name}}"
   },
   "disciplines": {
     "intro": "Ready-made disciplines by area and your own. Assign your dogs only what they actually train.",

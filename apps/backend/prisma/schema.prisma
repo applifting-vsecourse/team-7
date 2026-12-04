@@ -356,3 +356,12 @@ model Subscription {
 
   @@map("subscription")
 }
+
+// Ordered membership of the public landing showcase, independent of user libraries.
+model CatalogSample {
+  disciplineKey String @id
+  categoryKey   String
+  position      Int    @unique
+
+  @@map("catalog_sample")
+}
