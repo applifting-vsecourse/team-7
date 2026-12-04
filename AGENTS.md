@@ -7,7 +7,7 @@ pnpm monorepo with two apps.
 - `apps/backend` — NestJS + Prisma + Postgres. Auth: BetterAuth (mounted at `/api/auth/*`, treat as a black box). API docs: Swagger at `/api/docs`. Layout: `src/core` (infrastructure), `src/shared` (cross-module), `src/modules/<feature>` (controllers, DTOs, domain).
 - `apps/frontend` — React 19 + Vite + TanStack Router/Query, Tailwind 4 + HeroUI v3, `ky` + `zod` API client. Feature folders under `src/features/`.
 
-New features copy the pattern of an existing one (e.g. dogs): Prisma model → seed → service → DTO-validated controller (owner taken from the session) → zod schema → TanStack Query options → components.
+New features copy the pattern of an existing one (e.g. events): Prisma model → seed → service → DTO-validated controller (owner taken from the session) → zod schema → TanStack Query options → components.
 
 **Before writing or changing any UI, read [`DESIGN.md`](DESIGN.md).** It is a contract, not a suggestion — it exists to stop generated screens drifting into generic nested cards.
 
@@ -59,6 +59,23 @@ Czech is the default language, English the second. Every user-visible string goe
 ### Frontend state management
 
 TanStack Query for server state (fetching, caching, mutations, refetching). Jotai for shared client state such as selected dog IDs, filters and UI preferences; keep atoms in the feature's `atoms/` directory. State used by one component stays in React state. Don't copy query results into atoms.
+
+### Backend layers
+
+- A controller validates the input, calls one service method and returns its result. It never imports Prisma or opens a transaction. Business rules and calculations live in `domain/` as pure functions with their own spec. Copy `events` or `overview`, not `dogs` (being refactored, #157).
+- Never return a Prisma model. Select the fields explicitly or map to a response DTO. Every endpoint declares `@ApiOkResponse({ type })` and a return type.
+- An error the client must tell apart carries a `code`, like `subscriptionRequired`. Don't make the frontend guess from the status.
+- A GET never writes.
+- A rule ("one exercise per dog and day", Free limits) lives in one function that every write path calls, and in a database constraint where possible.
+- Data the handler recorded (results, notes, measurements, videos) is never deleted as a side effect. No `onDelete: Cascade` from library or plan items to history. Deleting something with history answers 409 or archives it.
+
+### Frontend structure
+
+- A feature imports only itself, `auth` and shared code (`src/components`, `src/lib`, `src/hooks`). What two features need goes to the shared layer. Where one feature shows another's component, the route composes them.
+- One component per file. Past ~100 lines, split: helpers into pure functions, state and mutations into a hook, visual parts into their own components.
+- Components never call `api` or `useMutation` directly. Each write is a named hook in `hooks/` with its request in `api/` (`useAssignGoal`, not a generic mutation taking a URL). It invalidates only what it changed, using `xxxQueryOptions(...).queryKey`, never a hand-typed key.
+- Every response is parsed with zod. No `.json<T>()` casts.
+- A dialog with unsaved input asks before closing, or keeps the draft.
 
 ### The app is already running
 
