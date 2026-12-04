@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,25 +23,42 @@ const discipline = (key: string, name: string, goals: string[][]) => ({
 const catalog = {
   categories: [
     {
-      key: "everyday",
-      name: "Everyday",
-      description: "Life with a dog.",
-      disciplines: [
-        discipline("obedience", "Basic obedience", [
-          ["Loose lead", "Name focus", "Turns"],
-          ["Sit and stay", "Sit"],
-        ]),
-        discipline("recall", "Reliable recall", [
-          ["Recall at home", "From 5 m"],
-        ]),
-      ],
-    },
-    {
       key: "scent",
       name: "Scent work",
       description: "Noses at work.",
       disciplines: [
         discipline("nosework", "Nosework", [["Find the box", "One box"]]),
+      ],
+    },
+    {
+      key: "everyday",
+      name: "Everyday",
+      description: "Life with a dog.",
+      disciplines: [
+        discipline("puppy", "Puppy basics", [["Settle", "On the mat"]]),
+        discipline("recall", "Reliable recall", [
+          ["Recall at home", "From 5 m"],
+        ]),
+        discipline("obedience", "Basic obedience", [
+          ["Loose lead", "Name focus", "Turns"],
+          ["Sit and stay", "Sit"],
+        ]),
+      ],
+    },
+    {
+      key: "running",
+      name: "Running",
+      description: "Run as a team.",
+      disciplines: [
+        discipline("canicross", "Canicross basics", [["Start", "Line out"]]),
+      ],
+    },
+    {
+      key: "obstacles",
+      name: "Obstacle sports",
+      description: "Navigate a course.",
+      disciplines: [
+        discipline("agility", "Agility basics", [["Jumping", "One jump"]]),
       ],
     },
   ],
@@ -64,48 +81,31 @@ const renderSamples = () =>
 describe("DisciplineSamples", () => {
   beforeEach(() => vi.mocked(api.get).mockReset());
 
-  it("previews the first discipline and counts the catalog", async () => {
+  it("uses the ordered categories from the public sample endpoint", async () => {
     respond(async () => catalog);
     renderSamples();
-
     expect(
-      await screen.findByRole("heading", { name: "Basic obedience" }),
+      await screen.findByRole("heading", { name: "Nosework" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("2 goals · 3 exercises")).toBeInTheDocument();
-    expect(
-      screen.getByText(/pick from 3 disciplines in 2 areas/),
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Scent work",
+      "Everyday",
+      "Running",
+      "Obstacle sports",
+    ]);
     expect(api.get).toHaveBeenCalledWith(
-      "catalog",
+      "catalog/samples",
       expect.objectContaining({ searchParams: { lng: "en" } }),
     );
-  });
-
-  it("switches the preview with the discipline and resets it with the category", async () => {
     const user = userEvent.setup();
-    respond(async () => catalog);
-    renderSamples();
-
-    await user.click(await screen.findByRole("row", { name: "recall" }));
-    expect(
-      screen.getByRole("heading", { name: "Reliable recall" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Basic obedience" }),
-    ).toBeNull();
-
-    await user.click(screen.getByRole("tab", { name: "Scent work" }));
-    expect(
-      screen.getByRole("heading", { name: "Nosework" }),
-    ).toBeInTheDocument();
-
     await user.click(screen.getByRole("tab", { name: "Everyday" }));
-    const tags = screen.getByRole("grid", { name: "Disciplines in Everyday" });
     expect(
-      within(tags).getByRole("row", { name: "obedience" }),
-    ).toHaveAttribute("aria-selected", "true");
+      screen.getByRole("heading", { name: "Puppy basics" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("2 goals · 3 exercises")).toBeInTheDocument();
+    await user.keyboard("{ArrowRight}");
     expect(
-      screen.getByRole("heading", { name: "Basic obedience" }),
+      screen.getByRole("heading", { name: "Canicross basics" }),
     ).toBeInTheDocument();
   });
 
@@ -122,7 +122,7 @@ describe("DisciplineSamples", () => {
     respond(async () => catalog);
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(
-      await screen.findByRole("heading", { name: "Basic obedience" }),
+      await screen.findByRole("heading", { name: "Nosework" }),
     ).toBeInTheDocument();
   });
 
