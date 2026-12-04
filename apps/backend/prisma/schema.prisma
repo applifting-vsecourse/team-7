@@ -103,6 +103,8 @@ model Exercise {
   id        String        @id @default(cuid())
   name      String
   procedure String?       @db.Text
+  // Ordered steps with stable IDs; the free-text procedure stays separate.
+  steps     Json          @default("[]")
   goal      Goal          @relation(fields: [goalId], references: [id], onDelete: Cascade)
   goalId    String
   // Display order within the goal, set by the handler. Purely visual: it

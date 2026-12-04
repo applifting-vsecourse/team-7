@@ -32,6 +32,7 @@ import { User } from "@/shared/auth/decorators/user.decorator";
 import { Identity } from "@/shared/auth/domain/identity";
 import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.guard";
 import { nextExercisePosition } from "@/shared/domain/exercise-order";
+import { exerciseSteps } from "@/shared/domain/exercise-steps";
 import { optionalText } from "@/shared/utils/optional-text";
 import {
   DogDisciplineSelectionDto,
@@ -152,6 +153,9 @@ export class DogSelectionController {
           position: await nextExercisePosition(tx, params.goalId),
           name: body.name.trim(),
           procedure: optionalText(body.procedure),
+          ...(body.steps !== undefined
+            ? { steps: exerciseSteps(body.steps) }
+            : {}),
         },
       });
       await this.selections.addExercise(tx, scope, params.goalId, exercise.id);

@@ -6,9 +6,11 @@ import { useTranslation } from "react-i18next";
 import { transitionName } from "@/lib/utils";
 
 import { formatTimer } from "@/features/clicker/atoms/clickerAtom";
+import { ExerciseSteps } from "@/features/disciplines/components/ExerciseSteps";
 import { DogStat } from "@/features/dogs/components/DogStat";
 import { ExerciseVideos } from "@/features/videos/components/ExerciseVideos";
 
+import { ExerciseProcedure } from "./ExerciseProcedure";
 import { RatingStars } from "./RatingStars";
 import { TrainingMeta } from "./TrainingMeta";
 
@@ -50,8 +52,12 @@ export function TrainingHistoryDialog({
               </Chip.Label>
             </Chip>
           </Modal.Header>
-          <Modal.Body className="flex flex-col gap-5">
+          <Modal.Body className="flex flex-col gap-8">
             <TrainingMeta event={event} />
+            {event.exercise?.procedure?.trim() && (
+              <ExerciseProcedure text={event.exercise.procedure} />
+            )}
+            <ExerciseSteps steps={event.exercise?.steps} />
             {event.elapsedSeconds != null &&
               event.successfulAttempts != null &&
               event.totalAttempts != null && (

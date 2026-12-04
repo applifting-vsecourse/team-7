@@ -30,6 +30,7 @@ import { User } from "@/shared/auth/decorators/user.decorator";
 import { Identity } from "@/shared/auth/domain/identity";
 import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.guard";
 import { nextExercisePosition } from "@/shared/domain/exercise-order";
+import { exerciseSteps } from "@/shared/domain/exercise-steps";
 import { optionalText } from "@/shared/utils/optional-text";
 import {
   ExerciseInputDto,
@@ -110,6 +111,9 @@ export class GoalsController {
       data: {
         name: body.name.trim(),
         procedure: optionalText(body.procedure),
+        ...(body.steps !== undefined
+          ? { steps: exerciseSteps(body.steps) }
+          : {}),
         goalId: goal.id,
         position: await nextExercisePosition(this.prisma, goal.id),
       },
