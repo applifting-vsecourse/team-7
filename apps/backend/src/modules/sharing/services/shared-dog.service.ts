@@ -16,6 +16,7 @@ const exerciseSelect = {
   id: true,
   name: true,
   procedure: true,
+  steps: true,
   goal: { select: goalSelect },
 } as const;
 

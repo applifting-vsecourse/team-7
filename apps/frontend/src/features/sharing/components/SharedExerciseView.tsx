@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ContextLine } from "@/features/disciplines/components/ContextLine";
+import { ExerciseSteps } from "@/features/disciplines/components/ExerciseSteps";
 import type { DogExerciseDetail } from "@/features/dogs/api/dogExerciseQueryOptions";
 import { ExerciseProgress } from "@/features/dogs/components/ExerciseProgress";
 
@@ -94,6 +95,7 @@ export function SharedExerciseView({
       <p className="text-base leading-7 whitespace-pre-wrap">
         {exercise.procedure || t(($) => $.training.noProcedure)}
       </p>
+      <ExerciseSteps steps={exercise.steps} headingLevel="h2" />
       <ExerciseProgress
         events={detail.events}
         today={new Date(updatedAt)}
