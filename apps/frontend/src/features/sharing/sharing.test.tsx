@@ -254,6 +254,13 @@ describe("shared dog page", () => {
       id: "e1",
       name: "Recall from 5 m",
       procedure: "Reward at your feet.",
+      steps: [
+        {
+          id: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          text: "Put the dog in a stay.",
+        },
+        { id: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d", text: "Call once." },
+      ],
       goal: {
         id: "g1",
         name: "Reliable recall",
@@ -294,6 +301,8 @@ describe("shared dog page", () => {
       await screen.findByRole("heading", { name: "Recall from 5 m", level: 1 }),
     ).toBeInTheDocument();
     expect(screen.getByText("Reward at your feet.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Steps" })).toBeInTheDocument();
+    expect(screen.getByText("Call once.")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "History" }),
     ).toBeInTheDocument();
