@@ -249,17 +249,24 @@ describe("auth email callbacks", () => {
   );
 });
 
-it("starts new accounts with an empty library (they pick from the catalog)", () => {
+it("only records the registration for new accounts: the library starts empty (they pick from the catalog)", async () => {
   vi.clearAllMocks();
+  const prisma = mockDeep<PrismaService>();
   (betterAuthProvider as FactoryProvider).useFactory(
-    mockDeep<PrismaService>(),
+    prisma,
     mock<Config>({
       frontendUrl: "http://localhost:3050",
       additionalFrontendOrigins: "",
     }),
     mock<EmailService>(),
   );
-  expect(
-    vi.mocked(betterAuth).mock.calls[0]![0]!.databaseHooks?.user?.create?.after,
-  ).toBeUndefined();
+  const options = vi.mocked(betterAuth).mock.calls[0]![0]!;
+  // The consent check still runs before the user is created.
+  expect(options.databaseHooks?.user?.create?.before).toBeTypeOf("function");
+  const after = options.databaseHooks?.user?.create?.after;
+  await after?.({ id: "u1" } as never, null);
+  expect(prisma.analyticsEvent.createMany).toHaveBeenCalledWith({
+    data: [{ type: "user_registered", actorHash: expect.any(String) }],
+  });
+  expect(prisma.discipline.create).not.toHaveBeenCalled();
 });

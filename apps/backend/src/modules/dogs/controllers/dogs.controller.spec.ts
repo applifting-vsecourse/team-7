@@ -34,6 +34,7 @@ describe("/api/dogs", () => {
   const groupBy = vi.fn();
   const findExercises = vi.fn();
   const create = vi.fn();
+  const recordEvents = vi.fn();
   const updateManyAndReturn = vi.fn();
   const deleteMany = vi.fn();
   const initialDogs = [
@@ -79,6 +80,7 @@ describe("/api/dogs", () => {
                 updateManyAndReturn,
                 deleteMany,
               },
+              analyticsEvent: { createMany: recordEvents },
               $transaction: (action: (tx: unknown) => unknown) =>
                 action(prisma),
             };
@@ -253,6 +255,9 @@ describe("/api/dogs", () => {
     expect(create).toHaveBeenCalledWith({
       data: { name: "Buddy", userId: "user-a" },
       omit: { avatar: true },
+    });
+    expect(recordEvents).toHaveBeenCalledWith({
+      data: [{ type: "dog_created", actorHash: expect.any(String) }],
     });
   });
 

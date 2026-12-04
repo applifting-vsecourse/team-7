@@ -33,3 +33,13 @@ export async function requireVerifiedSession({
   }
   return { userId: session.user.id };
 }
+
+/** `beforeLoad` of admin pages; the API enforces the role, this only routes. */
+export async function requireAdmin(args: BeforeLoadArgs) {
+  const context = await requireVerifiedSession(args);
+  const session = await args.context.queryClient.fetchQuery(
+    authSessionQueryOptions(),
+  );
+  if (session?.user.role !== "admin") throw redirect({ to: ROUTES.overview });
+  return context;
+}

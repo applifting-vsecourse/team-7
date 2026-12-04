@@ -91,6 +91,10 @@ describe("training session video uploads and ownership", () => {
     expect(storage.upload.mock.invocationCallOrder[0]).toBeLessThan(
       prisma.video.updateMany.mock.invocationCallOrder[0],
     );
+    // Counted for product analytics only once the upload has succeeded.
+    expect(prisma.analyticsEvent.createMany).toHaveBeenCalledWith({
+      data: [{ type: "video_uploaded", actorHash: expect.any(String) }],
+    });
     await expect(readFile(file.path)).rejects.toMatchObject({ code: "ENOENT" });
   });
 

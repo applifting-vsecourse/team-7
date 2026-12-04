@@ -32,6 +32,7 @@ describe("/api/onboarding", () => {
     dogGoal: { count: vi.fn() },
     dogExercise: { count: vi.fn() },
     scheduledExercise: { count: vi.fn() },
+    analyticsEvent: { createMany: vi.fn() },
     $transaction: (action: (tx: unknown) => unknown) => action(prisma),
   };
 
@@ -170,6 +171,26 @@ describe("/api/onboarding", () => {
         },
       }),
     );
+  });
+
+  it("records a completed tour once for product analytics", async () => {
+    const state = {
+      onboardingStatus: "completed",
+      onboardingStep: null,
+      onboardingCardHidden: false,
+    };
+    prisma.user.update.mockResolvedValue(state);
+    prisma.user.findUniqueOrThrow.mockResolvedValueOnce({
+      onboardingStatus: "active",
+    });
+    expect((await send("PATCH", "", { status: "completed" })).status).toBe(200);
+    prisma.user.findUniqueOrThrow.mockResolvedValueOnce({
+      onboardingStatus: "completed",
+    });
+    expect((await send("PATCH", "", { status: "completed" })).status).toBe(200);
+    expect(prisma.analyticsEvent.createMany).toHaveBeenCalledExactlyOnceWith({
+      data: [{ type: "onboarding_completed", actorHash: expect.any(String) }],
+    });
   });
 
   it("rejects an unknown status", async () => {

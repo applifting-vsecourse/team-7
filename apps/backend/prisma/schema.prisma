@@ -394,3 +394,39 @@ model ExerciseSeries {
   @@index([dogId])
   @@map("exercise_series")
 }
+
+enum AnalyticsEventType {
+  dog_created
+  plan_created
+  exercise_scheduled
+  result_saved
+  trial_started
+  subscription_paid
+  subscription_cancelled
+  subscription_resumed
+  user_registered
+  clicker_used
+  video_uploaded
+  lesson_scheduled
+  lesson_completed
+  goal_completed
+  catalog_discipline_added
+  onboarding_completed
+
+  @@map("analytics_event_type")
+}
+
+// Product analytics (#39). Append-only and free of personal data: no names,
+// emails, notes or dog details. actorHash is sha256(user id) without a foreign
+// key, so retention can count the same user across weeks and the history
+// survives deleted dogs and accounts.
+model AnalyticsEvent {
+  id         String             @id @default(cuid())
+  type       AnalyticsEventType
+  actorHash  String             @db.Char(64)
+  occurredAt DateTime           @default(now())
+
+  @@index([type, occurredAt])
+  @@index([occurredAt])
+  @@map("analytics_event")
+}

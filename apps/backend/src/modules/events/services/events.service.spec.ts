@@ -34,6 +34,9 @@ describe("exercise scheduling", () => {
     await expect(service.schedule("user-a", input)).resolves.toEqual({
       count: 1,
     });
+    expect(prisma.analyticsEvent.createMany).toHaveBeenCalledWith({
+      data: [{ type: "exercise_scheduled", actorHash: expect.any(String) }],
+    });
     expect(prisma.dog.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "dog-a", userId: "user-a", archivedAt: null },
@@ -199,6 +202,9 @@ describe("exercise scheduling", () => {
           durationMinutes: 60,
         },
         select: { id: true },
+      });
+      expect(prisma.analyticsEvent.createMany).toHaveBeenCalledWith({
+        data: [{ type: "lesson_scheduled", actorHash: expect.any(String) }],
       });
     });
     it("rejects another handler’s or an archived dog", async () => {
@@ -368,6 +374,48 @@ describe("scheduled exercise actions", () => {
         data: expect.objectContaining({ completedAt, rating: 5 }),
       }),
     );
+  });
+  const recorded = () =>
+    prisma.analyticsEvent.createMany.mock.calls.map(
+      ([args]) => (args!.data as { type: string }[])[0]!.type,
+    );
+
+  it("counts only the first save of a result or a lesson as product activity", async () => {
+    await service.complete("user-a", event.id, { rating: 4 });
+    expect(recorded()).toEqual(["result_saved"]);
+    // Editing a saved result is not new activity.
+    prisma.scheduledExercise.findFirst.mockResolvedValue({
+      ...event,
+      completedAt: now,
+      rating: 4,
+    });
+    await service.complete("user-a", event.id, { rating: 5 });
+    prisma.scheduledExercise.findFirst.mockResolvedValue({
+      ...event,
+      kind: "lesson" as const,
+      exerciseId: null,
+    });
+    await service.complete("user-a", event.id, {});
+    expect(recorded()).toEqual(["result_saved", "lesson_completed"]);
+  });
+
+  it("records clicker use when a measurement is first added", async () => {
+    const measurement = {
+      successfulAttempts: 3,
+      totalAttempts: 5,
+      elapsedSeconds: 60,
+    };
+    await service.complete("user-a", event.id, { rating: 4, ...measurement });
+    expect(recorded()).toEqual(["result_saved", "clicker_used"]);
+    // Re-saving a measured result does not count the clicker again.
+    prisma.scheduledExercise.findFirst.mockResolvedValue({
+      ...event,
+      ...measurement,
+      completedAt: now,
+      rating: 4,
+    });
+    await service.complete("user-a", event.id, { rating: 5, ...measurement });
+    expect(recorded()).toHaveLength(2);
   });
   it.each(["delete", "reopen"] as const)(
     "saves a server-side snapshot for %s and restores it once",

@@ -4,8 +4,9 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
-import type { Prisma } from "@/generated/prisma/client";
+import type { AnalyticsEventType, Prisma } from "@/generated/prisma/client";
 import type { SubscriptionAction } from "@/modules/users/domain/subscription";
+import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import {
   lockSubscription,
   subscriptionAccess,
@@ -17,6 +18,16 @@ import {
   FREE_GOAL_LIMIT,
   PLUS_DOG_LIMIT,
 } from "@/shared/subscription/subscription.constants";
+
+// Billing actions the product analytics count (#39); the rest only change
+// payment details.
+const analyticsTypes: Partial<Record<SubscriptionAction, AnalyticsEventType>> =
+  {
+    trial: "trial_started",
+    pay: "subscription_paid",
+    cancel: "subscription_cancelled",
+    resume: "subscription_resumed",
+  };
 
 @Injectable()
 export class SubscriptionService {
@@ -181,6 +192,8 @@ export class SubscriptionService {
             : {}),
         },
       });
+      const analyticsType = analyticsTypes[action];
+      if (analyticsType) await recordAnalyticsEvent(tx, userId, analyticsType);
     });
     return this.current(userId);
   }
