@@ -4,12 +4,14 @@ import { Disclosure } from "@heroui/react";
 export function DoneSection({
   title,
   children,
+  defaultExpanded = true,
 }: {
   title: string;
   children: ReactNode;
+  defaultExpanded?: boolean;
 }) {
   return (
-    <Disclosure defaultExpanded className="w-full">
+    <Disclosure defaultExpanded={defaultExpanded} className="w-full">
       <Disclosure.Heading>
         {/* The kit's trigger is inline-block, so the block-level chevron SVG
             wrapped onto its own line; keep title and chevron in one row. */}

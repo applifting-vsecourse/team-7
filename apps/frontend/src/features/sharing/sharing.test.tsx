@@ -1,0 +1,409 @@
+import type { SharedDog } from "./api/shareQueryOptions";
+import { toast } from "@heroui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createStore, Provider } from "jotai";
+import { HTTPError } from "ky";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ThemeController } from "@/hooks/useTheme";
+import { routeTree } from "@/routeTree.gen";
+import { createPlusSubscription } from "@/test/fixtures/subscription";
+
+const state = vi.hoisted(() => ({
+  get: new Map<string, () => unknown>(),
+  post: vi.fn<(path: string) => Promise<unknown>>(),
+  delete: vi.fn<(path: string) => Promise<unknown>>(),
+  signedIn: true,
+}));
+vi.mock("@/lib/api-client", () => ({
+  api: {
+    get: (path: string) => ({
+      json: async () => {
+        const response = state.get.get(path);
+        if (!response) throw new Error(`Unexpected GET ${path}`);
+        return response();
+      },
+    }),
+    post: (path: string) => ({ json: () => state.post(path) }),
+    delete: (path: string) => state.delete(path),
+  },
+}));
+vi.mock("@/features/auth/lib/auth-client", () => ({
+  authClient: {
+    getSession: vi.fn(async () => ({
+      data: state.signedIn
+        ? {
+            user: {
+              id: "user-1",
+              name: "Vojtěch Keder",
+              email: "handler@example.com",
+              emailVerified: true,
+            },
+          }
+        : null,
+      error: null,
+    })),
+  },
+}));
+
+const exercise = (
+  id: string,
+  name: string,
+  lastTraining: SharedDog["disciplines"][number]["goals"][number]["exercises"][number]["lastTraining"] = null,
+) => ({ id, name, status: "in_progress" as const, lastTraining });
+
+const shared: SharedDog = {
+  viewer: { isOwner: false, dogId: null },
+  handler: { name: "Vojtěch Keder" },
+  dog: {
+    name: "Mája",
+    breed: "Retriever",
+    birthDate: null,
+    avatarVersion: null,
+  },
+  stats: {
+    disciplineCount: 2,
+    goalCount: 3,
+    completedGoalCount: 1,
+    averageRating: 4.1,
+  },
+  disciplines: [
+    {
+      id: "d1",
+      name: "Obedience",
+      goalCount: 2,
+      completedGoalCount: 1,
+      averageRating: 4.2,
+      goals: [
+        {
+          id: "g1",
+          name: "Reliable recall",
+          status: "in_progress",
+          exercises: [
+            exercise("e1", "Recall from 5 m", {
+              completedAt: "2026-12-02T10:00:00Z",
+              rating: 4,
+              successfulAttempts: 4,
+              totalAttempts: 5,
+              note: "Came straight back.",
+            }),
+          ],
+        },
+        {
+          id: "g2",
+          name: "Heel",
+          status: "completed",
+          exercises: [exercise("e2", "Heel on lead")],
+        },
+      ],
+    },
+    {
+      id: "d2",
+      name: "Tricks",
+      goalCount: 1,
+      completedGoalCount: 1,
+      averageRating: null,
+      goals: [
+        {
+          id: "g3",
+          name: "Spin",
+          status: "completed",
+          exercises: [exercise("e3", "Spin left")],
+        },
+      ],
+    },
+  ],
+};
+
+const dog = {
+  id: "dog-1",
+  name: "Mája",
+  breed: "Retriever",
+  birthDate: null,
+  avatarVersion: null,
+  archivedAt: null as string | null,
+  disciplines: [] as unknown[],
+};
+
+const notFound = () => {
+  throw new HTTPError(
+    new Response(null, { status: 404 }),
+    new Request("http://localhost/api/shared/gone"),
+    {} as never,
+  );
+};
+
+function renderRoute(path: string) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [path] }),
+    context: { queryClient },
+    defaultPendingMinMs: 0,
+  });
+  render(
+    <Provider store={createStore()}>
+      <QueryClientProvider client={queryClient}>
+        <ThemeController>
+          <RouterProvider router={router} />
+        </ThemeController>
+      </QueryClientProvider>
+    </Provider>,
+  );
+  return { user: userEvent.setup(), router };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.signedIn = true;
+  dog.archivedAt = null;
+  state.get = new Map<string, () => unknown>([
+    ["users/me/subscription", () => createPlusSubscription()],
+    ["users/me/settings", () => ({})],
+    ["events", () => []],
+    ["dogs", () => [dog]],
+    ["dogs/archived", () => []],
+    ["dogs/dog-1", () => dog],
+    ["dogs/dog-1/share", () => ({ share: null })],
+    ["shared/tok", () => shared],
+  ]);
+  vi.spyOn(window, "matchMedia").mockImplementation((media) => ({
+    matches: false,
+    media,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+});
+afterEach(() => {
+  cleanup();
+  toast.clear();
+  vi.restoreAllMocks();
+});
+
+describe("shared dog page", () => {
+  it("shows the dog's plan read-only to a visitor without an account", async () => {
+    state.signedIn = false;
+    renderRoute("/s/tok?lng=en");
+    expect(
+      await screen.findByRole("heading", { name: "Mája", level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Shared record · read-only")).toBeInTheDocument();
+    expect(screen.getAllByText("Vojtěch Keder").length).toBeGreaterThan(0);
+    expect(screen.getByText("4.1 / 5")).toBeInTheDocument();
+    expect(
+      screen.getByText("Completed goals 1 of 2 · average rating 4.2 / 5"),
+    ).toBeInTheDocument();
+    // The latest result and the handler's note travel with the exercise.
+    const row = screen.getByRole("link", { name: "Recall from 5 m" });
+    expect(row).toHaveAttribute("href", "/s/tok/exercises/e1?lng=en");
+    expect(within(row).getByText("Came straight back.")).toBeInTheDocument();
+    expect(within(row).getByText("4 of 5 successful")).toBeInTheDocument();
+    // Completed goals and disciplines start collapsed.
+    expect(
+      screen.getByRole("button", { name: /Completed goals \(1\)/ }),
+    ).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.getByRole("button", { name: /Completed disciplines \(1\)/ }),
+    ).toHaveAttribute("aria-expanded", "false");
+    // No app navigation or sign-in menu for a visitor.
+    expect(
+      screen.queryByRole("link", { name: "Back to the app" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("explains an empty plan", async () => {
+    state.get.set("shared/tok", () => ({ ...shared, disciplines: [] }));
+    renderRoute("/s/tok?lng=en");
+    expect(
+      await screen.findByRole("heading", { name: "Mája has no plan yet" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the owner a preview with a way back to sharing", async () => {
+    state.get.set("shared/tok", () => ({
+      ...shared,
+      viewer: { isOwner: true, dogId: "dog-1" },
+    }));
+    renderRoute("/s/tok?lng=en");
+    expect(
+      await screen.findByText("Preview · this is what the trainer sees"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Manage sharing" }),
+    ).toHaveAttribute("href", "/dogs/dog-1?share=true&lng=en");
+    expect(
+      screen.getByRole("link", { name: "Back to the dog" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens an exercise's history read-only and leads back to the dog", async () => {
+    const exerciseDetail = {
+      id: "e1",
+      name: "Recall from 5 m",
+      procedure: "Reward at your feet.",
+      goal: {
+        id: "g1",
+        name: "Reliable recall",
+        discipline: { id: "d1", name: "Obedience" },
+      },
+    };
+    state.get.set("shared/tok/exercises/e1", () => ({
+      dog: { id: "dog-1", name: "Mája", avatarVersion: null, archivedAt: null },
+      exercise: {
+        ...exerciseDetail,
+        assigned: true,
+        status: "in_progress",
+        goalStatus: "in_progress",
+      },
+      events: [
+        {
+          id: "t1",
+          kind: "exercise",
+          dogId: "dog-1",
+          startsAt: "2026-12-02T10:00:00Z",
+          completedAt: "2026-12-02T10:15:00Z",
+          durationMinutes: 15,
+          rating: 4,
+          successfulAttempts: 4,
+          totalAttempts: 5,
+          elapsedSeconds: null,
+          note: "Came straight back.",
+          paused: false,
+          hasVideo: false,
+          dog: { id: "dog-1", name: "Mája", avatarVersion: null },
+          exercise: exerciseDetail,
+        },
+      ],
+    }));
+    state.signedIn = false;
+    const { user } = renderRoute("/s/tok/exercises/e1?lng=en");
+    expect(
+      await screen.findByRole("heading", { name: "Recall from 5 m", level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Reward at your feet.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "History" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Exercise actions/ }),
+    ).not.toBeInTheDocument();
+    const back = screen
+      .getAllByRole("link", { name: "Mája" })
+      .find((link) => link.getAttribute("href") === "/s/tok?lng=en");
+    await user.click(back!);
+    expect(
+      await screen.findByRole("heading", { name: "Mája", level: 1 }),
+    ).toBeInTheDocument();
+  });
+
+  it("answers a revoked or unknown link with a plain 404", async () => {
+    state.get.set("shared/tok", notFound);
+    renderRoute("/s/tok?lng=en");
+    expect(
+      await screen.findByRole("heading", { name: "Page not found" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("This page doesn't exist or is no longer available."),
+    ).toBeInTheDocument();
+  });
+
+  it("offers a retry when the page fails to load", async () => {
+    let fail = true;
+    state.get.set("shared/tok", () => {
+      if (fail) throw new Error("offline");
+      return shared;
+    });
+    const { user } = renderRoute("/s/tok?lng=en");
+    expect(
+      await screen.findByRole("heading", {
+        name: "The page couldn't be loaded",
+      }),
+    ).toBeInTheDocument();
+    fail = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { name: "Mája", level: 1 }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("sharing a dog", () => {
+  it("creates a link, then stops sharing after confirmation", async () => {
+    state.post.mockResolvedValue({
+      token: "k7Pq2x",
+      createdAt: "2026-12-03T10:00:00Z",
+    });
+    state.delete.mockResolvedValue(undefined);
+    const { user } = renderRoute("/dogs/dog-1?lng=en");
+    await user.click(await screen.findByRole("button", { name: "Share" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Share Mája's progress",
+    });
+    // Mája has no goals yet, so the trainer would see an empty page.
+    expect(
+      within(dialog).getByText("Mája has no plan yet"),
+    ).toBeInTheDocument();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Create link" }),
+    );
+    expect(state.post).toHaveBeenCalledWith("dogs/dog-1/share");
+    const field = await within(dialog).findByLabelText("Link for the trainer");
+    expect(field).toHaveValue(`${window.location.host}/s/k7Pq2x`);
+    // Behind the dialog, so outside the accessibility tree for now.
+    expect(
+      screen.getByRole("button", { name: "Shared by link", hidden: true }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Stop sharing" }),
+    );
+    const confirm = await screen.findByRole("alertdialog", {
+      name: "Stop sharing Mája?",
+    });
+    await user.click(within(confirm).getByRole("button", { name: "Keep" }));
+    expect(state.delete).not.toHaveBeenCalled();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Stop sharing" }),
+    );
+    await user.click(
+      within(
+        await screen.findByRole("alertdialog", { name: "Stop sharing Mája?" }),
+      ).getByRole("button", { name: "Stop sharing" }),
+    );
+    expect(state.delete).toHaveBeenCalledWith("dogs/dog-1/share");
+    expect(await screen.findByText("Sharing stopped")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Shared by link" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no new link for an archived dog but keeps the existing one", async () => {
+    dog.archivedAt = "2026-12-01T10:00:00Z";
+    state.get.set("dogs/dog-1/share", () => ({
+      share: { token: "k7Pq2x", createdAt: "2026-12-03T10:00:00Z" },
+    }));
+    const { user } = renderRoute("/dogs/dog-1?lng=en");
+    await user.click(
+      await screen.findByRole("button", { name: "Shared by link" }),
+    );
+    expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("Mája is archived, but the link still works"),
+    ).toBeInTheDocument();
+  });
+});

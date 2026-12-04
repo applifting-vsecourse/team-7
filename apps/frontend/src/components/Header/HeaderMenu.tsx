@@ -10,6 +10,7 @@ import { useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes.ts";
+import { initials } from "@/lib/initials";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
@@ -39,13 +40,6 @@ export function HeaderMenu() {
     );
   }
 
-  const initials = user.name
-    .split(" ")
-    .map((word) => word[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
   return (
     <Dropdown>
       <Button
@@ -55,7 +49,7 @@ export function HeaderMenu() {
         className="rounded-full"
       >
         <Avatar size="sm" aria-hidden="true">
-          <Avatar.Fallback>{initials}</Avatar.Fallback>
+          <Avatar.Fallback>{initials(user.name)}</Avatar.Fallback>
         </Avatar>
       </Button>
       <Dropdown.Popover placement="bottom end" className="w-48">

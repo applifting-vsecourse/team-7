@@ -1,3 +1,4 @@
+import type { DogAvatar } from "./send-avatar";
 import {
   BadRequestException,
   FileTypeValidator,
@@ -7,6 +8,7 @@ import {
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import type { Prisma } from "@/generated/prisma/client";
 import type { DogDetails } from "@/modules/dogs/domain/dog-details";
 import { findActiveDog } from "@/modules/dogs/domain/owned-dog";
 import { AVATAR_UPLOAD_LIMIT } from "./avatars.constants";
@@ -26,8 +28,20 @@ export class DogAvatarsService {
   }
 
   async getAvatar(userId: string, id: string) {
+    return this.readAvatar({ id, userId });
+  }
+
+  /**
+   * A shared dog's avatar (public link). The caller has already resolved the
+   * dog from the share token, so ownership is not checked here.
+   */
+  async getSharedAvatar(dogId: string) {
+    return this.readAvatar({ id: dogId });
+  }
+
+  private async readAvatar(where: Prisma.DogWhereInput): Promise<DogAvatar> {
     const dog = await this.prisma.dog.findFirst({
-      where: { id, userId },
+      where,
       select: { avatar: true, avatarVersion: true },
     });
     if (!dog?.avatar || !dog.avatarVersion)

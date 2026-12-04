@@ -6,6 +6,7 @@ import { seedDisciplines } from "./seed-disciplines";
 import { seedDogs } from "./seed-dogs";
 import { seedEvents } from "./seed-events";
 import { seedRecurrence } from "./seed-recurrence";
+import { seedShares } from "./seed-shares";
 
 export const seedDatabase = async (
   prisma: PrismaService,
@@ -26,6 +27,7 @@ export const seedDatabase = async (
     await seedDisciplines(prisma);
     await seedEvents(prisma);
     await seedRecurrence(prisma);
+    await seedShares(prisma);
     return;
   }
 
@@ -84,4 +86,5 @@ export const seedDatabase = async (
   await seedDisciplines(prisma);
   await seedEvents(prisma);
   await seedRecurrence(prisma);
+  await seedShares(prisma);
 };
