@@ -8,6 +8,7 @@ import { EmailChangeNotice } from "@/core/email/templates/email-change-notice";
 import { ResetPassword } from "@/core/email/templates/reset-password";
 import { VerifyEmail } from "@/core/email/templates/verify-email";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import { betterAuthCoreConfig } from "@/shared/auth/config/better-auth.config";
 import { registrationConsent } from "@/shared/auth/plugins/registration-consent";
 import { EmailChangeService } from "@/shared/auth/services/email-change.service";
@@ -28,7 +29,23 @@ const createAuth = (
     // which breaks callbacks and links built outside a request (e.g. the seed).
     baseURL: config.backendUrl,
     secret: config.betterAuthSecret,
-    databaseHooks: consent.databaseHooks,
+    databaseHooks: {
+      ...consent.databaseHooks,
+      user: {
+        ...consent.databaseHooks?.user,
+        create: {
+          ...consent.databaseHooks?.user?.create,
+          // Product analytics (#39): a registration, nothing else is created.
+          after: async (user) => {
+            await recordAnalyticsEvent(
+              prismaService,
+              user.id,
+              "user_registered",
+            );
+          },
+        },
+      },
+    },
     database: prismaAdapter(prismaService, {
       provider: "postgresql",
     }),

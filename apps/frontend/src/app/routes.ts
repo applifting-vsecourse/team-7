@@ -12,4 +12,5 @@ export const ROUTES = {
   discipline: "/disciplines/$disciplineId",
   dog: "/dogs/$dogId",
   dogArchive: "/dogs/archive",
+  adminAnalytics: "/admin/analytics",
 } as const;

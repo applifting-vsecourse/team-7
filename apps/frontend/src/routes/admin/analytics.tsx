@@ -1,0 +1,40 @@
+import { ChartColumn } from "@gravity-ui/icons";
+import { createFileRoute } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+
+import Layout from "@/components/Layout";
+import { Sidebar } from "@/components/Sidebar";
+
+import { AnalyticsContent } from "@/features/admin/components/AnalyticsContent";
+import { requireAdmin } from "@/features/auth/lib/require-session";
+
+export const Route = createFileRoute("/admin/analytics")({
+  beforeLoad: requireAdmin,
+  component: AnalyticsPage,
+});
+
+function AnalyticsPage() {
+  const { t } = useTranslation();
+  return (
+    <Layout title={t(($) => $.navigation.analytics)} sidebar={<Sidebar />}>
+      <section
+        aria-labelledby="analytics-heading"
+        className="flex min-w-0 flex-1 flex-col gap-8 rounded-3xl bg-surface px-5 pt-4 pb-5 md:px-6 md:pt-5 md:pb-6"
+      >
+        <div className="flex items-center gap-3">
+          <ChartColumn
+            className="size-8 shrink-0 text-accent"
+            aria-hidden="true"
+          />
+          <h1
+            id="analytics-heading"
+            className="text-3xl leading-9 font-semibold tracking-tight"
+          >
+            {t(($) => $.navigation.analytics)}
+          </h1>
+        </div>
+        <AnalyticsContent />
+      </section>
+    </Layout>
+  );
+}

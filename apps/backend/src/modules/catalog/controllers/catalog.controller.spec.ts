@@ -28,6 +28,7 @@ describe("/api/catalog", () => {
   const getSession = vi.mocked(getSessionFromRequest);
   const prisma = {
     discipline: { findUnique: vi.fn(), create: vi.fn() },
+    analyticsEvent: { createMany: vi.fn() },
   };
 
   beforeAll(async () => {
@@ -122,6 +123,11 @@ describe("/api/catalog", () => {
 
       expect(response.status).toBe(201);
       expect(await response.json()).toEqual({ id: "d1", created: true });
+      expect(prisma.analyticsEvent.createMany).toHaveBeenCalledWith({
+        data: [
+          { type: "catalog_discipline_added", actorHash: expect.any(String) },
+        ],
+      });
       expect(prisma.discipline.findUnique).toHaveBeenCalledWith({
         where: {
           userId_catalogKey: { userId: "user-a", catalogKey: "nosework" },

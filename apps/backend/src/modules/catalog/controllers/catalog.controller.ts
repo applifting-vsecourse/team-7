@@ -24,6 +24,7 @@ import {
 import type { Response } from "express";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { CatalogService } from "@/modules/catalog/services/catalog.service";
+import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import { User } from "@/shared/auth/decorators/user.decorator";
 import { Identity } from "@/shared/auth/domain/identity";
 import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.guard";
@@ -127,6 +128,11 @@ export class CatalogController {
         },
         select: { id: true },
       });
+      await recordAnalyticsEvent(
+        this.prisma,
+        user.id,
+        "catalog_discipline_added",
+      );
       return { id, created: true };
     } catch (error) {
       // A parallel request copied it first.
