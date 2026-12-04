@@ -223,7 +223,11 @@ export function useSaveExercise() {
       id?: string;
       values: LibraryItemValues;
     }) => {
-      const json = { name: values.name, procedure: values.text };
+      const json = {
+        name: values.name,
+        procedure: values.text,
+        steps: values.steps,
+      };
       return (
         id
           ? api.patch(path("exercises", id), { json })
@@ -232,8 +236,13 @@ export function useSaveExercise() {
     },
     {
       refreshesEvents: isEdit,
+      alsoRefreshes: (userId) => [{ queryKey: dogProfileKey(userId) }],
       patch: (detail, { goalId, id, values }, saved) => {
-        const fields = { name: values.name, procedure: values.text || null };
+        const fields = {
+          name: values.name,
+          procedure: values.text || null,
+          steps: values.steps,
+        };
         return mapExercises(detail, (exercises, goal) => {
           if (id) {
             return exercises.map((exercise) =>

@@ -1039,5 +1039,22 @@
     },
     "saveSingle": "Uložit",
     "stopWarning": "Následující nesplněná cvičení série se smažou. Toto cvičení, dřívější a splněná zůstanou beze změny."
+  },
+  "exerciseSteps": {
+    "title": "Postup",
+    "add": "Přidat krok",
+    "placeholder": "Popište krok",
+    "hint": "Rozepište cvičení do kroků. V kalendáři si je pak při cvičení odškrtáte.",
+    "moveUp": "Posunout nahoru",
+    "moveDown": "Posunout dolů",
+    "delete": "Smazat krok",
+    "stepLabel": "Krok {{number}}",
+    "drag": "Přesunout krok {{number}}",
+    "menu": "Menu kroku {{number}}",
+    "tooMany": "Postup může mít nejvýše 30 kroků.",
+    "tooLong": "Krok může mít nejvýše 300 znaků. Teď má {{count}}.",
+    "count": "{{checked}} z {{total}}",
+    "limitTitle": "Postup má maximum 30 kroků",
+    "limitDescription": "Další krok přidáte, až některý smažete."
   }
 }

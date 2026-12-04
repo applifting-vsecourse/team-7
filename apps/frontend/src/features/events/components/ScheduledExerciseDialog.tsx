@@ -1,17 +1,9 @@
-import {
-  type CSSProperties,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type CSSProperties, useRef, useState } from "react";
 import type { ScheduledEvent } from "../api/eventsQueryOptions";
 import type { ScheduleValues } from "../schemas/scheduleSchema";
 import {
   Calendar,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
   CircleCheck,
   EllipsisVertical,
   Circle,
@@ -45,7 +37,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { translateMessage } from "@/i18n/messages";
-import { cn, transitionName } from "@/lib/utils";
+import { transitionName } from "@/lib/utils";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import {
@@ -53,9 +45,11 @@ import {
   formatTimer,
   type Measurement,
 } from "@/features/clicker/atoms/clickerAtom";
+import { ExerciseSteps } from "@/features/disciplines/components/ExerciseSteps";
 import { DogStat } from "@/features/dogs/components/DogStat";
 import { ExerciseVideos } from "@/features/videos/components/ExerciseVideos";
 
+import { checkedExerciseStepsAtom } from "../atoms/checkedExerciseStepsAtom";
 import { useEventAction } from "../hooks/useEventAction";
 import { isDuplicateDayError } from "../hooks/useMoveEvent";
 import { recurrenceDates, sameRepeatRule } from "../lib/recurrence";
@@ -64,6 +58,7 @@ import {
   type EventResultValues,
 } from "../schemas/eventResultSchema";
 import { futureScheduleSchema } from "../schemas/scheduleSchema";
+import { ExerciseProcedure } from "./ExerciseProcedure";
 import { RepeatFields } from "./RepeatFields";
 import { ScheduleFields } from "./ScheduleFields";
 import { TrainingMeta } from "./TrainingMeta";
@@ -113,8 +108,11 @@ export function ScheduledExerciseDialog({
   });
   const lesson = event.kind === "lesson";
   const [videosBusy, setVideosBusy] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const busy = action.isPending || videosBusy;
   const completed = Boolean(event.completedAt);
+  const [checkedSteps, setCheckedSteps] = useAtom(checkedExerciseStepsAtom);
+  const checklistKey = `${user?.id ?? ""}:${event.id}`;
   const overdue = isBefore(parseISO(event.startsAt), startOfDay(today));
   const result = useForm<EventResultValues>({
     resolver: zodResolver(eventResultSchema),
@@ -302,6 +300,7 @@ export function ScheduledExerciseDialog({
           style={transitionName("event", event.id)}
         >
           <Modal.CloseTrigger
+            ref={closeButtonRef}
             isDisabled={busy}
             aria-label={t(($) => $.training.cancel)}
           />
@@ -455,118 +454,151 @@ export function ScheduledExerciseDialog({
               } else formEvent.preventDefault();
             }}
           >
-            <Modal.Body className="flex flex-col gap-5">
+            <Modal.Body className="flex flex-col gap-8">
               <TrainingMeta
                 event={event}
                 showName={mode === "schedule"}
                 showSchedule={mode !== "schedule"}
               />
               {mode === "result" && event.exercise && (
-                <section
-                  className="flex flex-col gap-2"
-                  aria-label={t(($) => $.clicker.result)}
-                >
-                  {measurement ? (
-                    <>
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h3 className="font-medium tracking-tight">
-                          {t(($) => $.clicker.result)}
-                        </h3>
+                <>
+                  {event.exercise.procedure?.trim() && (
+                    <ExerciseProcedure text={event.exercise.procedure} />
+                  )}
+                  <ExerciseSteps
+                    steps={event.exercise.steps}
+                    checkedIds={checkedSteps[checklistKey] ?? []}
+                    isDisabled={busy}
+                    onCheck={
+                      !completed && !overdue
+                        ? (id, checked) =>
+                            setCheckedSteps((current) => {
+                              const ids = new Set(current[checklistKey] ?? []);
+                              if (checked) ids.add(id);
+                              else ids.delete(id);
+                              return {
+                                ...current,
+                                [checklistKey]: (event.exercise?.steps ?? [])
+                                  .filter((step) => ids.has(step.id))
+                                  .map((step) => step.id),
+                              };
+                            })
+                        : undefined
+                    }
+                  />
+                </>
+              )}
+              {mode === "result" &&
+                event.exercise &&
+                (!completed || measurement) && (
+                  <section
+                    className="flex flex-col gap-2"
+                    aria-label={t(($) => $.clicker.result)}
+                  >
+                    {measurement ? (
+                      <>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <h3 className="font-medium tracking-tight">
+                            {t(($) => $.clicker.result)}
+                          </h3>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            isDisabled={busy || clickerBlocked}
+                            onPress={startClicker}
+                          >
+                            <Play className="size-4" aria-hidden="true" />
+                            {t(($) => $.clicker.restart)}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            isIconOnly
+                            isDisabled={busy}
+                            aria-label={t(($) => $.clicker.deleteResult)}
+                            onPress={() => {
+                              const previous = measurement;
+                              const review =
+                                activeClicker?.event.id === event.id &&
+                                activeClicker.view === "review"
+                                  ? activeClicker
+                                  : null;
+                              // Keep focus inside the modal before its focused
+                              // delete control is removed from the document.
+                              closeButtonRef.current?.focus();
+                              setMeasurement(null);
+                              toast.success(
+                                t(($) => $.clicker.resultDeleted),
+                                {
+                                  actionProps: {
+                                    children: t(($) => $.training.undo),
+                                    variant: "ghost",
+                                    onPress: () => {
+                                      setMeasurement(previous);
+                                      // Closing after the delete discarded the
+                                      // clicker session; bring its review back.
+                                      if (review) {
+                                        setActiveClicker(
+                                          (current) =>
+                                            current ?? {
+                                              ...review,
+                                              resultDraft: result.getValues(),
+                                            },
+                                        );
+                                      }
+                                    },
+                                  },
+                                },
+                              );
+                            }}
+                          >
+                            <TrashBin className="size-4" aria-hidden="true" />
+                          </Button>
+                        </div>
+                        <div className="flex flex-wrap gap-8">
+                          <DogStat
+                            icon={CircleCheck}
+                            tone="success"
+                            value={t(($) => $.clicker.counts, {
+                              successful: measurement.successfulAttempts,
+                              total: measurement.totalAttempts,
+                            })}
+                            label={t(($) => $.clicker.successfulAttempts)}
+                          />
+                          <DogStat
+                            icon={Stopwatch}
+                            value={formatTimer(measurement.elapsedSeconds)}
+                            label={t(($) => $.clicker.time)}
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="secondary"
                           size="sm"
+                          className="w-full self-start sm:w-auto"
                           isDisabled={busy || clickerBlocked}
                           onPress={startClicker}
                         >
                           <Play className="size-4" aria-hidden="true" />
-                          {t(($) => $.clicker.restart)}
+                          {t(($) => $.clicker.start)}
                         </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          isIconOnly
-                          isDisabled={busy}
-                          aria-label={t(($) => $.clicker.deleteResult)}
-                          onPress={() => {
-                            const previous = measurement;
-                            const review =
-                              activeClicker?.event.id === event.id &&
-                              activeClicker.view === "review"
-                                ? activeClicker
-                                : null;
-                            setMeasurement(null);
-                            toast.success(
-                              t(($) => $.clicker.resultDeleted),
-                              {
-                                actionProps: {
-                                  children: t(($) => $.training.undo),
-                                  variant: "ghost",
-                                  onPress: () => {
-                                    setMeasurement(previous);
-                                    // Closing after the delete discarded the
-                                    // clicker session; bring its review back.
-                                    if (review) {
-                                      setActiveClicker(
-                                        (current) =>
-                                          current ?? {
-                                            ...review,
-                                            resultDraft: result.getValues(),
-                                          },
-                                      );
-                                    }
-                                  },
-                                },
-                              },
-                            );
-                          }}
-                        >
-                          <TrashBin className="size-4" aria-hidden="true" />
-                        </Button>
-                      </div>
-                      <div className="flex flex-wrap gap-8">
-                        <DogStat
-                          icon={CircleCheck}
-                          tone="success"
-                          value={t(($) => $.clicker.counts, {
-                            successful: measurement.successfulAttempts,
-                            total: measurement.totalAttempts,
-                          })}
-                          label={t(($) => $.clicker.successfulAttempts)}
-                        />
-                        <DogStat
-                          icon={Stopwatch}
-                          value={formatTimer(measurement.elapsedSeconds)}
-                          label={t(($) => $.clicker.time)}
-                        />
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        className="w-full self-start sm:w-auto"
-                        isDisabled={busy || clickerBlocked}
-                        onPress={startClicker}
-                      >
-                        <Play className="size-4" aria-hidden="true" />
-                        {t(($) => $.clicker.start)}
-                      </Button>
-                      <p className="text-sm text-muted">
-                        {clickerBlocked
-                          ? t(($) => $.clicker.alreadyRunning, {
-                              exercise: activeClicker?.event.exercise?.name,
-                              dog: activeClicker?.event.dog.name,
-                            })
-                          : t(($) => $.clicker.startDescription)}
-                      </p>
-                    </>
-                  )}
-                </section>
-              )}
+                        <p className="text-sm">
+                          {clickerBlocked
+                            ? t(($) => $.clicker.alreadyRunning, {
+                                exercise: activeClicker?.event.exercise?.name,
+                                dog: activeClicker?.event.dog.name,
+                              })
+                            : t(($) => $.clicker.startDescription)}
+                        </p>
+                      </>
+                    )}
+                  </section>
+                )}
               {mode === "schedule" ? (
                 <div className="flex flex-col gap-5">
                   <ScheduleFields
@@ -616,9 +648,6 @@ export function ScheduledExerciseDialog({
               ) : (
                 event.exercise && (
                   <>
-                    {event.exercise.procedure?.trim() && (
-                      <ExerciseProcedure text={event.exercise.procedure} />
-                    )}
                     <Controller
                       control={result.control}
                       name="rating"
@@ -683,7 +712,7 @@ export function ScheduledExerciseDialog({
                               );
                             })}
                           </div>
-                          <FieldError>
+                          <FieldError className="text-danger-soft-foreground">
                             {fieldState.error &&
                               translateMessage(t, fieldState.error.message!)}
                           </FieldError>
@@ -717,7 +746,7 @@ export function ScheduledExerciseDialog({
                             rows={4}
                             placeholder={t(($) => $.training.notePlaceholder)}
                           />
-                          <FieldError>
+                          <FieldError className="text-danger-soft-foreground">
                             {fieldState.error &&
                               translateMessage(t, fieldState.error.message!)}
                           </FieldError>
@@ -790,69 +819,6 @@ export function ScheduledExerciseDialog({
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>
-  );
-}
-
-/**
- * The exercise's free-text procedure, kept as written (line breaks included).
- * A long one starts clamped to a few lines with a toggle to read it all; the
- * toggle only appears when the text actually overflows the clamp.
- */
-function ExerciseProcedure({ text }: { text: string }) {
-  const { t } = useTranslation();
-  const headingId = useId();
-  const textId = useId();
-  const textRef = useRef<HTMLParagraphElement>(null);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [overflows, setOverflows] = useState(false);
-
-  useLayoutEffect(() => {
-    const element = textRef.current;
-    // Measured only while clamped; expanding keeps the toggle in place.
-    if (!element || isExpanded) return;
-    const measure = () =>
-      setOverflows(element.scrollHeight > element.clientHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [isExpanded, text]);
-
-  return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h3 id={headingId} className="text-sm font-medium">
-        {t(($) => $.training.procedure)}
-      </h3>
-      <p
-        ref={textRef}
-        id={textId}
-        className={cn(
-          "text-sm leading-6 whitespace-pre-wrap",
-          !isExpanded && "line-clamp-4",
-        )}
-      >
-        {text.trim()}
-      </p>
-      {overflows && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="self-start"
-          aria-expanded={isExpanded}
-          aria-controls={textId}
-          onPress={() => setIsExpanded((expanded) => !expanded)}
-        >
-          {isExpanded
-            ? t(($) => $.training.showLess)
-            : t(($) => $.training.showFullProcedure)}
-          {isExpanded ? (
-            <ChevronUp className="size-4" aria-hidden="true" />
-          ) : (
-            <ChevronDown className="size-4" aria-hidden="true" />
-          )}
-        </Button>
-      )}
-    </section>
   );
 }
 

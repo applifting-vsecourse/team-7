@@ -267,7 +267,7 @@ describe("discipline library API", () => {
       { ...dog, goalCount: 2, completedGoalCount: 1, exerciseCount: 1 },
     ]);
     expect(detail.goals[0].exercises).toEqual([
-      { id: "e1", name: "Z 5 m", procedure: null, dogCount: 1 },
+      { id: "e1", name: "Z 5 m", procedure: null, steps: [], dogCount: 1 },
     ]);
   });
 
@@ -373,6 +373,81 @@ describe("discipline library API", () => {
       where: { goalId: "g1" },
       _max: { position: true },
     });
+  });
+
+  const step = {
+    id: "f383d1a2-c606-4a11-8af1-fb0e995b2341",
+    text: "Reward the dog.",
+  };
+
+  it("saves ordered steps separately from the description and discards blank rows", async () => {
+    prisma.goal.findFirst.mockResolvedValue({ id: "g1" });
+    prisma.exercise.aggregate.mockResolvedValue({ _max: { position: null } });
+    prisma.exercise.create.mockImplementation(({ data }) =>
+      Promise.resolve({ id: "e1", ...data }),
+    );
+    const response = await request("POST", "/goals/g1/exercises", {
+      name: "Recall",
+      procedure: "Keep the original description.",
+      steps: [
+        { ...step, text: " Reward the dog. " },
+        { id: "f383d1a2-c606-4a11-8af1-fb0e995b2342", text: "   " },
+      ],
+    });
+    expect(response.status).toBe(201);
+    expect(prisma.exercise.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        procedure: "Keep the original description.",
+        steps: [step],
+      }),
+    });
+  });
+
+  it.each([
+    [
+      "too many steps",
+      Array.from({ length: 31 }, (_, index) => ({
+        id: `f383d1a2-c606-4a11-8af1-${String(index).padStart(12, "0")}`,
+        text: "Step",
+      })),
+    ],
+    ["a long step", [{ ...step, text: "x".repeat(301) }]],
+    ["duplicate IDs", [step, step]],
+    ["an invalid ID", [{ ...step, id: "invalid" }]],
+    ["null", null],
+    ["a non-array", {}],
+  ])("rejects %s without writing any exercise", async (_label, steps) => {
+    const response = await request("POST", "/goals/g1/exercises", {
+      name: "Recall",
+      steps,
+    });
+    expect(response.status).toBe(400);
+    expect(prisma.exercise.create).not.toHaveBeenCalled();
+  });
+
+  it("preserves step IDs and order on an owner-scoped edit, and accepts clearing them", async () => {
+    prisma.exercise.updateManyAndReturn.mockImplementation(({ data }) =>
+      Promise.resolve([{ id: "e1", ...data }]),
+    );
+    const steps = [
+      { id: "f383d1a2-c606-4a11-8af1-fb0e995b2342", text: "First" },
+      { ...step, text: "Edited" },
+    ];
+    const response = await request("PATCH", "/exercises/e1", {
+      name: "Recall",
+      steps,
+    });
+    expect(response.status).toBe(200);
+    expect(prisma.exercise.updateManyAndReturn).toHaveBeenCalledWith({
+      where: { id: "e1", goal: { discipline: { userId: "user-a" } } },
+      data: { name: "Recall", procedure: null, steps },
+    });
+    const cleared = await request("PATCH", "/exercises/e1", {
+      name: "Recall",
+      steps: [],
+    });
+    expect(cleared.status).toBe(200);
+    expect((await cleared.json()).steps).toEqual([]);
   });
 
   it("puts the first exercise of a goal at position 0", async () => {
