@@ -22,5 +22,7 @@ import { DogSelectionService } from "./services/dog-selection.service";
     DogSelectionService,
     DogExerciseDetailsService,
   ],
+  // The public share link serves the shared dog's avatar.
+  exports: [DogAvatarsService],
 })
 export class DogsModule {}

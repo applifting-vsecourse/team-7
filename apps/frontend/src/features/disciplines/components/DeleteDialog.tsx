@@ -12,6 +12,10 @@ type DeleteDialogProps = {
   affectedDogCount: number;
   // Defaults to "Smazat".
   confirmLabel?: string;
+  // Defaults to "Zrušit".
+  cancelLabel?: string;
+  // The "can't be undone" sentence; on by default for destructive actions.
+  showIrreversible?: boolean;
   isPending: boolean;
   isError: boolean;
   onConfirm: () => void;
@@ -25,10 +29,12 @@ export function DeleteDialog({
   body,
   affectedDogCount,
   confirmLabel,
+  cancelLabel,
   isPending,
   isError,
   onConfirm,
   isDestructive = true,
+  showIrreversible = isDestructive,
 }: DeleteDialogProps) {
   const { t } = useTranslation();
 
@@ -60,7 +66,7 @@ export function DeleteDialog({
                     { count: affectedDogCount },
                   )
                 : null}{" "}
-              {isDestructive
+              {showIrreversible
                 ? t(($) => $.disciplines.deleteDialog.irreversible)
                 : null}
             </p>
@@ -77,7 +83,7 @@ export function DeleteDialog({
               onPress={() => onOpenChange(false)}
               className="flex-auto sm:flex-none"
             >
-              {t(($) => $.disciplines.cancel)}
+              {cancelLabel ?? t(($) => $.disciplines.cancel)}
             </Button>
             <Button
               variant={isDestructive ? "danger" : "primary"}
