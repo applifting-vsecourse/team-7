@@ -8,6 +8,7 @@ import { EventsModule } from "./modules/events/events.module";
 import { OnboardingModule } from "./modules/onboarding/onboarding.module";
 import { OverviewModule } from "./modules/overview/overview.module";
 import { RemindersModule } from "./modules/reminders/reminders.module";
+import { SharingModule } from "./modules/sharing/sharing.module";
 import { UsersModule } from "./modules/users/users.module";
 import { VideosModule } from "./modules/videos/videos.module";
 import { WelcomeModule } from "./modules/welcome/welcome.module";
@@ -25,6 +26,7 @@ const imports = [
   OnboardingModule,
   OverviewModule,
   RemindersModule,
+  SharingModule,
   UsersModule,
   WelcomeModule,
   VideosModule,

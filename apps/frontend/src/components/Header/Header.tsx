@@ -12,12 +12,15 @@ type HeaderProps = {
   sidebarToggle?: ReactNode;
   compactLogo?: boolean;
   showMenu?: boolean;
+  // Controls before the theme switch, e.g. the shared page's language menu.
+  actions?: ReactNode;
 };
 
 export function Header({
   sidebarToggle,
   compactLogo = false,
   showMenu = true,
+  actions,
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-center bg-background">
@@ -33,6 +36,7 @@ export function Header({
             showMenu ? "pr-1" : "pr-3",
           )}
         >
+          {actions}
           <ThemeSwitcher />
           {showMenu && <HeaderMenu />}
         </div>
