@@ -53,11 +53,24 @@ model Dog {
   disciplines   DogDiscipline[]
   goals         DogGoal[]
   videos        Video[]
+  shares        DogShare?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @default(now()) @updatedAt
 
   @@index([userId])
   @@map("dog")
+}
+
+// Public read-only link to one dog's progress (sharing with a trainer).
+// Revoking deletes the row, so a new link always gets a new token.
+model DogShare {
+  id        String   @id @default(cuid())
+  dog       Dog      @relation(fields: [dogId], references: [id], onDelete: Cascade)
+  dogId     String   @unique
+  token     String   @unique
+  createdAt DateTime @default(now())
+
+  @@map("dog_share")
 }
 
 // The handler's library: discipline → goal → exercise. Dogs pick goals and

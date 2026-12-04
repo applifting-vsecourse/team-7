@@ -1,0 +1,32 @@
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+
+import { sharedDogQueryOptions } from "@/features/sharing/api/shareQueryOptions";
+import {
+  isNotFound,
+  SharedError,
+  SharedLayout,
+  SharedNotFound,
+  SharedSkeleton,
+} from "@/features/sharing/components/SharedChrome";
+import { SharedDogView } from "@/features/sharing/components/SharedDogView";
+
+// Public: a trainer opens the link without an account.
+export const Route = createFileRoute("/s/$token")({
+  component: SharedDogPage,
+});
+
+function SharedDogPage() {
+  const { token } = Route.useParams();
+  const query = useQuery(sharedDogQueryOptions(token));
+  if (query.isPending) return <SharedSkeleton />;
+  if (query.isError) {
+    if (isNotFound(query.error)) return <SharedNotFound />;
+    return <SharedError onRetry={() => void query.refetch()} />;
+  }
+  return (
+    <SharedLayout title={query.data.dog.name} viewer={query.data.viewer}>
+      <SharedDogView token={token} data={query.data} />
+    </SharedLayout>
+  );
+}

@@ -15,6 +15,8 @@ export type AppLayoutProps = {
   sidebar?: ReactNode;
   // Hide the auth menu (sign-in CTA / user dropdown), e.g. on auth pages.
   showMenu?: boolean;
+  // Header controls before the theme switch (language, back links).
+  headerActions?: ReactNode;
   // Extra classes for the <main> wrapper, e.g. to override its padding.
   className?: string;
   children: ReactNode;
@@ -29,6 +31,7 @@ export default function Layout({
   title,
   sidebar,
   showMenu = true,
+  headerActions,
   className,
   children,
 }: AppLayoutProps) {
@@ -39,6 +42,7 @@ export default function Layout({
       <Header
         compactLogo={isMobile}
         showMenu={showMenu}
+        actions={headerActions}
         sidebarToggle={
           sidebar && isMobile ? (
             <MobileSidebar>{sidebar}</MobileSidebar>

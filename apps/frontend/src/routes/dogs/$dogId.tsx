@@ -11,6 +11,9 @@ import { DogProfileView } from "@/features/dogs/components/DogProfileView";
 import { QueryFeedback } from "@/features/dogs/components/QueryFeedback";
 
 export const Route = createFileRoute("/dogs/$dogId")({
+  // "Spravovat sdílení" on the shared page (SH8b) opens the share dialog.
+  validateSearch: (search: Record<string, unknown>): { share?: true } =>
+    search.share === true || search.share === "true" ? { share: true } : {},
   beforeLoad: requireVerifiedSession,
   component: DogPage,
 });
