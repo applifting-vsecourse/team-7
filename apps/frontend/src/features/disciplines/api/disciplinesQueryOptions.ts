@@ -1,3 +1,4 @@
+import type { ExerciseStep } from "../schemas/exerciseStepsSchema";
 import { queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
@@ -21,6 +22,7 @@ export type Exercise = {
   id: string;
   name: string;
   procedure: string | null;
+  steps?: ExerciseStep[];
   dogCount: number;
 };
 
