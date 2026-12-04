@@ -301,16 +301,12 @@
     "closingLead": "Registrace je zdarma. Po přihlášení si můžete hned přidat psa a založit první plán.",
     "samples": {
       "heading": "Začněte s hotovými disciplínami",
-      "lead": "Po registraci si vyberete {{from}} {{count}} disciplín v {{categoryCount}} oblastech – s cíli i cvičeními. Upravíte si je podle sebe, nebo založíte vlastní.",
+      "lead": "Po registraci si můžete vybrat z hotových disciplín s cíli a cvičeními. Upravíte si je podle sebe, nebo založíte vlastní.",
       "loading": "Načítám ukázky disciplín…",
       "loadError": "Ukázky disciplín se nepodařilo načíst.",
       "retry": "Zkusit znovu",
       "empty": "Ukázky disciplín tu zatím nejsou."
     }
-  },
-  "catalog": {
-    "categories": "Oblasti disciplín",
-    "disciplinesIn": "Disciplíny v oblasti {{name}}"
   },
   "disciplines": {
     "intro": "Hotové disciplíny podle oblastí i ty vlastní. Psům přiřadíte jen to, co opravdu trénují.",
