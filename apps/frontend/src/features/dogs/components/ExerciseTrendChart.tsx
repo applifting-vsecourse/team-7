@@ -49,11 +49,21 @@ export function ExerciseTrendChart({
   valueHeader: string;
 }) {
   const { t, i18n } = useTranslation();
-  const date = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? "cs", {
+  const language = i18n.resolvedLanguage ?? "cs";
+  const date = new Intl.DateTimeFormat(language, {
     day: "numeric",
     month: "numeric",
   });
+  // The axis has room only for day and month; the table includes the year so
+  // rows from different years stay distinguishable for screen readers.
+  const tableDate = new Intl.DateTimeFormat(language, {
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+  });
   const colors = tones[tone];
+  // Without points there is no line to draw; x(-1) would leak outside the grid.
+  if (points.length === 0) return null;
   // About eight dates on desktop, four on the narrow plot, counted back from
   // the last one so it is always labelled and never crowds its neighbour.
   const plot = (
@@ -148,23 +158,27 @@ export function ExerciseTrendChart({
         Math.max(1, Math.ceil(points.length / 4)),
         "sm:hidden",
       )}
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th>{t(($) => $.planning.date)}</th>
-            <th>{valueHeader}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map((point) => (
-            <tr key={point.id}>
-              <td>{date.format(parseISO(point.date))}</td>
-              <td>{point.text}</td>
+      {/* sr-only on a block wrapper, not the table: a table's caption sits
+          outside the table box, so clipping the table leaves it visible. */}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th>{t(($) => $.planning.date)}</th>
+              <th>{valueHeader}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {points.map((point) => (
+              <tr key={point.id}>
+                <td>{tableDate.format(parseISO(point.date))}</td>
+                <td>{point.text}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
