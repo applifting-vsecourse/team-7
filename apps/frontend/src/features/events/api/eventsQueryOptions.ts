@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { api } from "@/lib/api-client";
 
+import { exerciseStepSchema } from "@/features/disciplines/schemas/exerciseStepsSchema";
 import {
   exerciseStatusSchema,
   goalStatusSchema,
@@ -46,6 +47,7 @@ export const eventSchema = z.object({
       id: z.string(),
       name: z.string(),
       procedure: z.string().nullable(),
+      steps: z.array(exerciseStepSchema).optional(),
       goal: z.object({
         id: z.string(),
         name: z.string(),

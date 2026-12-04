@@ -32,6 +32,7 @@ import { useSession } from "@/features/auth/hooks/useSession";
 import { disciplinesKey } from "@/features/disciplines/api/disciplinesQueryOptions";
 import { ContextLine } from "@/features/disciplines/components/ContextLine";
 import { EmptyState } from "@/features/disciplines/components/EmptyState";
+import { ExerciseSteps } from "@/features/disciplines/components/ExerciseSteps";
 import {
   eventsKey,
   planningExercisesKey,
@@ -288,6 +289,7 @@ export function DogExerciseView({
       <p className="text-base leading-7 whitespace-pre-wrap">
         {exercise.procedure || t(($) => $.training.noProcedure)}
       </p>
+      <ExerciseSteps steps={exercise.steps} headingLevel="h2" />
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-10">
         <DogStat
           icon={Star}

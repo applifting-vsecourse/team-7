@@ -135,13 +135,13 @@ export function Event({
         </div>
       )}
       {scheduledEvent.note && (
-        <p className="flex items-center gap-1 pt-1 text-xs leading-5 text-muted">
+        <p className="flex items-center gap-1 pt-1 text-xs leading-5 text-foreground">
           <Comment className="size-3 shrink-0" aria-hidden="true" />
           {t(($) => $.training.note)}
         </p>
       )}
       {scheduledEvent.hasVideo && (
-        <p className="flex items-center gap-1 pt-1 text-xs leading-5 text-muted">
+        <p className="flex items-center gap-1 pt-1 text-xs leading-5 text-foreground">
           <Video className="size-3 shrink-0" aria-hidden="true" />
           {t(($) => $.events.video)}
         </p>
@@ -205,7 +205,7 @@ export function Event({
         <p
           className={cn(
             "flex items-center gap-1 text-xs leading-5",
-            isUpcoming ? "text-accent-soft-foreground" : "text-muted",
+            isUpcoming ? "text-accent-soft-foreground" : "text-foreground",
           )}
         >
           <Clock className="size-3 shrink-0" aria-hidden="true" />
@@ -257,13 +257,13 @@ export function Event({
           // Figma Event "Paused" 605:7067, only on trainings still ahead (S9);
           // history keeps just Completed / Unfinished (S5). A grey line, no
           // new tile colour; the training can still be completed, moved or deleted.
-          <p className="flex items-center gap-1 text-xs leading-5 text-muted">
+          <p className="flex items-center gap-1 text-xs leading-5 text-foreground">
             <CirclePause className="size-3 shrink-0" aria-hidden="true" />
             {t(($) => $.status.paused)}
           </p>
         )}
         {isCompleted && scheduledEvent?.elapsedSeconds != null && (
-          <p className="flex items-center gap-1 text-xs leading-5 text-muted">
+          <p className="flex items-center gap-1 text-xs leading-5 text-foreground">
             <Stopwatch className="size-3 shrink-0" aria-hidden="true" />
             {t(($) => $.clicker.measured)}
           </p>
@@ -275,20 +275,17 @@ export function Event({
             <div className="flex h-3 items-center">
               <Separator variant="secondary" />
             </div>
-            <p className="text-xs leading-5 font-medium text-muted">
+            <p className="text-xs leading-5 font-medium text-foreground">
               {dogName}
             </p>
             {!isLesson && (
               <>
-                <p className="text-xs leading-5 wrap-break-word text-muted">
+                <p className="text-xs leading-5 wrap-break-word text-foreground">
                   {discipline}
                 </p>
                 <Heading
                   id={titleId}
-                  className={cn(
-                    "text-sm leading-6 font-medium tracking-tight wrap-break-word",
-                    isCompleted && "text-muted",
-                  )}
+                  className="text-sm leading-6 font-medium tracking-tight wrap-break-word"
                 >
                   {exercise}
                 </Heading>
