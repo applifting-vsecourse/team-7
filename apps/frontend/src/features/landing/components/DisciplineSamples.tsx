@@ -107,7 +107,7 @@ export function DisciplineSamples() {
   return (
     <section
       aria-labelledby="landing-samples"
-      className="flex w-full max-w-content flex-col gap-8 rounded-3xl bg-surface px-6 py-16 md:p-16"
+      className="flex w-full max-w-content flex-col gap-8 px-6 py-16 sm:px-10 md:px-16"
     >
       <div className="flex flex-col gap-3">
         <h2
