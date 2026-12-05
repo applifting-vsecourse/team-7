@@ -409,6 +409,12 @@
       "confirm": "Smazat",
       "error": "Smazání se nepodařilo. Zkuste to znovu."
     },
+    "discardDialog": {
+      "title": "Zahodit neuložené změny?",
+      "body": "Rozepsané změny se neuloží.",
+      "confirm": "Zahodit",
+      "keepEditing": "Pokračovat v úpravách"
+    },
     "createdToast": "Disciplína {{name}} byla vytvořena",
     "deletedToast": "Disciplína {{name}} byla smazána",
     "dogGoalsOf": {
