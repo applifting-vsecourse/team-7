@@ -10,7 +10,8 @@ import { ContextLine } from "@/features/disciplines/components/ContextLine";
 import type { DogExerciseDetail } from "@/features/dogs/api/dogExerciseQueryOptions";
 import { ExerciseProgress } from "@/features/dogs/components/ExerciseProgress";
 
-import { SharedFooter, SharedRibbon } from "./SharedChrome";
+import { SharedFooter } from "./SharedFooter";
+import { SharedRibbon } from "./SharedRibbon";
 
 /**
  * Figma SH4b: the exercise detail without menu or edits. History tiles open
