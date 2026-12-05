@@ -207,12 +207,16 @@ describe("dog archive", () => {
       id: "d1",
       name: "Obedience",
       description: null,
+      category: null,
+      catalogKey: null,
+      dogCount: 0,
       dogs: [],
       goals: [
         {
           id: "g1",
           name: "Recall",
           criterion: null,
+          dogCount: 0,
           dogs: [],
           exercises: [
             {
@@ -224,7 +228,14 @@ describe("dog archive", () => {
             { id: "e2", name: "Recall from toy", procedure: null, dogCount: 0 },
           ],
         },
-        { id: "g2", name: "Stay", criterion: null, dogs: [], exercises: [] },
+        {
+          id: "g2",
+          name: "Stay",
+          criterion: null,
+          dogCount: 0,
+          dogs: [],
+          exercises: [],
+        },
       ],
     };
     state.get.set("dogs/dog-1", () => ({
