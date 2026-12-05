@@ -179,7 +179,7 @@ export function ExerciseStepsEditor({
                         }
                       }}
                     />
-                    <FieldError className="text-danger-soft-foreground">
+                    <FieldError>
                       {fieldState.error &&
                         t(($) => $.exerciseSteps.tooLong, {
                           count: (field.value ?? "").trim().length,
