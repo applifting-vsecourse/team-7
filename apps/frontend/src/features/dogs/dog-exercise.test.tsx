@@ -310,9 +310,9 @@ describe("dog exercise detail page", () => {
     );
     expect(chart.getAllByRole("row")).toHaveLength(3);
     expect(chart.getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
-      "10/18",
+      "10/18/2026",
       "3",
-      "10/20",
+      "10/20/2026",
       "5",
     ]);
     expect(
