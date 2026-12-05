@@ -13,6 +13,7 @@ import {
 } from "@/generated/prisma/client";
 import type { DogGoalSelection } from "@/modules/dogs/domain/dog-selection";
 import { findActiveDog, findOwnedDog } from "@/modules/dogs/domain/owned-dog";
+import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import { dogExerciseOrder } from "@/shared/domain/exercise-order";
 import {
   lockSubscription,
@@ -44,6 +45,24 @@ const isWriteConflict = (error: unknown) => {
   return e?.code === "P2034" || e?.cause?.kind === "TransactionWriteConflict";
 };
 
+/**
+ * Adds the discipline to the dog's plan unless it is already there. Only a new
+ * assignment counts as a created plan in product analytics (#39).
+ */
+export async function assignDogDiscipline(
+  tx: Prisma.TransactionClient,
+  scope: DogSelectionScope,
+) {
+  const key = { dogId: scope.dogId, disciplineId: scope.disciplineId };
+  const existing = await tx.dogDiscipline.findUnique({
+    where: { dogId_disciplineId: key },
+  });
+  if (existing) return existing;
+  const created = await tx.dogDiscipline.create({ data: key });
+  await recordAnalyticsEvent(tx, scope.userId, "plan_created");
+  return created;
+}
+
 @Injectable()
 export class DogSelectionService {
   constructor(private readonly prisma: PrismaService) {}
@@ -54,6 +73,11 @@ export class DogSelectionService {
     action: (tx: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {
     return this.run(scope, action, { allowArchived: true });
+  }
+
+  /** Adds a discipline, even one without goals, to the dog's plan. */
+  assignDiscipline(scope: DogSelectionScope) {
+    return this.run(scope, (tx) => assignDogDiscipline(tx, scope));
   }
 
   // Serialize selection writes so concurrent saves cannot produce a merged selection.
@@ -217,13 +241,7 @@ export class DogSelectionService {
   ) {
     const { dogId } = scope;
     const { goalId, exerciseIds } = goal;
-    await tx.dogDiscipline.upsert({
-      where: {
-        dogId_disciplineId: { dogId, disciplineId: scope.disciplineId },
-      },
-      create: { dogId, disciplineId: scope.disciplineId },
-      update: {},
-    });
+    await assignDogDiscipline(tx, scope);
     // An unchanged assignment retains its completion state and creation date.
     await tx.dogGoal.upsert({
       where: { dogId_goalId: { dogId, goalId } },
@@ -290,6 +308,9 @@ export class DogSelectionService {
     status: DogGoalStatus,
   ) {
     const goal = await this.getGoal(tx, scope, goalId);
+    // completedAt is set exactly while the goal is completed (DB check).
+    if (status === "completed" && !goal.completedAt)
+      await recordAnalyticsEvent(tx, scope.userId, "goal_completed");
     return tx.dogGoal.update({
       where: { dogId_goalId: { dogId: scope.dogId, goalId } },
       data: {

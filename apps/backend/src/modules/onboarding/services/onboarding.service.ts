@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { OnboardingStatus } from "@/generated/prisma/client";
+import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import { subscriptionAccess } from "@/shared/subscription/subscription-access";
 
 const stateSelect = {
@@ -95,14 +96,25 @@ export class OnboardingService {
   }
 
   async update(userId: string, patch: StatePatch) {
-    const state = await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        onboardingStatus: patch.status,
-        onboardingStep: patch.step,
-        onboardingCardHidden: patch.cardHidden,
-      },
-      select: stateSelect,
+    const state = await this.prisma.$transaction(async (tx) => {
+      const before = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { onboardingStatus: true },
+      });
+      if (
+        patch.status === "completed" &&
+        before.onboardingStatus !== "completed"
+      )
+        await recordAnalyticsEvent(tx, userId, "onboarding_completed");
+      return tx.user.update({
+        where: { id: userId },
+        data: {
+          onboardingStatus: patch.status,
+          onboardingStep: patch.step,
+          onboardingCardHidden: patch.cardHidden,
+        },
+        select: stateSelect,
+      });
     });
     return this.state(state);
   }

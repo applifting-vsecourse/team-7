@@ -1,6 +1,7 @@
 import {
   ArrowDownToSquare,
   ArrowRightFromSquare,
+  ChartColumn,
   Compass,
   Gear,
 } from "@gravity-ui/icons";
@@ -78,6 +79,16 @@ export function HeaderMenu() {
             <Gear className="size-4" />
             <Label>{t(($) => $.navigation.settings)}</Label>
           </DropdownLink>
+          {user.role === "admin" ? (
+            <DropdownLink
+              id="analytics"
+              to={ROUTES.adminAnalytics}
+              textValue={t(($) => $.navigation.analytics)}
+            >
+              <ChartColumn className="size-4" />
+              <Label>{t(($) => $.navigation.analytics)}</Label>
+            </DropdownLink>
+          ) : null}
           {canInstall ? (
             <Dropdown.Item
               id="install"

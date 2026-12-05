@@ -30,6 +30,7 @@ describe("mock subscriptions API", () => {
     subscription: { findUnique: vi.fn(), upsert: vi.fn() },
     dog: { count: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
     dogGoal: { count: vi.fn(), updateMany: vi.fn() },
+    analyticsEvent: { createMany: vi.fn() },
     $queryRaw: async () => [],
     $transaction: async (run: (tx: unknown) => unknown): Promise<unknown> =>
       run(prisma),
@@ -160,6 +161,17 @@ describe("mock subscriptions API", () => {
       paidUntil: paid.paidUntil,
     });
     expect(await (await fetch(url)).json()).toMatchObject({ status: "active" });
+    // Only successful actions count, in order; rejected ones record nothing.
+    expect(
+      prisma.analyticsEvent.createMany.mock.calls.map(
+        ([{ data }]) => data[0].type,
+      ),
+    ).toEqual([
+      "trial_started",
+      "subscription_paid",
+      "subscription_cancelled",
+      "subscription_resumed",
+    ]);
     expect(prisma.subscription.upsert).toHaveBeenLastCalledWith(
       expect.objectContaining({ where: { userId: "owner" } }),
     );

@@ -32,7 +32,12 @@ describe("dog discipline selections API", () => {
     discipline: { findFirst: vi.fn() },
     goal: { findMany: vi.fn() },
     exercise: { aggregate: vi.fn(), create: vi.fn() },
-    dogDiscipline: { upsert: vi.fn(), deleteMany: vi.fn() },
+    dogDiscipline: {
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+    analyticsEvent: { createMany: vi.fn() },
     dogGoal: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
@@ -104,12 +109,12 @@ describe("dog discipline selections API", () => {
     prisma.dogGoal.findMany.mockResolvedValue([]);
 
     expect((await request("POST", "")).status).toBe(409);
-    expect(prisma.dogDiscipline.upsert).not.toHaveBeenCalled();
+    expect(prisma.dogDiscipline.create).not.toHaveBeenCalled();
     expect((await request("GET", "/selection")).status).toBe(200);
   });
 
   it("keeps an empty discipline assigned and scopes it to the authenticated owner", async () => {
-    prisma.dogDiscipline.upsert.mockResolvedValue({
+    prisma.dogDiscipline.create.mockResolvedValue({
       dogId: "dog-a",
       disciplineId: "d1",
     });
@@ -121,11 +126,22 @@ describe("dog discipline selections API", () => {
     expect(prisma.discipline.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "d1", userId: "user-a" } }),
     );
-    expect(prisma.dogDiscipline.upsert).toHaveBeenCalledWith({
-      where: { dogId_disciplineId: { dogId: "dog-a", disciplineId: "d1" } },
-      create: { dogId: "dog-a", disciplineId: "d1" },
-      update: {},
+    expect(prisma.dogDiscipline.create).toHaveBeenCalledWith({
+      data: { dogId: "dog-a", disciplineId: "d1" },
     });
+    expect(prisma.analyticsEvent.createMany).toHaveBeenCalledWith({
+      data: [{ type: "plan_created", actorHash: expect.any(String) }],
+    });
+  });
+
+  it("does not count an already assigned discipline as a new plan", async () => {
+    prisma.dogDiscipline.findUnique.mockResolvedValueOnce({
+      dogId: "dog-a",
+      disciplineId: "d1",
+    });
+    expect((await request("POST", "")).status).toBe(201);
+    expect(prisma.dogDiscipline.create).not.toHaveBeenCalled();
+    expect(prisma.analyticsEvent.createMany).not.toHaveBeenCalled();
   });
 
   it("unassigns a discipline and its selections without deleting library content", async () => {
@@ -160,7 +176,7 @@ describe("dog discipline selections API", () => {
   it("does not assign a discipline owned by someone else", async () => {
     prisma.discipline.findFirst.mockResolvedValueOnce(null);
     expect((await request("POST", "")).status).toBe(404);
-    expect(prisma.dogDiscipline.upsert).not.toHaveBeenCalled();
+    expect(prisma.dogDiscipline.create).not.toHaveBeenCalled();
   });
 
   afterAll(async () => {
@@ -370,6 +386,10 @@ describe("dog discipline selections API", () => {
           where: { dogId_goalId: { dogId: "dog-a", goalId: "g1" } },
           data: { status, completedAt: expected },
         }),
+      );
+      // Only a newly completed goal counts for product analytics.
+      expect(prisma.analyticsEvent.createMany).toHaveBeenCalledTimes(
+        status === "completed" && !from ? 1 : 0,
       );
     },
   );

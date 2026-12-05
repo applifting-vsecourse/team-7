@@ -1,6 +1,7 @@
 import { ConfigModule } from "@applifting-io/nestjs-decorated-config";
 import { Module } from "@nestjs/common";
 import { ScheduleModule } from "@nestjs/schedule";
+import { AdminModule } from "./modules/admin/admin.module";
 import { CatalogModule } from "./modules/catalog/catalog.module";
 import { DisciplinesModule } from "./modules/disciplines/disciplines.module";
 import { DogsModule } from "./modules/dogs/dogs.module";
@@ -19,6 +20,7 @@ const imports = [
   EventsModule,
   ConfigModule.forRootAsync(Config, { validate: true }),
   AuthModule,
+  AdminModule,
   CatalogModule,
   DisciplinesModule,
   DogsModule,
