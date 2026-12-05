@@ -2,14 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { sharedDogQueryOptions } from "@/features/sharing/api/shareQueryOptions";
-import {
-  isNotFound,
-  SharedError,
-  SharedLayout,
-  SharedNotFound,
-  SharedSkeleton,
-} from "@/features/sharing/components/SharedChrome";
 import { SharedDogView } from "@/features/sharing/components/SharedDogView";
+import { SharedError } from "@/features/sharing/components/SharedError";
+import { SharedLayout } from "@/features/sharing/components/SharedLayout";
+import { SharedNotFound } from "@/features/sharing/components/SharedNotFound";
+import { SharedSkeleton } from "@/features/sharing/components/SharedSkeleton";
+import { isNotFound } from "@/features/sharing/lib/isNotFound";
 
 // Public: a trainer opens the link without an account.
 export const Route = createFileRoute("/s/$token")({

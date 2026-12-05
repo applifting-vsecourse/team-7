@@ -5,14 +5,12 @@ import {
   sharedDogQueryOptions,
   sharedExerciseQueryOptions,
 } from "@/features/sharing/api/shareQueryOptions";
-import {
-  isNotFound,
-  SharedError,
-  SharedLayout,
-  SharedNotFound,
-  SharedSkeleton,
-} from "@/features/sharing/components/SharedChrome";
+import { SharedError } from "@/features/sharing/components/SharedError";
 import { SharedExerciseView } from "@/features/sharing/components/SharedExerciseView";
+import { SharedLayout } from "@/features/sharing/components/SharedLayout";
+import { SharedNotFound } from "@/features/sharing/components/SharedNotFound";
+import { SharedSkeleton } from "@/features/sharing/components/SharedSkeleton";
+import { isNotFound } from "@/features/sharing/lib/isNotFound";
 
 // Public, like the shared dog page it is opened from (Figma SH4b).
 export const Route = createFileRoute("/s/$token_/exercises/$exerciseId")({
