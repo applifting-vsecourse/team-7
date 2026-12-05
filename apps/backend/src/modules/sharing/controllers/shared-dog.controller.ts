@@ -1,4 +1,12 @@
-import { Controller, Get, Headers, Param, Req, Res } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Header,
+  Headers,
+  Param,
+  Req,
+  Res,
+} from "@nestjs/common";
 import {
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -15,6 +23,10 @@ import {
 import { getSessionFromRequest } from "@/shared/auth/utils/get-session-from-request";
 import { SharedDogDto, SharedExerciseDetailDto } from "./dto/sharing.dto";
 
+// The summary differs for the owner (viewer.isOwner, dogId), and a revoked
+// link must stop working at once: no shared or browser cache may keep it.
+const NO_STORE = "private, no-store";
+
 /** Public, read-only: no auth guard. Unknown or revoked tokens are 404. */
 @ApiTags("sharing")
 @ApiNotFoundResponse({ description: "Not found" })
@@ -28,6 +40,7 @@ export class SharedDogController {
   @Get()
   @ApiOperation({ summary: "Get a shared dog's progress (public link)" })
   @ApiOkResponse({ type: SharedDogDto })
+  @Header("Cache-Control", NO_STORE)
   async getSummary(
     @Param("token") token: string,
     @Req() request: Request,
@@ -40,6 +53,7 @@ export class SharedDogController {
     summary: "Get a shared dog's exercise and its completed trainings",
   })
   @ApiOkResponse({ type: SharedExerciseDetailDto })
+  @Header("Cache-Control", NO_STORE)
   getExercise(
     @Param("token") token: string,
     @Param("exerciseId") exerciseId: string,
