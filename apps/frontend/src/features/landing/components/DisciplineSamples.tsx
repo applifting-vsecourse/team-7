@@ -8,16 +8,15 @@ import { cn } from "@/lib/utils";
 
 import {
   catalogLanguage,
-  catalogQueryOptions,
+  catalogSamplesQueryOptions,
 } from "@/features/catalog/api/catalogQueryOptions";
 import { CatalogDisciplinePreview } from "@/features/catalog/components/CatalogDisciplinePreview";
 
 export function DisciplineSamples() {
   const { t, i18n } = useTranslation();
   const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
-    ...catalogQueryOptions(
+    ...catalogSamplesQueryOptions(
       catalogLanguage(i18n.resolvedLanguage ?? "cs"),
-      "catalog/samples",
     ),
     placeholderData: keepPreviousData,
   });
