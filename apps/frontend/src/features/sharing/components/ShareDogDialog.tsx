@@ -18,9 +18,7 @@ import {
   Link,
   Modal,
   TextField,
-  toast,
 } from "@heroui/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { initials } from "@/lib/initials";
@@ -29,13 +27,9 @@ import { useSession } from "@/features/auth/hooks/useSession";
 import { DeleteDialog } from "@/features/disciplines/components/DeleteDialog";
 import type { DogProfile } from "@/features/dogs/api/dogProfileQueryOptions";
 
-import {
-  createDogShare,
-  type DogShare,
-  dogShareQueryOptions,
-  revokeDogShare,
-  sharePath,
-} from "../api/shareQueryOptions";
+import { type DogShare, sharePath } from "../api/shareQueryOptions";
+import { useCreateDogShare } from "../hooks/useCreateDogShare";
+import { useRevokeDogShare } from "../hooks/useRevokeDogShare";
 
 /**
  * Figma SH2 (no link yet), SH3 (link active), SH7b (archived dog) and SH10
@@ -52,30 +46,10 @@ export function ShareDogDialog({
 }) {
   const { t, i18n } = useTranslation();
   const { user } = useSession();
-  const client = useQueryClient();
-  const queryKey = dogShareQueryOptions(user?.id, dog.id).queryKey;
   const archived = Boolean(dog.archivedAt);
   const [confirming, setConfirming] = useState(false);
-  const create = useMutation({
-    mutationFn: () => createDogShare(dog.id),
-    onSuccess: (created) => client.setQueryData(queryKey, created),
-  });
-  const revoke = useMutation({
-    mutationFn: () => revokeDogShare(dog.id),
-    onSuccess: async () => {
-      client.setQueryData(queryKey, null);
-      setConfirming(false);
-      onClose();
-      // SH6: already confirmed, so no undo.
-      toast.success(
-        t(($) => $.sharing.stoppedToast),
-        {
-          description: t(($) => $.sharing.stoppedToastDescription),
-        },
-      );
-      await client.invalidateQueries({ queryKey });
-    },
-  });
+  const create = useCreateDogShare(dog.id);
+  const revoke = useRevokeDogShare(dog.id);
   const noPlan = dog.disciplines.every((item) => item.goalCount === 0);
   return (
     <>
@@ -243,7 +217,14 @@ export function ShareDogDialog({
         confirmLabel={t(($) => $.sharing.stop)}
         isPending={revoke.isPending}
         isError={revoke.isError}
-        onConfirm={() => revoke.mutate()}
+        onConfirm={() =>
+          revoke.mutate(undefined, {
+            onSuccess: () => {
+              setConfirming(false);
+              onClose();
+            },
+          })
+        }
       />
     </>
   );
