@@ -11,18 +11,23 @@ import { pluralForm } from "@/lib/plural";
 import { useSession } from "@/features/auth/hooks/useSession";
 import { eventsQueryOptions } from "@/features/events/api/eventsQueryOptions";
 import { useTour } from "@/features/onboarding/hooks/useTour";
-import { dogShareQueryOptions } from "@/features/sharing/api/shareQueryOptions";
 
 import { AssignDisciplineButton } from "./AssignDisciplineButton";
 import { AssignDisciplineDialog } from "./AssignDisciplineDialog";
 import { DogDisciplineCard, isDisciplineDone } from "./DogDisciplineCard";
-import { DogHeader } from "./DogHeader";
+import { DogHeader, type DogShareSlots } from "./DogHeader";
 import { DogStat } from "./DogStat";
 import { DoneSection } from "./DoneSection";
 import { NewDogDisciplineDialog } from "./NewDogDisciplineDialog";
 import { RestoreDogButton } from "./RestoreDogButton";
 
-export function DogProfileView({ dog }: { dog: DogProfile }) {
+export function DogProfileView({
+  dog,
+  share,
+}: {
+  dog: DogProfile;
+  share?: DogShareSlots;
+}) {
   const { t } = useTranslation();
   const { user } = useSession();
   const [week] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
@@ -47,7 +52,6 @@ export function DogProfileView({ dog }: { dog: DogProfile }) {
     0,
   );
   const archived = Boolean(dog.archivedAt);
-  const shared = Boolean(useQuery(dogShareQueryOptions(user?.id, dog.id)).data);
   // An archived dog is read-only: its history opens, but nothing is assigned.
   const assignButton = (className?: string) =>
     !archived && (
@@ -75,7 +79,7 @@ export function DogProfileView({ dog }: { dog: DogProfile }) {
                 {t(($) => $.dogArchive.archivedTitle, { name: dog.name })}
               </Alert.Title>
               <Alert.Description>
-                {shared
+                {share?.isShared
                   ? t(($) => $.sharing.archivedSharedDescription)
                   : t(($) => $.dogArchive.archivedDescription)}
               </Alert.Description>
@@ -85,7 +89,7 @@ export function DogProfileView({ dog }: { dog: DogProfile }) {
         </Alert>
       )}
       <div className="flex flex-col gap-8">
-        <DogHeader dog={dog} />
+        <DogHeader dog={dog} share={share} />
         {dog.disciplines.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4 md:gap-x-10">
             <DogStat
