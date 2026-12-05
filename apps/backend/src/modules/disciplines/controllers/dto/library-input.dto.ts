@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
   ArrayUnique,
@@ -7,8 +8,11 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
+  ValidateIf,
+  ValidateNested,
 } from "class-validator";
 import { CATEGORY_KEYS } from "@/shared/domain/discipline-catalog";
 
@@ -65,6 +69,17 @@ export class GoalInputDto {
   criterion?: string;
 }
 
+export class ExerciseStepDto {
+  @ApiProperty({ format: "uuid" })
+  @IsUUID("4")
+  id!: string;
+
+  @ApiProperty({ maxLength: 300 })
+  @IsString()
+  @MaxLength(300)
+  text!: string;
+}
+
 export class ExerciseInputDto {
   @ApiProperty({ example: "Přivolání od hračky", maxLength: NAME_MAX_LENGTH })
   @IsString()
@@ -80,6 +95,15 @@ export class ExerciseInputDto {
   @IsString()
   @MaxLength(TEXT_MAX_LENGTH)
   procedure?: string;
+
+  @ApiPropertyOptional({ type: [ExerciseStepDto], maxItems: 30 })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ArrayUnique((step: ExerciseStepDto) => step?.id)
+  @ValidateNested({ each: true })
+  @Type(() => ExerciseStepDto)
+  steps?: ExerciseStepDto[];
 }
 
 // Far above any real goal; bounds the work validation does on a request.

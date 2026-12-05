@@ -25,6 +25,7 @@ import type { Exercise } from "@/generated/prisma/client";
 import { User } from "@/shared/auth/decorators/user.decorator";
 import { Identity } from "@/shared/auth/domain/identity";
 import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.guard";
+import { exerciseSteps } from "@/shared/domain/exercise-steps";
 import { optionalText } from "@/shared/utils/optional-text";
 import { ExerciseInputDto } from "./dto/library-input.dto";
 
@@ -57,6 +58,9 @@ export class ExercisesController {
       data: {
         name: body.name.trim(),
         procedure: optionalText(body.procedure),
+        ...(body.steps !== undefined
+          ? { steps: exerciseSteps(body.steps) }
+          : {}),
       },
     });
 

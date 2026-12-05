@@ -94,7 +94,13 @@ export function DogDisciplineView({
     if (creating?.type === "exercise") {
       return api.post(
         `${base}/goals/${encodeURIComponent(creating.goalId)}/library-exercises`,
-        { json: { name: values.name, procedure: values.text } },
+        {
+          json: {
+            name: values.name,
+            procedure: values.text,
+            steps: values.steps,
+          },
+        },
       );
     }
     return api.post(`${base}/library-goals`, {
@@ -355,6 +361,7 @@ export function DogDisciplineView({
       )}
       {creating && (
         <LibraryItemDialog
+          withSteps={creating.type === "exercise"}
           isOpen
           onOpenChange={(open) => {
             if (!open) setCreating(null);
