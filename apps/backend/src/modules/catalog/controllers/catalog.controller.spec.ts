@@ -10,6 +10,7 @@ import {
   vi,
 } from "vitest";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import { CatalogService } from "@/modules/catalog/services/catalog.service";
 import { getSessionFromRequest } from "@/shared/auth/utils/get-session-from-request";
 import { CatalogController } from "./catalog.controller";
 
@@ -33,6 +34,7 @@ describe("/api/catalog", () => {
     const module = await Test.createTestingModule({
       controllers: [CatalogController],
       providers: [
+        CatalogService,
         { provide: PrismaService, useValue: prisma },
         { provide: "BetterAuth", useValue: {} },
       ],
