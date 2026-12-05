@@ -201,9 +201,7 @@ function LibraryItemForm({
                 autoComplete="off"
                 placeholder={labels.namePlaceholder}
               />
-              <FieldError className="text-danger-soft-foreground">
-                {errorMessage(fieldState.error?.message)}
-              </FieldError>
+              <FieldError>{errorMessage(fieldState.error?.message)}</FieldError>
             </TextField>
           )}
         />
@@ -223,9 +221,7 @@ function LibraryItemForm({
                 rows={4}
                 placeholder={labels.textPlaceholder}
               />
-              <FieldError className="text-danger-soft-foreground">
-                {errorMessage(fieldState.error?.message)}
-              </FieldError>
+              <FieldError>{errorMessage(fieldState.error?.message)}</FieldError>
             </TextField>
           )}
         />

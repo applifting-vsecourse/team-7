@@ -718,7 +718,7 @@ export function ScheduledExerciseDialog({
                               );
                             })}
                           </div>
-                          <FieldError className="text-danger-soft-foreground">
+                          <FieldError>
                             {fieldState.error &&
                               translateMessage(t, fieldState.error.message!)}
                           </FieldError>
@@ -752,7 +752,7 @@ export function ScheduledExerciseDialog({
                             rows={4}
                             placeholder={t(($) => $.training.notePlaceholder)}
                           />
-                          <FieldError className="text-danger-soft-foreground">
+                          <FieldError>
                             {fieldState.error &&
                               translateMessage(t, fieldState.error.message!)}
                           </FieldError>
