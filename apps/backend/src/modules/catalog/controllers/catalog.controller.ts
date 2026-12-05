@@ -23,16 +23,16 @@ import {
 } from "@nestjs/swagger";
 import type { Response } from "express";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import { CatalogService } from "@/modules/catalog/services/catalog.service";
 import { User } from "@/shared/auth/decorators/user.decorator";
 import { Identity } from "@/shared/auth/domain/identity";
 import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.guard";
+import { findCatalogDiscipline } from "@/shared/domain/discipline-catalog";
 import {
-  findCatalogDiscipline,
-  localizeCatalog,
-  type LocalizedCatalog,
-} from "@/shared/domain/discipline-catalog";
-import { localizeCatalogSamples } from "@/shared/domain/discipline-catalog/samples";
-import { CatalogCopyDto, CatalogLanguageDto } from "./dto/catalog.dto";
+  CatalogCopyDto,
+  CatalogDto,
+  CatalogLanguageDto,
+} from "./dto/catalog.dto";
 
 const isUniqueViolation = (error: unknown) =>
   (error as { code?: unknown } | null)?.code === "P2002";
@@ -47,21 +47,26 @@ const isUniqueViolation = (error: unknown) =>
   }),
 )
 export class CatalogController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly catalog: CatalogService,
+  ) {}
 
   // Public: the landing page shows it before sign-in.
   @Get()
   @ApiOperation({ summary: "Ready-made disciplines by category (public)" })
+  @ApiOkResponse({ type: CatalogDto })
   @ApiBadRequestResponse({ description: "Unsupported language" })
-  getCatalog(@Query() query: CatalogLanguageDto): LocalizedCatalog {
-    return localizeCatalog(query.lng);
+  getCatalog(@Query() query: CatalogLanguageDto): CatalogDto {
+    return this.catalog.getCatalog(query.lng);
   }
 
   @Get("samples")
   @ApiOperation({ summary: "Public landing samples in display order" })
+  @ApiOkResponse({ type: CatalogDto })
   @ApiBadRequestResponse({ description: "Unsupported language" })
-  getSamples(@Query() query: CatalogLanguageDto): LocalizedCatalog {
-    return localizeCatalogSamples(query.lng);
+  getSamples(@Query() query: CatalogLanguageDto): CatalogDto {
+    return this.catalog.getSamples(query.lng);
   }
 
   @Post(":key/copy")
