@@ -1,4 +1,3 @@
-import type { ExerciseStep } from "../schemas/exerciseStepsSchema";
 import type { LibraryItemValues } from "../schemas/libraryItemSchema";
 import {
   fireEvent,
@@ -10,6 +9,8 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { ExerciseStep } from "@/lib/exerciseSteps";
 
 import { LibraryItemDialog } from "./LibraryItemDialog";
 

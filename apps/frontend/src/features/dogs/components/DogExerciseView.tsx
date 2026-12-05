@@ -26,13 +26,13 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
+import { ExerciseSteps } from "@/components/ExerciseSteps";
 import { api } from "@/lib/api-client";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { disciplinesKey } from "@/features/disciplines/api/disciplinesQueryOptions";
 import { ContextLine } from "@/features/disciplines/components/ContextLine";
 import { EmptyState } from "@/features/disciplines/components/EmptyState";
-import { ExerciseSteps } from "@/features/disciplines/components/ExerciseSteps";
 import {
   eventsKey,
   planningExercisesKey,

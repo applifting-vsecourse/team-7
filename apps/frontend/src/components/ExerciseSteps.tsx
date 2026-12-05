@@ -1,8 +1,8 @@
 import { useId } from "react";
-import type { ExerciseStep } from "../schemas/exerciseStepsSchema";
 import { Checkbox } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import type { ExerciseStep } from "@/lib/exerciseSteps";
 import { cn } from "@/lib/utils";
 
 export function ExerciseSteps({
