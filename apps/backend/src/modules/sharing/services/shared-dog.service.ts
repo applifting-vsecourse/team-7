@@ -2,7 +2,13 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import type { Prisma } from "@/generated/prisma/client";
 import { DogAvatarsService } from "@/modules/dogs/avatars/avatars.service";
+import type {
+  SharedDog,
+  SharedExerciseDetail,
+  SharedExerciseInfo,
+} from "@/modules/sharing/domain/shared-dog";
 import { dogExerciseOrder } from "@/shared/domain/exercise-order";
+import { readExerciseSteps } from "@/shared/domain/exercise-steps";
 
 const DAY_MS = 86400000;
 
@@ -19,6 +25,26 @@ const exerciseSelect = {
   steps: true,
   goal: { select: goalSelect },
 } as const;
+
+type ExerciseRow = Prisma.ExerciseGetPayload<{
+  select: typeof exerciseSelect;
+}>;
+
+/** The exercise as a public response: listed fields only. */
+const toSharedExercise = (exercise: ExerciseRow): SharedExerciseInfo => ({
+  id: exercise.id,
+  name: exercise.name,
+  procedure: exercise.procedure,
+  steps: readExerciseSteps(exercise.steps),
+  goal: {
+    id: exercise.goal.id,
+    name: exercise.goal.name,
+    discipline: {
+      id: exercise.goal.discipline.id,
+      name: exercise.goal.discipline.name,
+    },
+  },
+});
 
 /** Completed exercise trainings, the only ones a shared link ever shows. */
 const completedTraining = (dogId: string) =>
@@ -45,7 +71,7 @@ export class SharedDogService {
     private readonly avatars: DogAvatarsService,
   ) {}
 
-  async getSummary(token: string, viewerId: string | null) {
+  async getSummary(token: string, viewerId: string | null): Promise<SharedDog> {
     const dog = await this.findSharedDog(token);
     const now = new Date();
     const since = new Date(now.getTime() - 30 * DAY_MS);
@@ -137,9 +163,15 @@ export class SharedDogService {
       overall.count += _count.rating;
     }
     const lastTraining = new Map(
-      latestTrainings.map(({ exerciseId, completedAt, ...result }) => [
-        exerciseId,
-        { completedAt: completedAt!, ...result },
+      latestTrainings.map((training) => [
+        training.exerciseId,
+        {
+          completedAt: training.completedAt!,
+          rating: training.rating,
+          successfulAttempts: training.successfulAttempts,
+          totalAttempts: training.totalAttempts,
+          note: training.note,
+        },
       ]),
     );
 
@@ -192,7 +224,10 @@ export class SharedDogService {
   }
 
   /** Same shape as the owner's `GET dogs/:dogId/exercises/:exerciseId`. */
-  async getExercise(token: string, exerciseId: string) {
+  async getExercise(
+    token: string,
+    exerciseId: string,
+  ): Promise<SharedExerciseDetail> {
     const {
       id: dogId,
       name,
@@ -233,13 +268,34 @@ export class SharedDogService {
     return {
       dog: { id: dogId, name, avatarVersion, archivedAt },
       exercise: {
-        ...assignment.exercise,
+        ...toSharedExercise(assignment.exercise),
         assigned: true,
         status: assignment.status,
         goalStatus: assignment.dogGoal.status,
       },
-      // Videos are never shared.
-      events: events.map((event) => ({ ...event, paused, hasVideo: false })),
+      events: events.map((event) => ({
+        id: event.id,
+        kind: "exercise",
+        dogId: event.dogId,
+        exerciseId: event.exerciseId!,
+        startsAt: event.startsAt,
+        durationMinutes: event.durationMinutes,
+        rating: event.rating,
+        successfulAttempts: event.successfulAttempts,
+        totalAttempts: event.totalAttempts,
+        elapsedSeconds: event.elapsedSeconds,
+        note: event.note,
+        completedAt: event.completedAt!,
+        dog: {
+          id: event.dog.id,
+          name: event.dog.name,
+          avatarVersion: event.dog.avatarVersion,
+        },
+        exercise: toSharedExercise(event.exercise!),
+        paused,
+        // Videos are never shared.
+        hasVideo: false,
+      })),
     };
   }
 
