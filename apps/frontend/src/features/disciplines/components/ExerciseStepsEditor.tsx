@@ -26,9 +26,8 @@ import {
 import { Controller, type Control, useFieldArray } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
+import { MAX_STEPS } from "@/lib/exerciseSteps";
 import { cn } from "@/lib/utils";
-
-import { MAX_STEPS } from "../schemas/exerciseStepsSchema";
 
 export function ExerciseStepsEditor({
   control,

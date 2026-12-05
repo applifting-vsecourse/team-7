@@ -2,8 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { api } from "@/lib/api-client";
-
-import { exerciseStepSchema } from "../schemas/exerciseStepsSchema";
+import { exerciseStepSchema } from "@/lib/exerciseSteps";
 
 const dogRefSchema = z.object({ id: z.string(), name: z.string() });
 export type DogRef = z.infer<typeof dogRefSchema>;

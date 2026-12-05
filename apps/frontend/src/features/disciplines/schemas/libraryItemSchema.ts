@@ -2,9 +2,8 @@ import { keyFromSelector } from "i18next";
 import { z } from "zod";
 
 import { messageSelectors } from "@/i18n/messages";
+import { exerciseStepsSchema } from "@/lib/exerciseSteps";
 import { capitalizeFirst } from "@/lib/utils";
-
-import { exerciseStepsSchema } from "./exerciseStepsSchema";
 
 // Mirrors the backend DTO limits in library-input.dto.ts.
 export const NAME_MAX_LENGTH = 100;
