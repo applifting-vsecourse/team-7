@@ -1,3 +1,4 @@
+import { HEADERS_METADATA } from "@nestjs/common/constants";
 import type { Request } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
@@ -40,4 +41,18 @@ describe("public shared dog controller", () => {
       ["token", null],
     ]);
   });
+
+  it.each(["getSummary", "getExercise"] as const)(
+    "forbids caching the %s response",
+    (method) => {
+      // Nest's @Header() metadata; the summary differs for the owner and a
+      // revoked link must not live on in any cache.
+      expect(
+        Reflect.getMetadata(
+          HEADERS_METADATA,
+          SharedDogController.prototype[method],
+        ),
+      ).toContainEqual({ name: "Cache-Control", value: "private, no-store" });
+    },
+  );
 });
