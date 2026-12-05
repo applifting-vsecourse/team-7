@@ -206,31 +206,60 @@ describe("shared dog (public link)", () => {
   });
 
   it("returns an exercise's completed history with notes and never videos", async () => {
+    const goal = {
+      id: "g1",
+      name: "Recall",
+      discipline: { id: "d1", name: "Obedience" },
+    };
+    const step = { id: "s1", text: "Call once." };
+    // Stored rows can carry more than the public page may show.
     const exercise = {
       id: "e1",
       name: "Come",
       procedure: null,
-      goal: {
-        id: "g1",
-        name: "Recall",
-        discipline: { id: "d1", name: "Obedience" },
-      },
+      steps: [{ ...step, internal: "x" }],
+      goal,
     };
+    const publicExercise = {
+      id: "e1",
+      name: "Come",
+      procedure: null,
+      steps: [step],
+      goal,
+    };
+    const startsAt = new Date("2026-11-30T08:00:00Z");
+    const completedAt = new Date("2026-11-30T08:10:00Z");
     prisma.dogExercise.findUnique.mockResolvedValue({
       status: "in_progress",
       dogGoal: { status: "paused" },
       exercise,
     } as never);
     prisma.scheduledExercise.findMany.mockResolvedValue([
-      { id: "t1", dogId: "dog-a", rating: 4, note: "Good focus" },
+      {
+        id: "t1",
+        kind: "exercise",
+        dogId: "dog-a",
+        exerciseId: "e1",
+        startsAt,
+        durationMinutes: 10,
+        rating: 4,
+        successfulAttempts: 3,
+        totalAttempts: 4,
+        elapsedSeconds: null,
+        note: "Good focus",
+        completedAt,
+        undoToken: "secret",
+        dog: { id: "dog-a", name: "Mája", avatarVersion: "v1", userId: "u" },
+        exercise,
+      },
     ] as never);
 
     const result = await service.getExercise("token", "e1");
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       dog: { id: "dog-a", name: "Mája", avatarVersion: "v1", archivedAt: null },
       exercise: {
-        ...exercise,
+        ...publicExercise,
         assigned: true,
         status: "in_progress",
         goalStatus: "paused",
@@ -238,9 +267,19 @@ describe("shared dog (public link)", () => {
       events: [
         {
           id: "t1",
+          kind: "exercise",
           dogId: "dog-a",
+          exerciseId: "e1",
+          startsAt,
+          durationMinutes: 10,
           rating: 4,
+          successfulAttempts: 3,
+          totalAttempts: 4,
+          elapsedSeconds: null,
           note: "Good focus",
+          completedAt,
+          dog: { id: "dog-a", name: "Mája", avatarVersion: "v1" },
+          exercise: publicExercise,
           paused: true,
           hasVideo: false,
         },

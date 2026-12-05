@@ -2,6 +2,10 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { randomBytes } from "node:crypto";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { findActiveDog } from "@/modules/dogs/domain/owned-dog";
+import type {
+  DogShare,
+  DogShareState,
+} from "@/modules/sharing/domain/shared-dog";
 
 const shareSelect = { token: true, createdAt: true } as const;
 
@@ -15,7 +19,7 @@ export const newShareToken = () => randomBytes(16).toString("base64url");
 export class DogShareService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async get(userId: string, dogId: string) {
+  async get(userId: string, dogId: string): Promise<DogShareState> {
     await this.assertOwner(userId, dogId);
     const share = await this.prisma.dogShare.findUnique({
       where: { dogId },
@@ -25,7 +29,7 @@ export class DogShareService {
   }
 
   /** Returns the existing link, or creates one; archived dogs get none (409). */
-  async create(userId: string, dogId: string) {
+  async create(userId: string, dogId: string): Promise<DogShare> {
     await findActiveDog(this.prisma, userId, dogId);
     const existing = await this.prisma.dogShare.findUnique({
       where: { dogId },
