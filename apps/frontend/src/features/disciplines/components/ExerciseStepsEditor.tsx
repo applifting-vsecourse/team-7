@@ -1,33 +1,16 @@
 import { useId, useRef } from "react";
 import type { LibraryItemValues } from "../schemas/libraryItemSchema";
-import {
-  ArrowDown,
-  ArrowUp,
-  EllipsisVertical,
-  Grip,
-  Plus,
-  TrashBin,
-} from "@gravity-ui/icons";
-import {
-  Alert,
-  Button,
-  Dropdown,
-  FieldError,
-  Label,
-  TextArea,
-  TextField,
-} from "@heroui/react";
-import {
-  DropIndicator,
-  GridList,
-  GridListItem,
-  useDragAndDrop,
-} from "react-aria-components";
-import { Controller, type Control, useFieldArray } from "react-hook-form";
+import { Plus } from "@gravity-ui/icons";
+import { Alert, Button } from "@heroui/react";
+import { DropIndicator, GridList, useDragAndDrop } from "react-aria-components";
+import { type Control, useFieldArray } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { MAX_STEPS } from "@/lib/exerciseSteps";
 import { cn } from "@/lib/utils";
+
+import { stepDropIndex } from "../lib/stepOrder";
+import { ExerciseStepRow } from "./ExerciseStepRow";
 
 export function ExerciseStepsEditor({
   control,
@@ -68,9 +51,10 @@ export function ExerciseStepsEditor({
       const from = fields.findIndex((step) => keys.has(step.id));
       const targetIndex = fields.findIndex((step) => step.id === target.key);
       if (from < 0 || targetIndex < 0) return;
-      const insertion = targetIndex + (target.dropPosition === "after" ? 1 : 0);
-      const to = insertion - (from < insertion ? 1 : 0);
-      move(from, Math.min(fields.length - 1, Math.max(0, to)));
+      move(
+        from,
+        stepDropIndex(from, targetIndex, target.dropPosition, fields.length),
+      );
     },
     renderDropIndicator: (target) => (
       <DropIndicator
@@ -97,151 +81,18 @@ export function ExerciseStepsEditor({
           className="-my-1.5 flex flex-col"
         >
           {fields.map((step, index) => (
-            <GridListItem
+            <ExerciseStepRow
               key={step.fieldKey}
-              id={step.id}
-              textValue={t(($) => $.exerciseSteps.stepLabel, {
-                number: index + 1,
-              })}
-              className={({ isDragging, isFocusVisible }) =>
-                cn(
-                  "flex items-start gap-2 rounded-xl py-1.5 outline-none",
-                  isDragging && "opacity-50",
-                  isFocusVisible && "focus-ring",
-                )
-              }
-            >
-              <Button
-                slot="drag"
-                type="button"
-                variant="ghost"
-                size="sm"
-                isIconOnly
-                isDisabled={isDisabled || fields.length < 2}
-                className="h-9 w-4 min-w-4 cursor-grab touch-none"
-                aria-label={t(($) => $.exerciseSteps.drag, {
-                  number: index + 1,
-                })}
-              >
-                <Grip className="size-4 text-muted" aria-hidden="true" />
-              </Button>
-              <span className="flex h-9 w-6 shrink-0 items-center justify-end text-sm">
-                {index + 1}.
-              </span>
-              <Controller
-                control={control}
-                name={`steps.${index}.text`}
-                render={({ field: { ref, ...field }, fieldState }) => (
-                  <TextField
-                    {...field}
-                    isDisabled={isDisabled}
-                    isInvalid={fieldState.invalid}
-                    className="min-w-0 flex-1"
-                  >
-                    <Label className="sr-only">
-                      {t(($) => $.exerciseSteps.stepLabel, {
-                        number: index + 1,
-                      })}
-                    </Label>
-                    <TextArea
-                      ref={(element) => {
-                        ref(element);
-                        // GridList mounts new inputs after its collection pass,
-                        // after useFieldArray has already tried to focus them.
-                        if (element && pendingFocus.current === step.id) {
-                          queueMicrotask(() => {
-                            if (
-                              element.isConnected &&
-                              pendingFocus.current === step.id
-                            ) {
-                              element.focus();
-                              pendingFocus.current = null;
-                            }
-                          });
-                        }
-                      }}
-                      rows={1}
-                      className="field-sizing-content min-h-9 resize-none"
-                      placeholder={t(($) => $.exerciseSteps.placeholder)}
-                      onKeyDown={(event) => {
-                        // Text editing stays in the field; the grid owns keys
-                        // only while its drag handle or row is focused.
-                        if (event.key !== "Escape") event.stopPropagation();
-                        if (
-                          event.key === "Enter" &&
-                          !event.shiftKey &&
-                          !event.nativeEvent.isComposing
-                        ) {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          add();
-                        }
-                      }}
-                    />
-                    <FieldError>
-                      {fieldState.error &&
-                        t(($) => $.exerciseSteps.tooLong, {
-                          count: (field.value ?? "").trim().length,
-                        })}
-                    </FieldError>
-                  </TextField>
-                )}
-              />
-              <Dropdown>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="md"
-                  isIconOnly
-                  isDisabled={isDisabled}
-                  aria-label={t(($) => $.exerciseSteps.menu, {
-                    number: index + 1,
-                  })}
-                >
-                  <EllipsisVertical className="size-4" aria-hidden="true" />
-                </Button>
-                <Dropdown.Popover placement="bottom end">
-                  <Dropdown.Menu
-                    disabledKeys={[
-                      ...(index === 0 ? ["up"] : []),
-                      ...(index === fields.length - 1 ? ["down"] : []),
-                    ]}
-                    onAction={(key) => {
-                      if (key === "delete") {
-                        remove(index);
-                      } else if (key === "up" && index > 0) {
-                        move(index, index - 1);
-                      } else if (key === "down" && index < fields.length - 1) {
-                        move(index, index + 1);
-                      }
-                    }}
-                  >
-                    <Dropdown.Item
-                      id="up"
-                      textValue={t(($) => $.exerciseSteps.moveUp)}
-                    >
-                      <ArrowUp className="size-4" aria-hidden="true" />
-                      <Label>{t(($) => $.exerciseSteps.moveUp)}</Label>
-                    </Dropdown.Item>
-                    <Dropdown.Item
-                      id="down"
-                      textValue={t(($) => $.exerciseSteps.moveDown)}
-                    >
-                      <ArrowDown className="size-4" aria-hidden="true" />
-                      <Label>{t(($) => $.exerciseSteps.moveDown)}</Label>
-                    </Dropdown.Item>
-                    <Dropdown.Item
-                      id="delete"
-                      variant="danger"
-                      textValue={t(($) => $.exerciseSteps.delete)}
-                    >
-                      <TrashBin className="size-4" aria-hidden="true" />
-                      <Label>{t(($) => $.exerciseSteps.delete)}</Label>
-                    </Dropdown.Item>
-                  </Dropdown.Menu>
-                </Dropdown.Popover>
-              </Dropdown>
-            </GridListItem>
+              control={control}
+              stepId={step.id}
+              index={index}
+              count={fields.length}
+              isDisabled={isDisabled}
+              pendingFocus={pendingFocus}
+              onAdd={add}
+              onMove={(to) => move(index, to)}
+              onRemove={() => remove(index)}
+            />
           ))}
         </GridList>
       ) : (
