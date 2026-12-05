@@ -26,7 +26,6 @@ describe("/api/catalog", () => {
   let url: string;
   const getSession = vi.mocked(getSessionFromRequest);
   const prisma = {
-    catalogSample: { findMany: vi.fn() },
     discipline: { findUnique: vi.fn(), create: vi.fn() },
   };
 
@@ -81,24 +80,17 @@ describe("/api/catalog", () => {
       });
     });
 
-    it("uses database membership and limits each category to three samples", async () => {
+    it("serves the landing samples, three per category", async () => {
       getSession.mockResolvedValue(null);
-      prisma.catalogSample.findMany.mockResolvedValue(
-        ["puppy", "calm", "tricks", "obedience"].map((disciplineKey) => ({
-          disciplineKey,
-          categoryKey: "everyday",
-        })),
-      );
+
       const response = await fetch(url + "/samples?lng=en");
-      expect(response.status).toBe(200);
       const { categories } = await response.json();
-      expect(categories).toHaveLength(1);
+
+      expect(response.status).toBe(200);
+      expect(categories).toHaveLength(5);
       expect(
         categories[0].disciplines.map((d: { key: string }) => d.key),
-      ).toEqual(["puppy", "calm", "tricks"]);
-      expect(prisma.catalogSample.findMany).toHaveBeenCalledWith({
-        orderBy: { position: "asc" },
-      });
+      ).toEqual(["obedience", "recall", "puppy"]);
     });
 
     it("returns English for lng=en", async () => {
