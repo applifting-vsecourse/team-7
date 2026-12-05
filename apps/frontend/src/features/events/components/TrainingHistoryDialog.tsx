@@ -3,10 +3,10 @@ import { CircleCheck, Stopwatch } from "@gravity-ui/icons";
 import { Chip, Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import { ExerciseSteps } from "@/components/ExerciseSteps";
 import { transitionName } from "@/lib/utils";
 
 import { formatTimer } from "@/features/clicker/atoms/clickerAtom";
-import { ExerciseSteps } from "@/features/disciplines/components/ExerciseSteps";
 import { DogStat } from "@/features/dogs/components/DogStat";
 import { ExerciseVideos } from "@/features/videos/components/ExerciseVideos";
 

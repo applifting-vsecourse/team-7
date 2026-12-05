@@ -37,6 +37,7 @@ import { useAtom } from "jotai";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
+import { ExerciseSteps } from "@/components/ExerciseSteps";
 import { translateMessage } from "@/i18n/messages";
 import { transitionName } from "@/lib/utils";
 
@@ -46,7 +47,6 @@ import {
   formatTimer,
   type Measurement,
 } from "@/features/clicker/atoms/clickerAtom";
-import { ExerciseSteps } from "@/features/disciplines/components/ExerciseSteps";
 import { DogStat } from "@/features/dogs/components/DogStat";
 import { ExerciseVideos } from "@/features/videos/components/ExerciseVideos";
 
