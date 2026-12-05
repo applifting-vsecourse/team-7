@@ -7,6 +7,7 @@ import type {
   SharedExerciseDetail,
   SharedExerciseInfo,
 } from "@/modules/sharing/domain/shared-dog";
+import { sharedSummary } from "@/modules/sharing/domain/shared-summary";
 import { dogExerciseOrder } from "@/shared/domain/exercise-order";
 import { readExerciseSteps } from "@/shared/domain/exercise-steps";
 
@@ -55,10 +56,6 @@ const completedTraining = (dogId: string) =>
     completedAt: { not: null },
   }) satisfies Prisma.ScheduledExerciseWhereInput;
 
-type Rating = { total: number; count: number };
-const average = (rating: Rating | undefined) =>
-  rating?.count ? rating.total / rating.count : null;
-
 /**
  * The public, read-only view behind a share token. It never checks the plan:
  * links of archived or locked dogs keep working until revoked. Every unknown
@@ -97,12 +94,11 @@ export class SharedDogService {
         },
       }),
     ]);
-    // A discipline without assigned goals is neither shown nor counted.
+    // Only disciplines with assigned goals are shown, so only they are queried.
     const withGoals = new Set(dogGoals.map(({ goal }) => goal.disciplineId));
-    const disciplines = dogDisciplines
-      .map(({ discipline }) => discipline)
-      .filter(({ id }) => withGoals.has(id));
-    const disciplineIds = disciplines.map(({ id }) => id);
+    const disciplineIds = dogDisciplines
+      .map(({ discipline }) => discipline.id)
+      .filter((id) => withGoals.has(id));
     const exerciseIds = dogGoals.flatMap(({ exercises }) =>
       exercises.map(({ exercise }) => exercise.id),
     );
@@ -147,80 +143,33 @@ export class SharedDogService {
         }),
       ]);
 
-    const disciplineByExercise = new Map(
-      libraryExercises.map(({ id, goal }) => [id, goal.disciplineId]),
-    );
-    const ratings = new Map<string, Rating>();
-    const overall: Rating = { total: 0, count: 0 };
-    for (const { exerciseId, _sum, _count } of recentRatings) {
-      const disciplineId = disciplineByExercise.get(exerciseId ?? "");
-      if (!disciplineId) continue;
-      const rating = ratings.get(disciplineId) ?? { total: 0, count: 0 };
-      rating.total += _sum.rating ?? 0;
-      rating.count += _count.rating;
-      ratings.set(disciplineId, rating);
-      overall.total += _sum.rating ?? 0;
-      overall.count += _count.rating;
-    }
-    const lastTraining = new Map(
-      latestTrainings.map((training) => [
-        training.exerciseId,
-        {
-          completedAt: training.completedAt!,
-          rating: training.rating,
-          successfulAttempts: training.successfulAttempts,
-          totalAttempts: training.totalAttempts,
-          note: training.note,
-        },
-      ]),
-    );
-
-    const sections = disciplines.map((discipline) => {
-      const goals = dogGoals
-        .filter(({ goal }) => goal.disciplineId === discipline.id)
-        .map(({ status, goal, exercises }) => ({
-          id: goal.id,
-          name: goal.name,
-          status,
-          exercises: exercises.map(({ status, exercise }) => ({
-            id: exercise.id,
-            name: exercise.name,
-            status,
-            lastTraining: lastTraining.get(exercise.id) ?? null,
-          })),
-        }));
-      return {
-        id: discipline.id,
-        name: discipline.name,
-        goalCount: goals.length,
-        completedGoalCount: goals.filter(({ status }) => status === "completed")
-          .length,
-        averageRating: average(ratings.get(discipline.id)),
-        goals,
-      };
-    });
-
-    const isOwner = viewerId !== null && viewerId === dog.userId;
-    return {
-      viewer: { isOwner, dogId: isOwner ? dog.id : null },
-      handler: { name: dog.user.name },
+    return sharedSummary({
       dog: {
+        id: dog.id,
+        userId: dog.userId,
+        handlerName: dog.user.name,
         name: dog.name,
         breed: dog.breed,
         birthDate: dog.birthDate,
         avatarVersion: dog.avatarVersion,
       },
-      stats: {
-        disciplineCount: sections.length,
-        goalCount: sections.reduce((sum, item) => sum + item.goalCount, 0),
-        completedGoalCount: sections.reduce(
-          (sum, item) => sum + item.completedGoalCount,
-          0,
-        ),
-        averageRating: average(overall),
-      },
-      disciplines: sections,
-    };
+      viewerId,
+      disciplines: dogDisciplines.map(({ discipline }) => discipline),
+      goals: dogGoals,
+      recentRatings: recentRatings.map(({ exerciseId, _sum, _count }) => ({
+        exerciseId,
+        total: _sum.rating ?? 0,
+        count: _count.rating,
+      })),
+      latestTrainings: latestTrainings.map((training) => ({
+        ...training,
+        completedAt: training.completedAt!,
+      })),
+      libraryExercises: libraryExercises.map(({ id, goal }) => ({
+        id,
+        disciplineId: goal.disciplineId,
+      })),
+    });
   }
 
   /** Same shape as the owner's `GET dogs/:dogId/exercises/:exerciseId`. */
