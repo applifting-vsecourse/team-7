@@ -129,12 +129,16 @@ vi.mock("@/lib/api-client", () => ({
             id: "d1",
             name: "Obedience",
             description: null,
+            category: null,
+            catalogKey: null,
+            dogCount: 0,
             dogs: [],
             goals: [
               {
                 id: "g1",
                 name: "Reliable recall",
                 criterion: null,
+                dogCount: 0,
                 dogs: [],
                 exercises: [{ ...exercise, dogCount: 1 }],
               },
