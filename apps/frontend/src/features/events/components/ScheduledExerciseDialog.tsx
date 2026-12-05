@@ -53,6 +53,7 @@ import { ExerciseVideos } from "@/features/videos/components/ExerciseVideos";
 import { checkedExerciseStepsAtom } from "../atoms/checkedExerciseStepsAtom";
 import { useEventAction } from "../hooks/useEventAction";
 import { isDuplicateDayError } from "../hooks/useMoveEvent";
+import { withCheckedSteps } from "../lib/checkedSteps";
 import { recurrenceDates, sameRepeatRule } from "../lib/recurrence";
 import {
   eventResultSchema,
@@ -482,12 +483,14 @@ export function ScheduledExerciseDialog({
                               const ids = new Set(current[checklistKey] ?? []);
                               if (checked) ids.add(id);
                               else ids.delete(id);
-                              return {
-                                ...current,
-                                [checklistKey]: (event.exercise?.steps ?? [])
-                                  .filter((step) => ids.has(step.id))
-                                  .map((step) => step.id),
-                              };
+                              return withCheckedSteps(
+                                current,
+                                checklistKey,
+                                (event.exercise?.steps ?? []).map(
+                                  (step) => step.id,
+                                ),
+                                ids,
+                              );
                             })
                         : undefined
                     }
