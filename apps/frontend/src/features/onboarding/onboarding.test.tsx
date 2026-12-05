@@ -81,11 +81,15 @@ const recall = {
   id: "recall",
   name: "Reliable recall",
   description: null,
+  category: null,
+  catalogKey: null,
+  dogCount: 0,
   goals: [
     {
       id: "home",
       name: "Recall at home",
       criterion: null,
+      dogCount: 0,
       exercises: [
         { id: "on-name", name: "On name", procedure: null, dogCount: 0 },
       ],
