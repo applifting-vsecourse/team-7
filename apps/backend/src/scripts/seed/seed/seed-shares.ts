@@ -1,6 +1,6 @@
 import { PrismaService } from "@/core/prisma/prisma.service";
 
-/** Fixed so the demo link is known: /shared/seed-share-caffeinated-duck */
+/** Fixed so the demo link is known: /s/seed-share-caffeinated-duck */
 export const SEED_SHARE_TOKEN = "seed-share-caffeinated-duck";
 const SEED_SHARE_OWNER = "caffeinatedduck@example.com";
 
