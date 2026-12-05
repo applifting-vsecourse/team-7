@@ -31,6 +31,7 @@ import {
   localizeCatalog,
   type LocalizedCatalog,
 } from "@/shared/domain/discipline-catalog";
+import { localizeCatalogSamples } from "@/shared/domain/discipline-catalog/samples";
 import { CatalogCopyDto, CatalogLanguageDto } from "./dto/catalog.dto";
 
 const isUniqueViolation = (error: unknown) =>
@@ -58,28 +59,9 @@ export class CatalogController {
 
   @Get("samples")
   @ApiOperation({ summary: "Public landing samples in display order" })
-  async getSamples(
-    @Query() query: CatalogLanguageDto,
-  ): Promise<LocalizedCatalog> {
-    const rows = await this.prisma.catalogSample.findMany({
-      orderBy: { position: "asc" },
-    });
-    const { categories } = localizeCatalog(query.lng);
-    const groups = new Map<string, LocalizedCatalog["categories"][number]>();
-    for (const row of rows) {
-      const category = categories.find(({ key }) => key === row.categoryKey);
-      const discipline = category?.disciplines.find(
-        ({ key }) => key === row.disciplineKey,
-      );
-      if (!category || !discipline) continue;
-      const group = groups.get(category.key) ?? {
-        ...category,
-        disciplines: [],
-      };
-      if (group.disciplines.length < 3) group.disciplines.push(discipline);
-      groups.set(category.key, group);
-    }
-    return { categories: Array.from(groups.values()) };
+  @ApiBadRequestResponse({ description: "Unsupported language" })
+  getSamples(@Query() query: CatalogLanguageDto): LocalizedCatalog {
+    return localizeCatalogSamples(query.lng);
   }
 
   @Post(":key/copy")
