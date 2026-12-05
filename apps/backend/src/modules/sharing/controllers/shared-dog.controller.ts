@@ -1,5 +1,10 @@
 import { Controller, Get, Headers, Param, Req, Res } from "@nestjs/common";
-import { ApiNotFoundResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import {
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from "@nestjs/swagger";
 import type { Request, Response } from "express";
 import { sendAvatar } from "@/modules/dogs/avatars/send-avatar";
 import { SharedDogService } from "@/modules/sharing/services/shared-dog.service";
@@ -8,6 +13,7 @@ import {
   InjectBetterAuth,
 } from "@/shared/auth/providers/better-auth.provider";
 import { getSessionFromRequest } from "@/shared/auth/utils/get-session-from-request";
+import { SharedDogDto, SharedExerciseDetailDto } from "./dto/sharing.dto";
 
 /** Public, read-only: no auth guard. Unknown or revoked tokens are 404. */
 @ApiTags("sharing")
@@ -21,7 +27,11 @@ export class SharedDogController {
 
   @Get()
   @ApiOperation({ summary: "Get a shared dog's progress (public link)" })
-  async getSummary(@Param("token") token: string, @Req() request: Request) {
+  @ApiOkResponse({ type: SharedDogDto })
+  async getSummary(
+    @Param("token") token: string,
+    @Req() request: Request,
+  ): Promise<SharedDogDto> {
     return this.shared.getSummary(token, await this.viewerId(request));
   }
 
@@ -29,10 +39,11 @@ export class SharedDogController {
   @ApiOperation({
     summary: "Get a shared dog's exercise and its completed trainings",
   })
+  @ApiOkResponse({ type: SharedExerciseDetailDto })
   getExercise(
     @Param("token") token: string,
     @Param("exerciseId") exerciseId: string,
-  ) {
+  ): Promise<SharedExerciseDetailDto> {
     return this.shared.getExercise(token, exerciseId);
   }
 
