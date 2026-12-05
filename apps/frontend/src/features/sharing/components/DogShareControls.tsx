@@ -1,0 +1,77 @@
+import { type ReactNode, useState } from "react";
+import { Link as LinkIcon } from "@gravity-ui/icons";
+import { Button, Chip } from "@heroui/react";
+import { useQuery } from "@tanstack/react-query";
+import { useSearch } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+
+import { useSession } from "@/features/auth/hooks/useSession";
+import type { DogProfile } from "@/features/dogs/api/dogProfileQueryOptions";
+import type { DogShareSlots } from "@/features/dogs/components/DogHeader";
+
+import { dogShareQueryOptions } from "../api/shareQueryOptions";
+import { ShareDogDialog } from "./ShareDogDialog";
+
+/**
+ * The dog profile's sharing controls. The route hands the chip and button to
+ * the profile, so `dogs` doesn't depend on `sharing`; the dialog renders here.
+ */
+export function DogShareControls({
+  dog,
+  children,
+}: {
+  dog: DogProfile;
+  children: (share: DogShareSlots) => ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { user } = useSession();
+  // "Spravovat sdílení" on the shared page (SH8b) opens the dialog.
+  const openShare = useSearch({
+    strict: false,
+    select: (search) => search.share,
+  });
+  const [isOpen, setIsOpen] = useState(Boolean(openShare));
+  const share = useQuery(dogShareQueryOptions(user?.id, dog.id));
+  const archived = Boolean(dog.archivedAt);
+
+  return (
+    <>
+      {children({
+        isShared: Boolean(share.data),
+        // SH7: on an archived dog the chip is the way to the link.
+        chip: share.data ? (
+          <button
+            type="button"
+            className="rounded-xl outline-none focus-visible:focus-ring"
+            onClick={() => setIsOpen(true)}
+          >
+            <Chip color="accent" variant="soft" size="sm">
+              <LinkIcon className="size-3" aria-hidden="true" />
+              <Chip.Label>{t(($) => $.sharing.sharedChip)}</Chip.Label>
+            </Chip>
+          </button>
+        ) : null,
+        // An archived dog gets no new link (SH7).
+        button: archived ? null : (
+          <Button
+            variant="outline"
+            className="flex-1 md:flex-none"
+            isDisabled={share.isPending}
+            onPress={() => setIsOpen(true)}
+          >
+            <LinkIcon className="size-4" aria-hidden="true" />
+            {t(($) => $.sharing.share)}
+          </Button>
+        ),
+      })}
+      {/* If the link couldn't be loaded, creating one returns the existing link. */}
+      {isOpen && !share.isPending && (
+        <ShareDogDialog
+          dog={dog}
+          share={share.data ?? null}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
+    </>
+  );
+}
