@@ -70,7 +70,7 @@ export function LandingPage() {
 
       <section
         aria-labelledby="landing-features"
-        className="flex w-full max-w-content flex-col gap-10 rounded-3xl bg-surface px-6 py-16 md:px-16"
+        className="flex w-full max-w-content flex-col gap-10 px-6 py-16 sm:px-10 md:px-16"
       >
         <div className="flex max-w-2xl flex-col gap-3">
           <h2
