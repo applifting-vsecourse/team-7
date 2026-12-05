@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { pluralForm } from "@/lib/plural";
 
+/** Read-only card of a catalog discipline: name, goal and exercise counts, goals. */
 export function CatalogDisciplinePreview({
   discipline,
 }: {
@@ -17,7 +18,7 @@ export function CatalogDisciplinePreview({
   );
 
   return (
-    <li className="flex min-w-0 flex-col gap-4 rounded-2xl bg-background p-4 shadow-card">
+    <article className="flex flex-col gap-4 rounded-2xl bg-background p-4 shadow-card">
       <div className="flex flex-col gap-1">
         <h3 className="text-xl leading-7 font-semibold tracking-tight">
           {discipline.name}
@@ -50,6 +51,6 @@ export function CatalogDisciplinePreview({
           </li>
         ))}
       </ul>
-    </li>
+    </article>
   );
 }
