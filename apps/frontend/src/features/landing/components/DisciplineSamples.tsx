@@ -96,10 +96,9 @@ export function DisciplineSamples() {
           <Tabs.Panel key={sample.key} id={sample.key} className="mt-0 p-0">
             <ul className="grid items-start gap-4 period-transition md:grid-cols-3 md:gap-6">
               {sample.disciplines.map((discipline) => (
-                <CatalogDisciplinePreview
-                  key={discipline.key}
-                  discipline={discipline}
-                />
+                <li key={discipline.key} className="min-w-0">
+                  <CatalogDisciplinePreview discipline={discipline} />
+                </li>
               ))}
             </ul>
           </Tabs.Panel>
