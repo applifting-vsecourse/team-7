@@ -73,13 +73,18 @@ export function DisciplineSamples() {
           );
         }}
       >
+        {/* Tabs hug their names and wrap onto more rows on phones, so every
+            category stays reachable without scrolling sideways. */}
         <Tabs.ListContainer className="w-fit max-w-full">
-          <Tabs.List aria-labelledby="landing-samples" className="gap-0.5">
+          <Tabs.List
+            aria-labelledby="landing-samples"
+            className="flex-wrap gap-0.5"
+          >
             {samples.map(({ key, name }) => (
               <Tabs.Tab
                 key={key}
                 id={key}
-                className="h-9 w-auto shrink-0 px-3 whitespace-nowrap"
+                className="h-auto min-h-9 w-auto px-3 py-1.5 leading-5"
               >
                 {name}
                 <Tabs.Indicator />
