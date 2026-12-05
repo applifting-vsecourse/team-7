@@ -405,6 +405,12 @@
       "confirm": "Delete",
       "error": "Deleting failed. Please try again."
     },
+    "discardDialog": {
+      "title": "Discard unsaved changes?",
+      "body": "Your changes won't be saved.",
+      "confirm": "Discard",
+      "keepEditing": "Keep editing"
+    },
     "createdToast": "Discipline {{name}} was created",
     "deletedToast": "Discipline {{name}} was deleted",
     "dogGoalsOf": {
