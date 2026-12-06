@@ -32,12 +32,26 @@ export type CatalogLanguage = "cs" | "en";
 export const catalogLanguage = (lng: string): CatalogLanguage =>
   lng.startsWith("en") ? "en" : "cs";
 
+const fetchCategories = async (
+  resource: string,
+  lng: CatalogLanguage,
+  signal: AbortSignal,
+) =>
+  catalogSchema.parse(
+    await api.get(resource, { searchParams: { lng }, signal }).json(),
+  ).categories;
+
+// Both lists change only with a deploy, so they never go stale in a session.
 export const catalogQueryOptions = (lng: CatalogLanguage) =>
   queryOptions({
     queryKey: ["catalog", lng],
-    queryFn: async ({ signal }) =>
-      catalogSchema.parse(
-        await api.get("catalog", { searchParams: { lng }, signal }).json(),
-      ).categories,
+    queryFn: ({ signal }) => fetchCategories("catalog", lng, signal),
+    staleTime: Infinity,
+  });
+
+export const catalogSamplesQueryOptions = (lng: CatalogLanguage) =>
+  queryOptions({
+    queryKey: ["catalog", "samples", lng],
+    queryFn: ({ signal }) => fetchCategories("catalog/samples", lng, signal),
     staleTime: Infinity,
   });

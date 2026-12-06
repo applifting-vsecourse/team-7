@@ -31,7 +31,7 @@ export function LandingPage() {
   return (
     <Layout
       title={t(($) => $.landing.title)}
-      className="flex-col items-center justify-start gap-4 sm:gap-8"
+      className="flex-col items-center justify-start gap-4 bg-background sm:gap-8"
     >
       <section className="relative isolate mt-2 w-full max-w-content overflow-clip rounded-3xl bg-background sm:mt-4">
         <img
@@ -70,7 +70,7 @@ export function LandingPage() {
 
       <section
         aria-labelledby="landing-features"
-        className="flex w-full max-w-content flex-col gap-10 rounded-3xl bg-background px-6 py-16 sm:px-10 md:px-16"
+        className="flex w-full max-w-content flex-col gap-10 px-6 py-16 sm:px-10 md:px-16"
       >
         <div className="flex max-w-2xl flex-col gap-3">
           <h2
