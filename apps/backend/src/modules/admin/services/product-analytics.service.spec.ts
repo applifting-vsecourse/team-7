@@ -21,6 +21,8 @@ describe("product analytics service", () => {
     { from: "2026-11-15", to: "2026-11-02" },
     { from: "2025-11-01", to: "2026-11-02" },
     { from: "2026-13-01", to: "2026-13-02" },
+    { from: "2026-02-30", to: "2026-03-05" },
+    { from: "2026-02-01", to: "2026-02-31" },
   ])("rejects an invalid period %o", async (period) => {
     await expect(
       service.metrics({ ...range, ...period }),

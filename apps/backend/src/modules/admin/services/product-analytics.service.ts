@@ -19,6 +19,15 @@ export const EVENT_LIST_LIMIT = 20;
 const utc = (day: string, offsetDays = 0) =>
   new Date(Date.parse(shiftDay(day, offsetDays)));
 
+// Date.parse rolls a day that doesn't exist over ("2026-02-30" is 2 March),
+// so a real day is one that formats back to itself.
+const isCalendarDay = (day: string) => {
+  const time = Date.parse(day);
+  return (
+    !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === day
+  );
+};
+
 @Injectable()
 export class ProductAnalyticsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -81,7 +90,7 @@ export class ProductAnalyticsService {
   private validate({ from, to }: AnalyticsRange) {
     const start = Date.parse(from);
     const end = Date.parse(to);
-    if (Number.isNaN(start) || Number.isNaN(end) || start > end)
+    if (!isCalendarDay(from) || !isCalendarDay(to) || start > end)
       throw new BadRequestException("Choose a valid period");
     if ((end - start) / dayMs + 1 > MAX_PERIOD_DAYS)
       throw new BadRequestException(

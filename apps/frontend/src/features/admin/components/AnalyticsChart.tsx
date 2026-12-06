@@ -32,10 +32,7 @@ export function AnalyticsChart({
 }) {
   const headingId = useId();
   return (
-    <figure
-      aria-labelledby={headingId}
-      className="flex min-w-0 flex-col gap-3 rounded-2xl bg-background p-4 shadow-surface"
-    >
+    <figure aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
       <figcaption id={headingId} className="text-sm leading-6 font-medium">
         {title}
       </figcaption>

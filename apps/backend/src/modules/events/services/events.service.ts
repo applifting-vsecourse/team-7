@@ -319,7 +319,8 @@ export class EventsService {
         throw new BadRequestException("A lesson has no rating or note");
       if (!lesson && result.rating === undefined)
         throw new BadRequestException("Rate the exercise from 1 to 5");
-      // Only the first save counts; editing a result is not new activity.
+      // Editing a saved result is not new activity. Saving a reopened result
+      // again counts as a new save; metrics count users, not saves.
       if (!event.completedAt)
         await recordAnalyticsEvent(
           tx,
