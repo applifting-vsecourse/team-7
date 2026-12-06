@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from "react";
 import { Link as LinkIcon } from "@gravity-ui/icons";
-import { Button, Chip } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { useSession } from "@/features/auth/hooks/useSession";
@@ -31,6 +31,18 @@ export function DogShareControls({
     select: (search) => search.share,
   });
   const [isOpen, setIsOpen] = useState(Boolean(openShare));
+  const navigate = useNavigate();
+  const close = () => {
+    setIsOpen(false);
+    // Drop ?share so a reload or Back doesn't reopen the dialog.
+    if (openShare) {
+      void navigate({
+        to: ".",
+        search: (prev) => ({ ...prev, share: undefined }),
+        replace: true,
+      });
+    }
+  };
   const share = useQuery(dogShareQueryOptions(user?.id, dog.id));
   const archived = Boolean(dog.archivedAt);
 
@@ -40,16 +52,10 @@ export function DogShareControls({
         isShared: Boolean(share.data),
         // SH7: on an archived dog the chip is the way to the link.
         chip: share.data ? (
-          <button
-            type="button"
-            className="rounded-xl outline-none focus-visible:focus-ring"
-            onClick={() => setIsOpen(true)}
-          >
-            <Chip color="accent" variant="soft" size="sm">
-              <LinkIcon className="size-3" aria-hidden="true" />
-              <Chip.Label>{t(($) => $.sharing.sharedChip)}</Chip.Label>
-            </Chip>
-          </button>
+          <Button variant="secondary" size="sm" onPress={() => setIsOpen(true)}>
+            <LinkIcon className="size-3" aria-hidden="true" />
+            {t(($) => $.sharing.sharedChip)}
+          </Button>
         ) : null,
         // An archived dog gets no new link (SH7).
         button: archived ? null : (
@@ -65,12 +71,8 @@ export function DogShareControls({
         ),
       })}
       {/* If the link couldn't be loaded, creating one returns the existing link. */}
-      {isOpen && !share.isPending && (
-        <ShareDogDialog
-          dog={dog}
-          share={share.data ?? null}
-          onClose={() => setIsOpen(false)}
-        />
+      {isOpen && !share.isPending && !(archived && !share.data) && (
+        <ShareDogDialog dog={dog} share={share.data ?? null} onClose={close} />
       )}
     </>
   );

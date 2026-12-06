@@ -9,6 +9,7 @@ import {
   Modal,
   TextField,
 } from "@heroui/react";
+import { useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { type DogShare, sharePath } from "../api/shareQueryOptions";
@@ -27,6 +28,9 @@ export function ShareActiveLink({
   const { t } = useTranslation();
   const path = sharePath(share.token);
   const url = new URL(path, window.location.origin).href;
+  // The owner's preview keeps their language; the copied link doesn't.
+  const lng = useSearch({ strict: false, select: (search) => search.lng });
+  const previewHref = lng ? `${path}?lng=${encodeURIComponent(lng)}` : path;
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
   useEffect(() => {
     if (copy !== "copied") return;
@@ -78,7 +82,7 @@ export function ShareActiveLink({
             date: dateFormatter.format(new Date(share.createdAt)),
           })}
         </span>
-        <Link href={path} target="_blank" rel="noreferrer">
+        <Link href={previewHref} target="_blank" rel="noreferrer">
           {t(($) => $.sharing.openPreview)}
           <Link.Icon className="ms-0.5 size-2.5 opacity-60">
             <ArrowUpRightFromSquare />

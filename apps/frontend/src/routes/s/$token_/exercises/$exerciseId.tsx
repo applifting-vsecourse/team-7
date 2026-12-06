@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { useSession } from "@/features/auth/hooks/useSession";
 import {
   sharedDogQueryOptions,
   sharedExerciseQueryOptions,
@@ -20,7 +21,10 @@ export const Route = createFileRoute("/s/$token_/exercises/$exerciseId")({
 function SharedExercisePage() {
   const { token, exerciseId } = Route.useParams();
   // The dog page's data carries the ribbon (who shares, owner preview).
-  const shared = useQuery(sharedDogQueryOptions(token));
+  const { user, isPending: sessionPending } = useSession();
+  const shared = useQuery(
+    sharedDogQueryOptions(token, user?.id, sessionPending),
+  );
   const detail = useQuery(sharedExerciseQueryOptions(token, exerciseId));
   if (shared.isPending || detail.isPending) return <SharedSkeleton />;
   const error = shared.error ?? detail.error;

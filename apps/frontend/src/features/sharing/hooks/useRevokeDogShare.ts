@@ -4,7 +4,12 @@ import { useTranslation } from "react-i18next";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 
-import { dogShareQueryOptions, revokeDogShare } from "../api/shareQueryOptions";
+import {
+  dogShareQueryOptions,
+  revokeDogShare,
+  type DogShare,
+  sharedKey,
+} from "../api/shareQueryOptions";
 
 /** Stops sharing the dog: the link dies at once and a later share gets a new one. */
 export function useRevokeDogShare(dogId: string) {
@@ -15,6 +20,9 @@ export function useRevokeDogShare(dogId: string) {
   return useMutation({
     mutationFn: () => revokeDogShare(dogId),
     onSuccess: async () => {
+      // The dead link's cached public pages must not show again.
+      const revoked = client.getQueryData<DogShare | null>(queryKey);
+      if (revoked) client.removeQueries({ queryKey: sharedKey(revoked.token) });
       client.setQueryData(queryKey, null);
       // SH6: already confirmed, so no undo.
       toast.success(

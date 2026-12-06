@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { useSession } from "@/features/auth/hooks/useSession";
 import { sharedDogQueryOptions } from "@/features/sharing/api/shareQueryOptions";
 import { SharedDogView } from "@/features/sharing/components/SharedDogView";
 import { SharedError } from "@/features/sharing/components/SharedError";
@@ -16,7 +17,10 @@ export const Route = createFileRoute("/s/$token")({
 
 function SharedDogPage() {
   const { token } = Route.useParams();
-  const query = useQuery(sharedDogQueryOptions(token));
+  const { user, isPending: sessionPending } = useSession();
+  const query = useQuery(
+    sharedDogQueryOptions(token, user?.id, sessionPending),
+  );
   if (query.isPending) return <SharedSkeleton />;
   if (query.isError) {
     if (isNotFound(query.error)) return <SharedNotFound />;

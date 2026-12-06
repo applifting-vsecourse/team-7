@@ -257,7 +257,7 @@ describe("shared dog (public link)", () => {
     const result = await service.getExercise("token", "e1");
 
     expect(result).toStrictEqual({
-      dog: { id: "dog-a", name: "Mája", avatarVersion: "v1", archivedAt: null },
+      dog: { id: "", name: "Mája", avatarVersion: null, archivedAt: null },
       exercise: {
         ...publicExercise,
         assigned: true,
@@ -268,7 +268,7 @@ describe("shared dog (public link)", () => {
         {
           id: "t1",
           kind: "exercise",
-          dogId: "dog-a",
+          dogId: "",
           exerciseId: "e1",
           startsAt,
           durationMinutes: 10,
@@ -278,7 +278,7 @@ describe("shared dog (public link)", () => {
           elapsedSeconds: null,
           note: "Good focus",
           completedAt,
-          dog: { id: "dog-a", name: "Mája", avatarVersion: "v1" },
+          dog: { id: "", name: "Mája", avatarVersion: null },
           exercise: publicExercise,
           paused: true,
           hasVideo: false,
