@@ -177,6 +177,11 @@ export function DogExerciseView({
     day: "numeric",
     month: "numeric",
   });
+  // Chart points span years, so their tooltips include the year.
+  const chartDateFormatter = new Intl.DateTimeFormat(
+    i18n.resolvedLanguage ?? "cs",
+    { day: "numeric", month: "numeric", year: "numeric" },
+  );
   const percent = new Intl.NumberFormat(i18n.resolvedLanguage ?? "cs", {
     style: "percent",
   });
@@ -452,7 +457,7 @@ export function DogExerciseView({
                 value: (event.rating! - 1) / 4,
                 text: event.rating,
                 title: t(($) => $.exerciseDetail.chartPoint, {
-                  date: dateFormatter.format(parseISO(event.completedAt!)),
+                  date: chartDateFormatter.format(parseISO(event.completedAt!)),
                   rating: event.rating,
                 }),
               }))}
@@ -500,7 +505,9 @@ export function DogExerciseView({
                   value: rate,
                   text: percent.format(displayRate(rate)),
                   title: t(($) => $.exerciseDetail.successChartPoint, {
-                    date: dateFormatter.format(parseISO(event.completedAt!)),
+                    date: chartDateFormatter.format(
+                      parseISO(event.completedAt!),
+                    ),
                     rate: percent.format(displayRate(rate)),
                   }),
                 };

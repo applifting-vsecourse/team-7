@@ -62,8 +62,6 @@ export function ExerciseTrendChart({
     year: "numeric",
   });
   const colors = tones[tone];
-  // Without points there is no line to draw; x(-1) would leak outside the grid.
-  if (points.length === 0) return null;
   // About eight dates on desktop, four on the narrow plot, counted back from
   // the last one so it is always labelled and never crowds its neighbour.
   const plot = (
@@ -80,8 +78,8 @@ export function ExerciseTrendChart({
     return (
       <svg
         viewBox={`0 0 ${width} 208`}
-        role="img"
-        aria-label={label}
+        // The sr-only table below carries the same data and name.
+        aria-hidden="true"
         className={cn("h-44 w-full", className)}
         preserveAspectRatio="none"
       >

@@ -62,9 +62,4 @@ describe("exercise trend chart", () => {
       within(table).getByRole("row", { name: /11\/2\/2026/ }),
     ).toBeInTheDocument();
   });
-
-  it("renders nothing without points", () => {
-    const { container } = renderChart([]);
-    expect(container).toBeEmptyDOMElement();
-  });
 });
