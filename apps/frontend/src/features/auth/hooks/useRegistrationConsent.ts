@@ -1,13 +1,14 @@
-import { useRef, useState } from "react";
+import { useId, useState } from "react";
 
 export function useRegistrationConsent() {
   const [accepted, setAccepted] = useState(false);
   const [invalid, setInvalid] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  // An id, not a ref: a ref in the returned state trips react(refs) on render.
+  const id = useId();
   return {
     accepted,
     invalid,
-    ref,
+    id,
     setAccepted: (value: boolean) => {
       setAccepted(value);
       if (value) setInvalid(false);
@@ -15,7 +16,10 @@ export function useRegistrationConsent() {
     validate: () => {
       if (accepted) return true;
       setInvalid(true);
-      ref.current?.querySelector<HTMLInputElement>("input")?.focus();
+      document
+        .getElementById(id)
+        ?.querySelector<HTMLInputElement>("input")
+        ?.focus();
       return false;
     },
   };
