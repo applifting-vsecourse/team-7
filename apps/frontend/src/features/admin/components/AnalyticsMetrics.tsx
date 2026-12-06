@@ -97,9 +97,14 @@ export function AnalyticsMetrics({ period }: { period: AnalyticsPeriod }) {
         aria-labelledby="analytics-weeks"
         className="flex flex-col gap-4"
       >
-        <h2 id="analytics-weeks" className={headingClass}>
-          {t(($) => $.analytics.weeks)}
-        </h2>
+        <div className="flex flex-col gap-1">
+          <h2 id="analytics-weeks" className={headingClass}>
+            {t(($) => $.analytics.weeks)}
+          </h2>
+          <p className="text-sm text-muted">
+            {t(($) => $.analytics.weeksHint)}
+          </p>
+        </div>
         {data.weeks.some((week) => week.activeUsers > 0) ? (
           <div className="flex flex-col gap-8">
             <AnalyticsWeeklyCharts weeks={data.weeks} />

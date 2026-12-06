@@ -9,7 +9,7 @@ import type {} from "multer";
 import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import { PrismaService } from "@/core/prisma/prisma.service";
-import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
+import { recordAnalyticsEventBestEffort } from "@/shared/analytics/analytics-events";
 // VideoOwnerGuard validates access before these operations, including before
 // Multer accepts an upload body.
 import {
@@ -133,7 +133,11 @@ export class VideosService {
       });
       if (!result.count)
         throw new NotFoundException("Video was removed during upload");
-      await recordAnalyticsEvent(this.prisma, userId, "video_uploaded");
+      await recordAnalyticsEventBestEffort(
+        this.prisma,
+        userId,
+        "video_uploaded",
+      );
       return {
         id: job.id,
         status: "pending" as const,

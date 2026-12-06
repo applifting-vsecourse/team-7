@@ -115,6 +115,17 @@ describe("/api/catalog", () => {
       expect(prisma.discipline.create).not.toHaveBeenCalled();
     });
 
+    it("keeps a finished copy when the analytics event can't be stored", async () => {
+      prisma.discipline.findUnique.mockResolvedValue(null);
+      prisma.discipline.create.mockResolvedValue({ id: "d1" });
+      prisma.analyticsEvent.createMany.mockRejectedValue(new Error("db down"));
+
+      const response = await copy("nosework");
+
+      expect(response.status).toBe(201);
+      expect(await response.json()).toEqual({ id: "d1", created: true });
+    });
+
     it("copies the discipline with goals and ordered exercises", async () => {
       prisma.discipline.findUnique.mockResolvedValue(null);
       prisma.discipline.create.mockResolvedValue({ id: "d1" });
