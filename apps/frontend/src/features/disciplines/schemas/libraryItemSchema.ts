@@ -2,6 +2,7 @@ import { keyFromSelector } from "i18next";
 import { z } from "zod";
 
 import { messageSelectors } from "@/i18n/messages";
+import { exerciseStepsSchema } from "@/lib/exerciseSteps";
 import { capitalizeFirst } from "@/lib/utils";
 
 // Mirrors the backend DTO limits in library-input.dto.ts.
@@ -22,6 +23,7 @@ export const libraryItemSchema = z.object({
     .max(TEXT_MAX_LENGTH, keyFromSelector(messageSelectors.textTooLong)),
   // Disciplines only: a catalog category key, "" for none.
   category: z.string().optional(),
+  steps: exerciseStepsSchema.optional(),
 });
 
 /** The `category` a discipline form sends: null clears it. */

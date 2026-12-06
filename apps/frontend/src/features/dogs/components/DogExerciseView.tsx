@@ -26,6 +26,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
+import { ExerciseSteps } from "@/components/ExerciseSteps";
 import { api } from "@/lib/api-client";
 
 import { useSession } from "@/features/auth/hooks/useSession";
@@ -288,6 +289,7 @@ export function DogExerciseView({
       <p className="text-base leading-7 whitespace-pre-wrap">
         {exercise.procedure || t(($) => $.training.noProcedure)}
       </p>
+      <ExerciseSteps steps={exercise.steps} headingLevel="h2" />
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-10">
         <DogStat
           icon={Star}

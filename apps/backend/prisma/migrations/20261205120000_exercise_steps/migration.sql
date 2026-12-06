@@ -1,0 +1,1 @@
+ALTER TABLE "exercise" ADD COLUMN "steps" JSONB NOT NULL DEFAULT '[]';

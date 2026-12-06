@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { api } from "@/lib/api-client";
+import { exerciseStepSchema } from "@/lib/exerciseSteps";
 
 import {
   exerciseStatusSchema,
@@ -59,6 +60,7 @@ export const eventSchema = z.object({
       id: z.string(),
       name: z.string(),
       procedure: z.string().nullable(),
+      steps: z.array(exerciseStepSchema).optional(),
       goal: z.object({
         id: z.string(),
         name: z.string(),

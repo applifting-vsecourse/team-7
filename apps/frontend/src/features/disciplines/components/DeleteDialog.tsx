@@ -12,6 +12,8 @@ type DeleteDialogProps = {
   affectedDogCount: number;
   // Defaults to "Smazat".
   confirmLabel?: string;
+  // Defaults to "Zrušit".
+  cancelLabel?: string;
   isPending: boolean;
   isError: boolean;
   onConfirm: () => void;
@@ -25,6 +27,7 @@ export function DeleteDialog({
   body,
   affectedDogCount,
   confirmLabel,
+  cancelLabel,
   isPending,
   isError,
   onConfirm,
@@ -77,7 +80,7 @@ export function DeleteDialog({
               onPress={() => onOpenChange(false)}
               className="flex-auto sm:flex-none"
             >
-              {t(($) => $.disciplines.cancel)}
+              {cancelLabel ?? t(($) => $.disciplines.cancel)}
             </Button>
             <Button
               variant={isDestructive ? "danger" : "primary"}

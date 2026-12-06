@@ -20,6 +20,7 @@ export class DogExerciseDetailsService {
         id: true,
         name: true,
         procedure: true,
+        steps: true,
         goal: {
           select: {
             id: true,
@@ -44,6 +45,7 @@ export class DogExerciseDetailsService {
             id: true,
             name: true,
             procedure: true,
+            steps: true,
             goal: {
               select: {
                 id: true,

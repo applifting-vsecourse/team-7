@@ -1,55 +1,66 @@
 import { queryOptions } from "@tanstack/react-query";
+import { z } from "zod";
 
 import { api } from "@/lib/api-client";
+import { exerciseStepSchema } from "@/lib/exerciseSteps";
 
-export type DogRef = { id: string; name: string };
+const dogRefSchema = z.object({ id: z.string(), name: z.string() });
+export type DogRef = z.infer<typeof dogRefSchema>;
 
-export type DisciplineSummary = {
-  id: string;
-  name: string;
-  description: string | null;
+const disciplineSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
   /** Catalog category key (#14); null for a discipline without one. */
-  category: string | null;
+  category: z.string().nullable(),
   /** Source discipline in the catalog; null for the handler's own. */
-  catalogKey: string | null;
-  goalCount: number;
-  exerciseCount: number;
-  dogs: DogRef[];
-};
+  catalogKey: z.string().nullable(),
+  goalCount: z.number(),
+  exerciseCount: z.number(),
+  dogs: z.array(dogRefSchema),
+});
+export type DisciplineSummary = z.infer<typeof disciplineSummarySchema>;
 
-export type Exercise = {
-  id: string;
-  name: string;
-  procedure: string | null;
-  dogCount: number;
-};
+const exerciseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  procedure: z.string().nullable(),
+  // JSONB on the server, so parsed here: the step editor's field array
+  // would otherwise break at runtime on anything but a list.
+  steps: z.array(exerciseStepSchema).optional(),
+  dogCount: z.number(),
+});
+export type Exercise = z.infer<typeof exerciseSchema>;
 
-export type Goal = {
-  id: string;
-  name: string;
-  criterion: string | null;
-  exercises: Exercise[];
-  dogs: DogRef[];
+const goalSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  criterion: z.string().nullable(),
+  exercises: z.array(exerciseSchema),
+  dogs: z.array(dogRefSchema),
   // Includes dogs locked on Free (hidden from `dogs`): delete warnings count them.
-  dogCount: number;
-};
+  dogCount: z.number(),
+});
+export type Goal = z.infer<typeof goalSchema>;
 
-export type DisciplineDog = DogRef & {
-  goalCount: number;
-  completedGoalCount: number;
-  exerciseCount: number;
-};
+const disciplineDogSchema = dogRefSchema.extend({
+  goalCount: z.number(),
+  completedGoalCount: z.number(),
+  exerciseCount: z.number(),
+});
+export type DisciplineDog = z.infer<typeof disciplineDogSchema>;
 
-export type DisciplineDetail = {
-  id: string;
-  name: string;
-  description: string | null;
-  category: string | null;
-  catalogKey: string | null;
-  goals: Goal[];
-  dogs: DisciplineDog[];
-  dogCount: number;
-};
+const disciplineDetailSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  category: z.string().nullable(),
+  catalogKey: z.string().nullable(),
+  goals: z.array(goalSchema),
+  dogs: z.array(disciplineDogSchema),
+  dogCount: z.number(),
+});
+export type DisciplineDetail = z.infer<typeof disciplineDetailSchema>;
 
 // Every library mutation invalidates this prefix: lists and details share it.
 export const disciplinesKey = (userId: string | undefined) =>
@@ -58,8 +69,10 @@ export const disciplinesKey = (userId: string | undefined) =>
 export const disciplinesQueryOptions = (userId: string | undefined) =>
   queryOptions({
     queryKey: [...disciplinesKey(userId), "list"],
-    queryFn: ({ signal }) =>
-      api.get("disciplines", { signal }).json<DisciplineSummary[]>(),
+    queryFn: async ({ signal }) =>
+      z
+        .array(disciplineSummarySchema)
+        .parse(await api.get("disciplines", { signal }).json()),
     enabled: Boolean(userId),
   });
 
@@ -69,9 +82,11 @@ export const disciplineQueryOptions = (
 ) =>
   queryOptions({
     queryKey: [...disciplinesKey(userId), "detail", disciplineId],
-    queryFn: ({ signal }) =>
-      api
-        .get(`disciplines/${encodeURIComponent(disciplineId)}`, { signal })
-        .json<DisciplineDetail>(),
+    queryFn: async ({ signal }) =>
+      disciplineDetailSchema.parse(
+        await api
+          .get(`disciplines/${encodeURIComponent(disciplineId)}`, { signal })
+          .json(),
+      ),
     enabled: Boolean(userId && disciplineId),
   });

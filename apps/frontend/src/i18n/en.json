@@ -409,6 +409,12 @@
       "confirm": "Delete",
       "error": "Deleting failed. Please try again."
     },
+    "discardDialog": {
+      "title": "Discard unsaved changes?",
+      "body": "Your changes won't be saved.",
+      "confirm": "Discard",
+      "keepEditing": "Keep editing"
+    },
     "createdToast": "Discipline {{name}} was created",
     "deletedToast": "Discipline {{name}} was deleted",
     "dogGoalsOf": {
@@ -1043,5 +1049,22 @@
     },
     "saveSingle": "Save",
     "stopWarning": "Following incomplete exercises in the series will be deleted. This exercise, earlier and completed exercises will stay unchanged."
+  },
+  "exerciseSteps": {
+    "title": "Steps",
+    "add": "Add step",
+    "placeholder": "Describe the step",
+    "hint": "Break the exercise into steps. You can check them off during training in the calendar.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete step",
+    "stepLabel": "Step {{number}}",
+    "drag": "Move step {{number}}",
+    "menu": "Step {{number}} menu",
+    "tooMany": "An exercise can have up to 30 steps.",
+    "tooLong": "A step can have up to 300 characters. It currently has {{count}}.",
+    "count": "{{checked}} of {{total}}",
+    "limitTitle": "The exercise has the maximum of 30 steps",
+    "limitDescription": "Delete a step to add another."
   }
 }

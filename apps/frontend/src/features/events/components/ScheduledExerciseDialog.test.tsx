@@ -23,6 +23,7 @@ import {
 } from "@/features/clicker/atoms/clickerAtom";
 import type * as VideoUpload from "@/features/videos/lib/videoUpload";
 
+import { checkedExerciseStepsAtom } from "../atoms/checkedExerciseStepsAtom";
 import { ScheduledExerciseDialog } from "./ScheduledExerciseDialog";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -55,9 +56,10 @@ const state = vi.hoisted(() => ({
     (path: string, options?: unknown) => Promise<{ token: string }>
   >(async () => ({ token: "undo-token" })),
   validateVideo: vi.fn<(file: File) => Promise<void>>(async () => {}),
+  user: { id: "user-a" } as { id: string } | undefined,
 }));
 vi.mock("@/features/auth/hooks/useSession", () => ({
-  useSession: () => ({ user: { id: "user-a" } }),
+  useSession: () => ({ user: state.user }),
 }));
 vi.mock("@/features/videos/lib/videoUpload", async (importOriginal) => ({
   ...(await importOriginal<typeof VideoUpload>()),
@@ -398,6 +400,28 @@ describe("scheduled exercise dialog", () => {
       json: { startsAt: "2099-02-03T08:00:00.000Z" },
     });
   });
+  it("only shows the clicker measurement of a completed training", () => {
+    render(
+      <QueryClientProvider client={testQueryClient()}>
+        <ScheduledExerciseDialog
+          event={{ ...event, completedAt: "2026-10-22T08:00:00Z", rating: 5 }}
+          initialMeasurement={{
+            successfulAttempts: 7,
+            totalAttempts: 10,
+            elapsedSeconds: 720,
+          }}
+          onClose={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("7 of 10")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Delete result" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Start again" }),
+    ).not.toBeInTheDocument();
+  });
   it("shows the completion date used by the calendar", () => {
     const completedAt = "2026-10-22T08:00:00Z";
     setup({ ...event, completedAt, rating: 5 });
@@ -667,5 +691,90 @@ describe("recurring exercise scopes", () => {
     expect(
       screen.getByText(/^Applies to this and 2 following exercises/),
     ).toBeVisible();
+  });
+});
+
+describe("calendar exercise steps", () => {
+  const steps = [
+    { id: "f383d1a2-c606-4a11-8af1-fb0e995b2341", text: "Call once." },
+    { id: "f383d1a2-c606-4a11-8af1-fb0e995b2342", text: "Reward." },
+  ];
+  const training = { ...event, exercise: { ...event.exercise!, steps } };
+  const mount = (value: ScheduledEvent, store = createStore()) => ({
+    store,
+    ...render(
+      <QueryClientProvider client={testQueryClient()}>
+        <Provider store={store}>
+          <ScheduledExerciseDialog event={value} onClose={() => {}} />
+        </Provider>
+      </QueryClientProvider>,
+    ),
+  });
+
+  beforeEach(() => localStorage.removeItem("trainloop:exercise-steps"));
+
+  it("stores checks per scheduled exercise and retains surviving IDs after edits and reordering", async () => {
+    const user = userEvent.setup();
+    const { store, unmount } = mount(training);
+    await user.click(screen.getByRole("checkbox", { name: "Call once." }));
+    expect(
+      within(screen.getByRole("region", { name: "Steps" })).getByRole("status"),
+    ).toHaveTextContent("1 of 2");
+    expect(screen.getByText("Call once.")).toHaveClass("line-through");
+    expect(store.get(checkedExerciseStepsAtom)["user-a:event-a"]).toEqual([
+      steps[0]!.id,
+    ]);
+    unmount();
+    const reopened = mount({
+      ...training,
+      exercise: {
+        ...training.exercise,
+        steps: [steps[1]!, { ...steps[0]!, text: "Call once, clearly." }],
+      },
+    });
+    expect(
+      screen.getByRole("checkbox", { name: "Call once, clearly." }),
+    ).toBeChecked();
+    reopened.unmount();
+    mount({ ...training, id: "event-b" });
+    expect(
+      screen.getByRole("checkbox", { name: "Call once." }),
+    ).not.toBeChecked();
+    expect(
+      within(screen.getByRole("region", { name: "Steps" })).getByRole("status"),
+    ).toHaveTextContent("0 of 2");
+  });
+
+  it.each([
+    ["completed", { completedAt: "2099-01-02T08:10:00Z", rating: 4 }],
+    ["past unfinished", { startsAt: "2000-01-02T08:00:00Z" }],
+  ])("shows %s steps as a plain numbered list", (_label, overrides) => {
+    mount({ ...training, ...overrides });
+    expect(screen.getByText("Call once.")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Steps" })).queryByRole(
+        "status",
+      ),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("list")).toBeInTheDocument();
+  });
+
+  it("shows steps without checkboxes until the session is loaded", () => {
+    state.user = undefined;
+    try {
+      mount(training);
+      expect(screen.getByText("Call once.")).toBeInTheDocument();
+      expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    } finally {
+      state.user = { id: "user-a" };
+    }
+  });
+
+  it("omits the section when the exercise has no steps", () => {
+    mount(event);
+    expect(
+      screen.queryByRole("heading", { name: "Steps" }),
+    ).not.toBeInTheDocument();
   });
 });
