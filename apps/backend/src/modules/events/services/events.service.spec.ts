@@ -380,7 +380,7 @@ describe("scheduled exercise actions", () => {
       ([args]) => (args!.data as { type: string }[])[0]!.type,
     );
 
-  it("counts only the first save of a result or a lesson as product activity", async () => {
+  it("does not count editing a saved result or lesson as new activity", async () => {
     await service.complete("user-a", event.id, { rating: 4 });
     expect(recorded()).toEqual(["result_saved"]);
     // Editing a saved result is not new activity.
@@ -397,6 +397,18 @@ describe("scheduled exercise actions", () => {
     });
     await service.complete("user-a", event.id, {});
     expect(recorded()).toEqual(["result_saved", "lesson_completed"]);
+  });
+
+  it("counts saving a reopened result as a new save", async () => {
+    await service.complete("user-a", event.id, { rating: 4 });
+    // Reopening clears the result, so the next save is recorded again.
+    prisma.scheduledExercise.findFirst.mockResolvedValue({
+      ...event,
+      completedAt: null,
+      rating: null,
+    });
+    await service.complete("user-a", event.id, { rating: 5 });
+    expect(recorded()).toEqual(["result_saved", "result_saved"]);
   });
 
   it("records clicker use when a measurement is first added", async () => {
