@@ -510,16 +510,19 @@ export function ScheduledExerciseDialog({
                           <h3 className="font-medium tracking-tight">
                             {t(($) => $.clicker.result)}
                           </h3>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            isDisabled={busy || clickerBlocked}
-                            onPress={startClicker}
-                          >
-                            <Play className="size-4" aria-hidden="true" />
-                            {t(($) => $.clicker.restart)}
-                          </Button>
+                          {/* A completed training only shows its measurement. */}
+                          {!completed && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              isDisabled={busy || clickerBlocked}
+                              onPress={startClicker}
+                            >
+                              <Play className="size-4" aria-hidden="true" />
+                              {t(($) => $.clicker.restart)}
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="ghost"
