@@ -84,11 +84,17 @@ describe("exercise step editor", () => {
     );
     await user.click(screen.getByRole("button", { name: "Step 2 menu" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete step" }));
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Step 1" })).toHaveFocus(),
+    );
+    await user.click(screen.getByRole("button", { name: "Step 1 menu" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete step" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Add step" })).toHaveFocus(),
+    );
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(save).toHaveBeenCalledWith(
-        expect.objectContaining({ steps: [second] }),
-      ),
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ steps: [] })),
     );
   });
 
@@ -103,6 +109,20 @@ describe("exercise step editor", () => {
       ),
     ).toBeInTheDocument();
     expect(input).toHaveFocus();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("explains why more than 30 steps can't be saved", async () => {
+    const { user, save } = setup(
+      Array.from({ length: 31 }, () => ({
+        id: crypto.randomUUID(),
+        text: "Step",
+      })),
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "An exercise can have up to 30 steps.",
+    );
     expect(save).not.toHaveBeenCalled();
   });
 

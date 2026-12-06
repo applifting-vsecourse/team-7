@@ -1,12 +1,13 @@
 import { useId, useRef } from "react";
 import type { LibraryItemValues } from "../schemas/libraryItemSchema";
 import { Plus } from "@gravity-ui/icons";
-import { Alert, Button } from "@heroui/react";
+import { Alert, Button, Description } from "@heroui/react";
 import { DropIndicator, GridList, useDragAndDrop } from "react-aria-components";
-import { type Control, useFieldArray } from "react-hook-form";
+import { type Control, useFieldArray, useFormState } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { MAX_STEPS } from "@/lib/exerciseSteps";
+import { translateMessage } from "@/i18n/messages";
+import { MAX_STEPS, newStepId } from "@/lib/exerciseSteps";
 import { cn } from "@/lib/utils";
 
 import { stepDropIndex } from "../lib/stepOrder";
@@ -22,6 +23,11 @@ export function ExerciseStepsEditor({
   const { t } = useTranslation();
   const headingId = useId();
   const pendingFocus = useRef<string | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const { errors } = useFormState({ control, name: "steps" });
+  // Errors of the whole list (too many steps), not of one step.
+  const listError = errors.steps?.root?.message ?? errors.steps?.message;
   const { fields, append, move, remove } = useFieldArray({
     control,
     name: "steps",
@@ -29,9 +35,17 @@ export function ExerciseStepsEditor({
   });
   const add = () => {
     if (isDisabled || fields.length >= MAX_STEPS) return;
-    const id = crypto.randomUUID();
+    const id = newStepId();
     pendingFocus.current = id;
     append({ id, text: "" }, { shouldFocus: false });
+  };
+  // The removed row took its focused menu trigger along; keep focus in the list.
+  const removeAt = (index: number) => {
+    remove(index);
+    requestAnimationFrame(() => {
+      const inputs = sectionRef.current?.querySelectorAll("textarea") ?? [];
+      (inputs[Math.min(index, inputs.length - 1)] ?? addRef.current)?.focus();
+    });
   };
   const { dragAndDropHooks } = useDragAndDrop({
     isDisabled: isDisabled || fields.length < 2,
@@ -68,6 +82,7 @@ export function ExerciseStepsEditor({
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby={headingId}
       className="flex min-w-0 flex-col gap-4"
     >
@@ -91,7 +106,7 @@ export function ExerciseStepsEditor({
               pendingFocus={pendingFocus}
               onAdd={add}
               onMove={(to) => move(index, to)}
-              onRemove={() => remove(index)}
+              onRemove={() => removeAt(index)}
             />
           ))}
         </GridList>
@@ -102,6 +117,7 @@ export function ExerciseStepsEditor({
         type="button"
         variant="outline"
         size="sm"
+        ref={addRef}
         className="self-start"
         isDisabled={isDisabled || fields.length >= MAX_STEPS}
         onPress={add}
@@ -109,6 +125,11 @@ export function ExerciseStepsEditor({
         <Plus className="size-4" aria-hidden="true" />
         {t(($) => $.exerciseSteps.add)}
       </Button>
+      {listError && (
+        <Description role="alert" className="text-danger-soft-foreground">
+          {translateMessage(t, listError)}
+        </Description>
+      )}
       {fields.length >= MAX_STEPS && (
         <Alert status="accent">
           <Alert.Indicator />
