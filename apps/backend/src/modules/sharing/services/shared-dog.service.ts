@@ -12,6 +12,8 @@ import { dogExerciseOrder } from "@/shared/domain/exercise-order";
 import { readExerciseSteps } from "@/shared/domain/exercise-steps";
 
 const DAY_MS = 86400000;
+/** Stands in for the dog's ID in the public exercise detail. */
+const HIDDEN_DOG_ID = "";
 
 const goalSelect = {
   id: true,
@@ -177,12 +179,7 @@ export class SharedDogService {
     token: string,
     exerciseId: string,
   ): Promise<SharedExerciseDetail> {
-    const {
-      id: dogId,
-      name,
-      avatarVersion,
-      archivedAt,
-    } = await this.findSharedDog(token);
+    const { id: dogId, name } = await this.findSharedDog(token);
     const assignment = await this.prisma.dogExercise.findUnique({
       where: { dogId_exerciseId: { dogId, exerciseId } },
       select: {
@@ -197,7 +194,6 @@ export class SharedDogService {
       select: {
         id: true,
         kind: true,
-        dogId: true,
         exerciseId: true,
         startsAt: true,
         durationMinutes: true,
@@ -207,15 +203,17 @@ export class SharedDogService {
         elapsedSeconds: true,
         note: true,
         completedAt: true,
-        dog: { select: { id: true, name: true, avatarVersion: true } },
         exercise: { select: exerciseSelect },
       },
       orderBy: [{ startsAt: "asc" }, { id: "asc" }],
     });
     const paused =
       assignment.status === "paused" || assignment.dogGoal.status === "paused";
+    // The dog's ID and archive state stay private (see sharedSummary). The
+    // avatar URL needs the ID, so the photo comes from the summary instead.
+    const dog = { id: HIDDEN_DOG_ID, name, avatarVersion: null };
     return {
-      dog: { id: dogId, name, avatarVersion, archivedAt },
+      dog: { ...dog, archivedAt: null },
       exercise: {
         ...toSharedExercise(assignment.exercise),
         assigned: true,
@@ -225,7 +223,7 @@ export class SharedDogService {
       events: events.map((event) => ({
         id: event.id,
         kind: "exercise",
-        dogId: event.dogId,
+        dogId: HIDDEN_DOG_ID,
         exerciseId: event.exerciseId!,
         startsAt: event.startsAt,
         durationMinutes: event.durationMinutes,
@@ -235,11 +233,7 @@ export class SharedDogService {
         elapsedSeconds: event.elapsedSeconds,
         note: event.note,
         completedAt: event.completedAt!,
-        dog: {
-          id: event.dog.id,
-          name: event.dog.name,
-          avatarVersion: event.dog.avatarVersion,
-        },
+        dog,
         exercise: toSharedExercise(event.exercise!),
         paused,
         // Videos are never shared.

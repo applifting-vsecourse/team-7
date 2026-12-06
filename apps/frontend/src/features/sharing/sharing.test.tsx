@@ -21,11 +21,13 @@ const state = vi.hoisted(() => ({
   post: vi.fn<(path: string) => Promise<unknown>>(),
   delete: vi.fn<(path: string) => Promise<unknown>>(),
   signedIn: true,
+  calls: [] as string[],
 }));
 vi.mock("@/lib/api-client", () => ({
   api: {
     get: (path: string) => ({
       json: async () => {
+        state.calls.push(path);
         const response = state.get.get(path);
         if (!response) throw new Error(`Unexpected GET ${path}`);
         return response();
@@ -165,6 +167,7 @@ function renderRoute(path: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   state.signedIn = true;
+  state.calls = [];
   dog.archivedAt = null;
   state.get = new Map<string, () => unknown>([
     ["users/me/subscription", () => createPlusSubscription()],
@@ -247,6 +250,8 @@ describe("shared dog page", () => {
     expect(
       screen.getByRole("link", { name: "Back to the dog" }),
     ).toBeInTheDocument();
+    // Waits for the session, so the visitor view never flashes first.
+    expect(state.calls.filter((path) => path === "shared/tok")).toHaveLength(1);
   });
 
   it("opens an exercise's history read-only and leads back to the dog", async () => {
@@ -371,6 +376,9 @@ describe("sharing a dog", () => {
     expect(state.post).toHaveBeenCalledWith("dogs/dog-1/share");
     const field = await within(dialog).findByLabelText("Link for the trainer");
     expect(field).toHaveValue(`${window.location.host}/s/k7Pq2x`);
+    expect(
+      within(dialog).getByRole("link", { name: /Open preview/ }),
+    ).toHaveAttribute("href", "/s/k7Pq2x?lng=en");
     // Behind the dialog, so outside the accessibility tree for now.
     expect(
       screen.getByRole("button", { name: "Shared by link", hidden: true }),
@@ -414,5 +422,28 @@ describe("sharing a dog", () => {
     expect(
       within(dialog).getByText("Mája is archived, but the link still works"),
     ).toBeInTheDocument();
+  });
+
+  it("opens from Manage sharing and drops the param on close", async () => {
+    const { user, router } = renderRoute("/dogs/dog-1?share=true&lng=en");
+    const dialog = await screen.findByRole("dialog", {
+      name: "Share Mája's progress",
+    });
+    // The footer button, not the corner close trigger.
+    const [, close] = within(dialog).getAllByRole("button", { name: "Close" });
+    await user.click(close!);
+    await vi.waitFor(() =>
+      expect(router.state.location.search).toEqual({ lng: "en" }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens no dialog for an archived dog without a link", async () => {
+    dog.archivedAt = "2026-12-01T10:00:00Z";
+    renderRoute("/dogs/dog-1?share=true&lng=en");
+    expect(
+      await screen.findByRole("heading", { name: "Mája" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

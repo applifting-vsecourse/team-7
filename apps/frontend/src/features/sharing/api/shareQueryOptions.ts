@@ -95,14 +95,20 @@ export type SharedDiscipline = z.infer<typeof sharedDisciplineSchema>;
 export type SharedGoal = z.infer<typeof sharedGoalSchema>;
 export type SharedExercise = z.infer<typeof sharedExerciseSchema>;
 
-// Keyed by token only: the page reads the same for every visitor.
 export const sharedKey = (token: string) => ["shared", token] as const;
 
 const sharedPath = (token: string) => `shared/${encodeURIComponent(token)}`;
 
-export const sharedDogQueryOptions = (token: string) =>
+// The viewer block depends on who is signed in, so the key carries the user.
+// Pass `sessionPending` so the summary is fetched once, for the right viewer.
+export const sharedDogQueryOptions = (
+  token: string,
+  userId: string | undefined,
+  sessionPending = false,
+) =>
   queryOptions({
-    queryKey: sharedKey(token),
+    queryKey: [...sharedKey(token), userId ?? null],
+    enabled: !sessionPending,
     queryFn: async ({ signal }) =>
       sharedDogSchema.parse(
         await api.get(sharedPath(token), { signal }).json(),
