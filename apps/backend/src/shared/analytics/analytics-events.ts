@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { AnalyticsEventType } from "@/generated/prisma/enums";
@@ -30,4 +31,23 @@ export async function recordAnalyticsEvent(
   await tx.analyticsEvent.createMany({
     data: Array.from({ length: count }, () => ({ type, actorHash })),
   });
+}
+
+const logger = new Logger("Analytics");
+
+/**
+ * For changes already committed outside a transaction (registration, a
+ * finished upload, a catalog copy): a failed analytics write is logged and
+ * never turns the user's successful request into an error.
+ */
+export async function recordAnalyticsEventBestEffort(
+  client: Prisma.TransactionClient,
+  userId: string,
+  type: AnalyticsEventType,
+) {
+  try {
+    await recordAnalyticsEvent(client, userId, type);
+  } catch (error) {
+    logger.error(`Could not record the ${type} analytics event`, error);
+  }
 }

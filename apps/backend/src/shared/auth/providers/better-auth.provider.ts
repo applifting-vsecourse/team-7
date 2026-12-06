@@ -8,7 +8,7 @@ import { EmailChangeNotice } from "@/core/email/templates/email-change-notice";
 import { ResetPassword } from "@/core/email/templates/reset-password";
 import { VerifyEmail } from "@/core/email/templates/verify-email";
 import { PrismaService } from "@/core/prisma/prisma.service";
-import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
+import { recordAnalyticsEventBestEffort } from "@/shared/analytics/analytics-events";
 import { betterAuthCoreConfig } from "@/shared/auth/config/better-auth.config";
 import { registrationConsent } from "@/shared/auth/plugins/registration-consent";
 import { EmailChangeService } from "@/shared/auth/services/email-change.service";
@@ -37,7 +37,7 @@ const createAuth = (
           ...consent.databaseHooks?.user?.create,
           // Product analytics (#39): a registration, nothing else is created.
           after: async (user) => {
-            await recordAnalyticsEvent(
+            await recordAnalyticsEventBestEffort(
               prismaService,
               user.id,
               "user_registered",
