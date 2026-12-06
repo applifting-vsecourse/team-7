@@ -477,7 +477,9 @@ export function ScheduledExerciseDialog({
                     checkedIds={checkedSteps[checklistKey] ?? []}
                     isDisabled={busy}
                     onCheck={
-                      !completed && !overdue
+                      // Without the user the checks would land under a key
+                      // that is never read again.
+                      user && !completed && !overdue
                         ? (id, checked) =>
                             setCheckedSteps((current) => {
                               const ids = new Set(current[checklistKey] ?? []);

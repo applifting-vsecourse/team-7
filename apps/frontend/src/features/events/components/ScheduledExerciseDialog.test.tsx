@@ -56,9 +56,10 @@ const state = vi.hoisted(() => ({
     (path: string, options?: unknown) => Promise<{ token: string }>
   >(async () => ({ token: "undo-token" })),
   validateVideo: vi.fn<(file: File) => Promise<void>>(async () => {}),
+  user: { id: "user-a" } as { id: string } | undefined,
 }));
 vi.mock("@/features/auth/hooks/useSession", () => ({
-  useSession: () => ({ user: { id: "user-a" } }),
+  useSession: () => ({ user: state.user }),
 }));
 vi.mock("@/features/videos/lib/videoUpload", async (importOriginal) => ({
   ...(await importOriginal<typeof VideoUpload>()),
@@ -757,6 +758,17 @@ describe("calendar exercise steps", () => {
       ),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("list")).toBeInTheDocument();
+  });
+
+  it("shows steps without checkboxes until the session is loaded", () => {
+    state.user = undefined;
+    try {
+      mount(training);
+      expect(screen.getByText("Call once.")).toBeInTheDocument();
+      expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    } finally {
+      state.user = { id: "user-a" };
+    }
   });
 
   it("omits the section when the exercise has no steps", () => {
