@@ -216,6 +216,13 @@ describe("overview", () => {
     });
   });
 
+  it("reads last week's recap only for the selected dogs", async () => {
+    await service.get("owner", { timeZone: "UTC", dogIds: ["dog-a"] });
+    const calls = prisma.scheduledExercise.findMany.mock.calls;
+    expect(calls[3]![0]?.where?.dogId).toEqual({ in: ["dog-a"] });
+    expect(calls[4]![0]?.where?.dogId).toEqual({ in: ["dog-a"] });
+  });
+
   it("counts the Free streak only from the active dog", async () => {
     Object.assign(access, { isPlus: false, activeDogId: "dog-a" });
     await service.get("owner", { timeZone: "UTC", dogIds: ["dog-b"] });
