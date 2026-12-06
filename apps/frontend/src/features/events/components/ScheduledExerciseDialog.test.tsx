@@ -399,6 +399,28 @@ describe("scheduled exercise dialog", () => {
       json: { startsAt: "2099-02-03T08:00:00.000Z" },
     });
   });
+  it("only shows the clicker measurement of a completed training", () => {
+    render(
+      <QueryClientProvider client={testQueryClient()}>
+        <ScheduledExerciseDialog
+          event={{ ...event, completedAt: "2026-10-22T08:00:00Z", rating: 5 }}
+          initialMeasurement={{
+            successfulAttempts: 7,
+            totalAttempts: 10,
+            elapsedSeconds: 720,
+          }}
+          onClose={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("7 of 10")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Delete result" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Start again" }),
+    ).not.toBeInTheDocument();
+  });
   it("shows the completion date used by the calendar", () => {
     const completedAt = "2026-10-22T08:00:00Z";
     setup({ ...event, completedAt, rating: 5 });
