@@ -25,6 +25,7 @@ import { Identity } from "@/shared/auth/domain/identity";
 import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.guard";
 import { AVATAR_UPLOAD_LIMIT } from "./avatars.constants";
 import { DogAvatarsService } from "./avatars.service";
+import { sendAvatar } from "./send-avatar";
 
 @ApiTags("dogs")
 @ApiCookieAuth()
@@ -42,21 +43,11 @@ export class DogAvatarsController {
     @Headers("if-none-match") ifNoneMatch: string | undefined,
     @Res() response: Response,
   ): Promise<void> {
-    const { bytes, version, mimeType } = await this.avatars.getAvatar(
-      user.id,
-      id,
+    sendAvatar(
+      response,
+      await this.avatars.getAvatar(user.id, id),
+      ifNoneMatch,
     );
-    const etag = `"${version}"`;
-    response.set({
-      "Cache-Control": "private, no-cache",
-      ETag: etag,
-      "X-Content-Type-Options": "nosniff",
-    });
-    if (ifNoneMatch === etag) {
-      response.status(304).end();
-      return;
-    }
-    response.type(mimeType).send(bytes);
   }
 
   @Put()

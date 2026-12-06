@@ -16,7 +16,7 @@ export function RegistrationConsent({
   const errorId = useId();
   return (
     <>
-      <div ref={consent.ref}>
+      <div id={consent.id}>
         <Checkbox
           name="consent"
           isSelected={consent.accepted}

@@ -7,15 +7,18 @@ import type { Dog } from "@/features/dogs/api/dogsQueryOptions";
 
 export function DogAvatar({
   dog,
+  src = dog && dogAvatarUrl(dog),
   className = "size-9",
 }: {
-  dog: Dog;
+  dog?: Dog;
+  // A photo from elsewhere, e.g. the shared page's public avatar.
+  src?: string;
   className?: string;
 }) {
   return (
     <Avatar className={`shrink-0 ${className}`} aria-hidden="true">
       <Avatar.Image
-        src={dogAvatarUrl(dog)}
+        src={src}
         alt=""
         crossOrigin="use-credentials"
         className="object-cover"

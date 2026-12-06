@@ -15,13 +15,19 @@ import { useTour } from "@/features/onboarding/hooks/useTour";
 import { AssignDisciplineButton } from "./AssignDisciplineButton";
 import { AssignDisciplineDialog } from "./AssignDisciplineDialog";
 import { DogDisciplineCard, isDisciplineDone } from "./DogDisciplineCard";
-import { DogHeader } from "./DogHeader";
+import { DogHeader, type DogShareSlots } from "./DogHeader";
 import { DogStat } from "./DogStat";
 import { DoneSection } from "./DoneSection";
 import { NewDogDisciplineDialog } from "./NewDogDisciplineDialog";
 import { RestoreDogButton } from "./RestoreDogButton";
 
-export function DogProfileView({ dog }: { dog: DogProfile }) {
+export function DogProfileView({
+  dog,
+  share,
+}: {
+  dog: DogProfile;
+  share?: DogShareSlots;
+}) {
   const { t } = useTranslation();
   const { user } = useSession();
   const [week] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
@@ -73,7 +79,9 @@ export function DogProfileView({ dog }: { dog: DogProfile }) {
                 {t(($) => $.dogArchive.archivedTitle, { name: dog.name })}
               </Alert.Title>
               <Alert.Description>
-                {t(($) => $.dogArchive.archivedDescription)}
+                {share?.isShared
+                  ? t(($) => $.sharing.archivedSharedDescription)
+                  : t(($) => $.dogArchive.archivedDescription)}
               </Alert.Description>
             </div>
             <RestoreDogButton dog={dog} className="shrink-0" />
@@ -81,7 +89,7 @@ export function DogProfileView({ dog }: { dog: DogProfile }) {
         </Alert>
       )}
       <div className="flex flex-col gap-8">
-        <DogHeader dog={dog} />
+        <DogHeader dog={dog} share={share} />
         {dog.disciplines.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4 md:gap-x-10">
             <DogStat

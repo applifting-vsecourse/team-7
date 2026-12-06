@@ -14,6 +14,8 @@ type DeleteDialogProps = {
   confirmLabel?: string;
   // Defaults to "Zrušit".
   cancelLabel?: string;
+  // The "can't be undone" sentence; on by default for destructive actions.
+  showIrreversible?: boolean;
   isPending: boolean;
   isError: boolean;
   onConfirm: () => void;
@@ -32,6 +34,7 @@ export function DeleteDialog({
   isError,
   onConfirm,
   isDestructive = true,
+  showIrreversible = isDestructive,
 }: DeleteDialogProps) {
   const { t } = useTranslation();
 
@@ -63,7 +66,7 @@ export function DeleteDialog({
                     { count: affectedDogCount },
                   )
                 : null}{" "}
-              {isDestructive
+              {showIrreversible
                 ? t(($) => $.disciplines.deleteDialog.irreversible)
                 : null}
             </p>
