@@ -114,7 +114,7 @@ describe("product analytics page", () => {
 
     const weeks = screen.getByRole("grid", { name: "Weekly activity" });
     expect(within(weeks).getAllByRole("row")).toHaveLength(3);
-    expect(within(weeks).getByText("Next week not over yet")).toBeVisible();
+    expect(within(weeks).getByText("Known after 11/22")).toBeVisible();
 
     // The log is collapsed: it only verifies tracking.
     await userEvent.click(

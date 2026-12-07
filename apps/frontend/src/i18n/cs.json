@@ -1183,7 +1183,7 @@
     "weeksHint": "Celé týdny od pondělí do neděle, i když zvolené období začíná nebo končí uprostřed týdne.",
     "week": "Týden",
     "retainedNextWeek": "Aktivní i další týden",
-    "weekNotOver": "Další týden ještě neskončil",
+    "knownAfter": "Bude známo po {{date}}",
     "chartActiveUsers": "Aktivní uživatelé po týdnech",
     "chartRetention": "Retence po týdnech",
     "chartNoValue": "–",
