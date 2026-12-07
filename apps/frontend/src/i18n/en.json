@@ -1183,7 +1183,7 @@
     "weeksHint": "Whole weeks from Monday to Sunday, even if the selected period starts or ends mid-week.",
     "week": "Week",
     "retainedNextWeek": "Active the next week too",
-    "weekNotOver": "Next week not over yet",
+    "knownAfter": "Known after {{date}}",
     "chartActiveUsers": "Active users by week",
     "chartRetention": "Retention by week",
     "chartNoValue": "–",

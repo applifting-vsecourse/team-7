@@ -2,7 +2,10 @@ import { Table } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 import type { AnalyticsData } from "@/features/admin/api/adminAnalyticsQueryOptions";
-import { formatWeekRange } from "@/features/admin/lib/weekRange";
+import {
+  formatNextWeekEnd,
+  formatWeekRange,
+} from "@/features/admin/lib/weekRange";
 
 export function AnalyticsWeeksTable({
   weeks,
@@ -17,7 +20,11 @@ export function AnalyticsWeeksTable({
   return (
     <Table>
       <Table.ScrollContainer>
-        <Table.Content aria-label={t(($) => $.analytics.weeks)}>
+        {/* On phones the table scrolls sideways instead of breaking words mid-letter. */}
+        <Table.Content
+          aria-label={t(($) => $.analytics.weeks)}
+          className="whitespace-nowrap"
+        >
           <Table.Header>
             <Table.Column isRowHeader>
               {t(($) => $.analytics.week)}
@@ -36,7 +43,10 @@ export function AnalyticsWeeksTable({
                 </Table.Cell>
                 <Table.Cell>{week.activeUsers}</Table.Cell>
                 <Table.Cell>
-                  {week.retainedNextWeek ?? t(($) => $.analytics.weekNotOver)}
+                  {week.retainedNextWeek ??
+                    t(($) => $.analytics.knownAfter, {
+                      date: formatNextWeekEnd(week.weekStart, locale),
+                    })}
                 </Table.Cell>
                 <Table.Cell>{rate(week.retention)}</Table.Cell>
               </Table.Row>
