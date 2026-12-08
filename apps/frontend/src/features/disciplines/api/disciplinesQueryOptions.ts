@@ -62,6 +62,9 @@ const disciplineDetailSchema = z.object({
 });
 export type DisciplineDetail = z.infer<typeof disciplineDetailSchema>;
 
+/** What a library create or update answers with, as far as the client uses it. */
+export const savedItemSchema = z.object({ id: z.string() });
+
 // Every library mutation invalidates this prefix: lists and details share it.
 export const disciplinesKey = (userId: string | undefined) =>
   ["disciplines", userId] as const;

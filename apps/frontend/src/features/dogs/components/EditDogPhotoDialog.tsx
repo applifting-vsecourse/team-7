@@ -7,6 +7,7 @@ import { api } from "@/lib/api-client";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import {
+  dogSchema,
   dogsQueryOptions,
   type Dog,
 } from "@/features/dogs/api/dogsQueryOptions";
@@ -32,11 +33,15 @@ export function EditDogPhotoDialog({
   const [photoError, setPhotoError] = useState(false);
   const mutation = useMutation({
     mutationFn: async (action: "save" | "remove") =>
-      action === "remove"
-        ? api.delete(`dogs/${dog.id}/avatar`).json<Dog>()
-        : api
-            .put(`dogs/${dog.id}/avatar`, { body: await photoFormData(photo!) })
-            .json<Dog>(),
+      dogSchema.parse(
+        action === "remove"
+          ? await api.delete(`dogs/${dog.id}/avatar`).json()
+          : await api
+              .put(`dogs/${dog.id}/avatar`, {
+                body: await photoFormData(photo!),
+              })
+              .json(),
+      ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: dogsQueryOptions(user?.id).queryKey,
