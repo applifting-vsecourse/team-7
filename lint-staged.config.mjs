@@ -6,17 +6,17 @@ export default {
         !file.includes("/apps/backend/src/"),
     );
     return otherFiles.length
-      ? `oxfmt --write ${otherFiles.map((file) => JSON.stringify(file)).join(" ")}`
+      ? `pnpm exec oxfmt --write ${otherFiles.map((file) => JSON.stringify(file)).join(" ")}`
       : [];
   },
   "apps/frontend/src/**/*.{ts,tsx,js,cjs,mjs}": [
     "pnpm --filter frontend exec oxlint --fix",
-    "oxfmt --write",
+    "pnpm exec oxfmt --write",
   ],
   "apps/backend/src/**/*.{ts,tsx}": [
     "pnpm --filter backend exec oxlint --fix",
-    "oxfmt --write",
+    "pnpm exec oxfmt --write",
   ],
   "*.{json,jsonc,css,html,svg,md,yaml,yml}":
-    "oxfmt --write --no-error-on-unmatched-pattern",
+    "pnpm exec oxfmt --write --no-error-on-unmatched-pattern",
 };
