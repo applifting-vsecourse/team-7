@@ -1,7 +1,10 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import type { AnalyticsEventType } from "@/generated/prisma/client";
-import { featureUsage } from "@/modules/admin/domain/feature-usage";
+import {
+  featureUsage,
+  funnelSteps,
+} from "@/modules/admin/domain/feature-usage";
 import {
   productAnalytics,
   weekStartOf,
@@ -14,6 +17,9 @@ export type AnalyticsRange = { from: string; to: string; timeZone: string };
 export const MAX_PERIOD_DAYS = 366;
 /** Most recent events the event browser lists. */
 export const EVENT_LIST_LIMIT = 20;
+
+const eventFields = { type: true, actorHash: true, occurredAt: true } as const;
+const funnelStepTypes = Object.values(funnelSteps);
 
 // Padding for time zones: a local day spans at most UTC-12 to UTC+14.
 const utc = (day: string, offsetDays = 0) =>
@@ -35,18 +41,37 @@ export class ProductAnalyticsService {
   async metrics(range: AnalyticsRange, now = new Date()) {
     this.validate(range);
     const { from, to, timeZone } = range;
-    // Everything from the first Monday on, with no end: retention needs the
-    // week after the period, a trial converts whenever it is paid, and a new
-    // user's funnel steps may come after the period.
-    const events = await this.prisma.analyticsEvent.findMany({
+    const dayOf = localDayOf(timeZone);
+    // Every event from the first Monday to the end of the week after the
+    // period: retention reads that following week.
+    const windowEnd = new Date(utc(weekStartOf(to), 14).getTime() + dayMs);
+    const window = await this.prisma.analyticsEvent.findMany({
       where: {
         occurredAt: {
           gte: new Date(utc(weekStartOf(from)).getTime() - dayMs),
+          lt: windowEnd,
         },
       },
-      select: { type: true, actorHash: true, occurredAt: true },
+      select: eventFields,
     });
-    const dayOf = localDayOf(timeZone);
+    // Later events only where the metrics still read them: a trial converts
+    // whenever it is paid, and a new user's funnel steps may come later.
+    const inPeriod = (date: Date) => {
+      const day = dayOf(date);
+      return day >= from && day <= to;
+    };
+    const actorsOf = (type: AnalyticsEventType) => [
+      ...new Set(
+        window
+          .filter((event) => event.type === type && inPeriod(event.occurredAt))
+          .map((event) => event.actorHash),
+      ),
+    ];
+    const [payments, funnelSteps] = await Promise.all([
+      this.later(windowEnd, ["subscription_paid"], actorsOf("trial_started")),
+      this.later(windowEnd, funnelStepTypes, actorsOf("user_registered")),
+    ]);
+    const events = [...window, ...payments, ...funnelSteps];
     const period = { from, to, today: dayOf(now), dayOf };
     return {
       from,
@@ -54,6 +79,22 @@ export class ProductAnalyticsService {
       ...productAnalytics(events, period),
       ...featureUsage(events, period),
     };
+  }
+
+  private async later(
+    since: Date,
+    types: readonly AnalyticsEventType[],
+    actorHashes: string[],
+  ) {
+    if (!actorHashes.length) return [];
+    return this.prisma.analyticsEvent.findMany({
+      where: {
+        occurredAt: { gte: since },
+        type: { in: [...types] },
+        actorHash: { in: actorHashes },
+      },
+      select: eventFields,
+    });
   }
 
   /** Event types and times in the period, without any actor. */

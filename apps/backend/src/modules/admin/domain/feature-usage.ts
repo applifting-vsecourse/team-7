@@ -15,6 +15,13 @@ export const features = {
 } as const satisfies Record<string, readonly AnalyticsEventType[]>;
 export type Feature = keyof typeof features;
 
+/** How far a new user got: the events behind each funnel step. */
+export const funnelSteps = {
+  addedDog: "dog_created",
+  scheduledExercise: "exercise_scheduled",
+  savedResult: "result_saved",
+} as const satisfies Record<string, AnalyticsEventType>;
+
 export type FeatureUsage = {
   /** Users with any recorded action in the period: the base for each share. */
   actingUsers: number;
@@ -30,8 +37,8 @@ export type FeatureUsage = {
 
 /**
  * Which features users really use in a period, and where new users drop off.
- * Expects every event from the period start onwards, so a user who registered
- * in the period counts for a step they reached after it.
+ * Expects every event in the period, plus the funnel steps that users who
+ * registered in it reached later, so those count too.
  */
 export function featureUsage(
   events: AnalyticsEventRow[],
@@ -69,9 +76,9 @@ export function featureUsage(
       .sort((a, b) => b.users - a.users),
     funnel: {
       registered: registered.size,
-      addedDog: reached("dog_created"),
-      scheduledExercise: reached("exercise_scheduled"),
-      savedResult: reached("result_saved"),
+      addedDog: reached(funnelSteps.addedDog),
+      scheduledExercise: reached(funnelSteps.scheduledExercise),
+      savedResult: reached(funnelSteps.savedResult),
     },
   };
 }
