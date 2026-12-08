@@ -52,7 +52,7 @@ import { ExerciseVideos } from "@/features/videos/components/ExerciseVideos";
 
 import { checkedExerciseStepsAtom } from "../atoms/checkedExerciseStepsAtom";
 import { useEventAction } from "../hooks/useEventAction";
-import { isDuplicateDayError } from "../hooks/useMoveEvent";
+import { isDuplicateTimeError } from "../hooks/useMoveEvent";
 import { withCheckedSteps } from "../lib/checkedSteps";
 import { recurrenceDates, sameRepeatRule } from "../lib/recurrence";
 import {
@@ -772,8 +772,8 @@ export function ScheduledExerciseDialog({
               )}
               {action.isError && (
                 <p role="alert" className="text-sm text-danger-soft-foreground">
-                  {mode === "schedule" && isDuplicateDayError(action.error)
-                    ? t(($) => $.training.duplicateDay)
+                  {isDuplicateTimeError(action.error)
+                    ? t(($) => $.training.duplicateTime)
                     : t(($) => $.training.error)}
                 </p>
               )}

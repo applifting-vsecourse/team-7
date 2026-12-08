@@ -38,6 +38,7 @@ import {
   planningExercisesQueryOptions,
   type PlanningExercise,
 } from "../api/eventsQueryOptions";
+import { isDuplicateTimeError } from "../hooks/useMoveEvent";
 import { recurrenceDates } from "../lib/recurrence";
 import {
   futureScheduleSchema,
@@ -587,7 +588,9 @@ export function ScheduleExerciseDialog({
               )}
               {(save.isError || saveLesson.isError) && (
                 <p role="alert" className="text-sm text-danger-soft-foreground">
-                  {t(($) => $.planning.error)}
+                  {isDuplicateTimeError(save.error)
+                    ? t(($) => $.training.duplicateTime)
+                    : t(($) => $.planning.error)}
                 </p>
               )}
             </Modal.Body>
