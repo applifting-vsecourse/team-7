@@ -1,0 +1,3 @@
+# oxfmt expects LF. Without this, Git on Windows (core.autocrlf=true) checks
+# files out with CRLF and `pnpm format:check` fails on every file.
+* text=auto eol=lf
