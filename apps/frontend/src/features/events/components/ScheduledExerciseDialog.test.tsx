@@ -360,12 +360,16 @@ describe("scheduled exercise dialog", () => {
       },
     });
   });
-  it("explains a move onto a day that already has the same exercise", async () => {
+  it("explains a move onto a time that already has the same exercise", async () => {
+    // The api client copies the response's `code` onto the error.
     state.patch.mockRejectedValueOnce(
-      new HTTPError(
-        new Response(null, { status: 409 }),
-        new Request("http://localhost/api/events/event-a/schedule"),
-        {} as never,
+      Object.assign(
+        new HTTPError(
+          new Response(null, { status: 409 }),
+          new Request("http://localhost/api/events/event-a/schedule"),
+          {} as never,
+        ),
+        { subscriptionCode: "duplicateTime" },
       ),
     );
     const { user, close } = setup();
@@ -378,7 +382,7 @@ describe("scheduled exercise dialog", () => {
     });
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This dog already has this exercise planned for that day.",
+      "This dog already has this exercise planned at that time.",
     );
     expect(close).not.toHaveBeenCalled();
   });

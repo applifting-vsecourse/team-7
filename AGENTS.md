@@ -66,7 +66,7 @@ TanStack Query for server state (fetching, caching, mutations, refetching). Jota
 - Never return a Prisma model. Select the fields explicitly or map to a response DTO. Every endpoint declares `@ApiOkResponse({ type })` and a return type.
 - An error the client must tell apart carries a `code`, like `subscriptionRequired`. Don't make the frontend guess from the status.
 - A GET never writes.
-- A rule ("one exercise per dog and day", Free limits) lives in one function that every write path calls, and in a database constraint where possible.
+- A rule ("never the same exercise twice at the same time for a dog", Free limits) lives in one function that every write path calls, and in a database constraint where possible.
 - Data the handler recorded (results, notes, measurements, videos) is never deleted as a side effect. No `onDelete: Cascade` from library or plan items to history. Deleting something with history answers 409 or archives it.
 
 ### Frontend structure

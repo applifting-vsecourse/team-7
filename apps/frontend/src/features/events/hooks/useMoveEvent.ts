@@ -17,11 +17,14 @@ export type MoveEvent = {
 };
 
 /**
- * The API answers 409 when the target day already has the same exercise for
- * the dog; completed trainings, the other conflict, can't be moved in the UI.
+ * The API answers 409 with code `duplicateTime` when the dog already has the
+ * same exercise at that time (#156); the api client copies the code onto the
+ * error as `subscriptionCode`.
  */
-export const isDuplicateDayError = (error: unknown) =>
-  error instanceof HTTPError && error.response.status === 409;
+export const isDuplicateTimeError = (error: unknown) =>
+  error instanceof HTTPError &&
+  (error as HTTPError & { subscriptionCode?: string }).subscriptionCode ===
+    "duplicateTime";
 
 /** Reschedules a training without a dialog, e.g. after a calendar drop. */
 export function useMoveEvent() {
@@ -46,8 +49,8 @@ export function useMoveEvent() {
     },
     onError: (error) => {
       toast.danger(
-        isDuplicateDayError(error)
-          ? t(($) => $.training.duplicateDay)
+        isDuplicateTimeError(error)
+          ? t(($) => $.training.duplicateTime)
           : t(($) => $.training.error),
       );
     },

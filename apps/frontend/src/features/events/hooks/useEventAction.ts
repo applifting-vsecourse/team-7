@@ -10,6 +10,7 @@ import { useSession } from "@/features/auth/hooks/useSession";
 import { dogProfileKey } from "@/features/dogs/api/dogProfileQueryOptions";
 
 import { eventsKey } from "../api/eventsQueryOptions";
+import { isDuplicateTimeError } from "./useMoveEvent";
 
 export type EventAction =
   // A lesson with a trainer is completed without a rating or note.
@@ -71,9 +72,13 @@ export function useEventAction(id: string, onClose: () => void) {
             .then(() => {
               toast.close(toastId);
             })
-            .catch(() => {
+            .catch((error: unknown) => {
               toast.close(toastId);
-              toast.danger(t(($) => $.training.undoError));
+              toast.danger(
+                isDuplicateTimeError(error)
+                  ? t(($) => $.training.duplicateTime)
+                  : t(($) => $.training.undoError),
+              );
             });
         },
       },

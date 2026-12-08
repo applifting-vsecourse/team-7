@@ -8,6 +8,8 @@ generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
   moduleFormat = "cjs"
+  // Partial unique index on scheduled_exercise (#156).
+  previewFeatures = ["partialIndexes"]
   runtime      = "nodejs"
 }
 
@@ -171,6 +173,9 @@ model Video {
   @@index([status, createdAt])
   @@index([dogId, exerciseId, createdAt])
   @@index([sessionId, createdAt])
+  // Created by hand in the video_sessions migration; declared here so Prisma
+  // keeps it now that it compares partial indexes.
+  @@unique([sessionId, slot], map: "video_sessionId_slot_key", where: { status: { not: "deleting" } })
   @@map("video")
 }
 
@@ -356,6 +361,10 @@ model ScheduledExercise {
   @@index([seriesId, startsAt])
   @@index([dogId, startsAt])
   @@index([exerciseId])
+  // Never the same exercise twice at the same time (#156). Lessons have no
+  // exercise and NULLs never collide; completed sessions are history and the
+  // service check covers them.
+  @@unique([dogId, exerciseId, startsAt], map: "scheduled_exercise_dog_exercise_starts_at_key", where: { deletedAt: null, completedAt: null })
   @@map("scheduled_exercise")
 }
 
