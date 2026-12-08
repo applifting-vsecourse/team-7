@@ -3,6 +3,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { z } from "zod";
 
 import { api } from "@/lib/api-client";
 
@@ -17,14 +18,13 @@ import {
   type DisciplineDetail,
   disciplinesKey,
   type Goal,
+  savedItemSchema,
 } from "../api/disciplinesQueryOptions";
 import { sortByIds } from "../lib/exerciseOrder";
 import {
   categoryOf,
   type LibraryItemValues,
 } from "../schemas/libraryItemSchema";
-
-type Saved = { id: string };
 
 /** Applies a confirmed change to a cached discipline detail. */
 type Patch<TVariables, TResult> = (
@@ -127,7 +127,9 @@ export function useSaveDiscipline() {
         id
           ? api.patch(path("disciplines", id), { json })
           : api.post("disciplines", { json })
-      ).json<Saved>();
+      )
+        .json()
+        .then((body) => savedItemSchema.parse(body));
     },
     { refreshesEvents: isEdit },
   );
@@ -141,7 +143,10 @@ export function useCopyCatalogDiscipline() {
   return useLibraryMutation(({ key, lng }: { key: string; lng: string }) =>
     api
       .post(path("catalog", key, "copy"), { json: { lng } })
-      .json<{ id: string; created: boolean }>(),
+      .json()
+      .then((body) =>
+        savedItemSchema.extend({ created: z.boolean() }).parse(body),
+      ),
   );
 }
 
@@ -168,7 +173,9 @@ export function useSaveGoal() {
         id
           ? api.patch(path("goals", id), { json })
           : api.post(path("disciplines", disciplineId, "goals"), { json })
-      ).json<Saved>();
+      )
+        .json()
+        .then((body) => savedItemSchema.parse(body));
     },
     {
       refreshesEvents: isEdit,
@@ -232,7 +239,9 @@ export function useSaveExercise() {
         id
           ? api.patch(path("exercises", id), { json })
           : api.post(path("goals", goalId, "exercises"), { json })
-      ).json<Saved>();
+      )
+        .json()
+        .then((body) => savedItemSchema.parse(body));
     },
     {
       refreshesEvents: isEdit,

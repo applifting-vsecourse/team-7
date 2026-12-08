@@ -4,8 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 
 import {
+  dogSchema,
   dogsQueryOptions,
-  type Dog,
 } from "@/features/dogs/api/dogsQueryOptions";
 
 import { photoFormData } from "../api/dogPhotos";
@@ -21,10 +21,12 @@ export function useAddDog(userId: string | undefined) {
         ...(breed.trim() && { breed: breed.trim() }),
         ...(birthDate && { birthDate }),
       };
-      if (!photo) return api.post("dogs", { json: fields }).json<Dog>();
+      if (!photo) {
+        return dogSchema.parse(await api.post("dogs", { json: fields }).json());
+      }
       const body = await photoFormData(photo);
       for (const [key, value] of Object.entries(fields)) body.set(key, value);
-      return api.post("dogs", { body }).json<Dog>();
+      return dogSchema.parse(await api.post("dogs", { body }).json());
     },
     onSuccess: () =>
       Promise.all([

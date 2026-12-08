@@ -49,7 +49,10 @@ vi.mock("@/lib/api-client", async () => {
       put: vi.fn(async (path: string, options: unknown) =>
         state.put(path, options),
       ),
-      patch: vi.fn(() => ({ json: async () => ({}) })),
+      // Like the API, a PATCH answers with the saved row.
+      patch: vi.fn((path: string) => ({
+        json: async () => ({ id: path.split("/").pop() }),
+      })),
       delete: vi.fn(async (path: string) => state.delete(path)),
     },
   };

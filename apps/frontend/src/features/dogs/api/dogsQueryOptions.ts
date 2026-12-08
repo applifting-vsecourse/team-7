@@ -1,22 +1,29 @@
 import { queryOptions } from "@tanstack/react-query";
+import { z } from "zod";
 
 import { api } from "@/lib/api-client";
 
-export type Dog = {
-  locked?: boolean;
-  id: string;
-  name: string;
-  breed?: string | null;
+// A dog locked on Free comes as { id, name, avatarVersion, locked } only
+// (plus archivedAt in the archive), so the details are optional.
+export const dogSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  locked: z.boolean().optional(),
+  breed: z.string().nullish(),
   /** ISO timestamp at UTC midnight of the birth date. */
-  birthDate?: string | null;
-  avatarVersion?: string | null;
-  archivedAt?: string | null;
-};
+  birthDate: z.string().nullish(),
+  avatarVersion: z.string().nullish(),
+  archivedAt: z.string().nullish(),
+});
+export type Dog = z.infer<typeof dogSchema>;
+
+const dogListSchema = z.array(dogSchema);
 
 export const dogsQueryOptions = (userId: string | undefined) =>
   queryOptions({
     queryKey: ["dogs", userId],
-    queryFn: ({ signal }) => api.get("dogs", { signal }).json<Dog[]>(),
+    queryFn: async ({ signal }) =>
+      dogListSchema.parse(await api.get("dogs", { signal }).json()),
     enabled: Boolean(userId),
   });
 
@@ -28,7 +35,8 @@ export const dogsQueryOptions = (userId: string | undefined) =>
 export const archivedDogsQueryOptions = (userId: string | undefined) =>
   queryOptions({
     queryKey: ["archivedDogs", userId],
-    queryFn: ({ signal }) => api.get("dogs/archived", { signal }).json<Dog[]>(),
+    queryFn: async ({ signal }) =>
+      dogListSchema.parse(await api.get("dogs/archived", { signal }).json()),
     enabled: Boolean(userId),
     staleTime: 60_000,
   });

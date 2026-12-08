@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { api } from "@/lib/api-client";
 
+import { savedItemSchema } from "@/features/disciplines/api/disciplinesQueryOptions";
 import { LibraryItemDialog } from "@/features/disciplines/components/LibraryItemDialog";
 import { useCatalog } from "@/features/disciplines/hooks/useCatalog";
 import {
@@ -32,7 +33,8 @@ export function NewDogDisciplineDialog({
           category: categoryOf(values),
         },
       })
-      .json<{ id: string }>(),
+      .json()
+      .then((body) => savedItemSchema.parse(body)),
   );
   const catalog = useCatalog();
   return (
