@@ -20,7 +20,8 @@ import type { z } from "zod";
 import { PasswordInput } from "@/components/PasswordInput";
 import { translateMessage } from "@/i18n/messages";
 
-import { authClient } from "@/features/auth/lib/auth-client";
+import { useDeleteAccount } from "@/features/auth/hooks/useDeleteAccount";
+import { useSignOutToReauthenticate } from "@/features/auth/hooks/useSignOutToReauthenticate";
 import { accountSummaryQueryOptions } from "@/features/settings/api/userSettingsQueryOptions";
 import { deleteAccountSchema } from "@/features/settings/schemas/accountSettingsSchema";
 
@@ -85,12 +86,13 @@ function DeleteAccountDialog({
   const summary = useQuery(accountSummaryQueryOptions(userId));
   const [failed, setFailed] = useState(false);
   const [reauthenticate, setReauthenticate] = useState(false);
-  const [isSigningOut, setSigningOut] = useState(false);
+  const remove = useDeleteAccount();
+  const signOut = useSignOutToReauthenticate();
   const form = useForm<z.infer<ReturnType<typeof deleteAccountSchema>>>({
     resolver: zodResolver(deleteAccountSchema(email, hasPassword)),
     defaultValues: { password: "" },
   });
-  const isPending = form.formState.isSubmitting || isSigningOut;
+  const isPending = form.formState.isSubmitting || signOut.isPending;
   return (
     <Modal.Backdrop
       isOpen
@@ -118,8 +120,8 @@ function DeleteAccountDialog({
               if (!summary.data) return;
               setFailed(false);
               try {
-                const { error } = await authClient.deleteUser(
-                  hasPassword ? { password: values.password } : undefined,
+                const { error } = await remove.mutateAsync(
+                  hasPassword ? values.password : undefined,
                 );
                 if (error) {
                   if (error.code === "SESSION_EXPIRED") setReauthenticate(true);
@@ -251,25 +253,11 @@ function DeleteAccountDialog({
                   variant="secondary"
                   className="flex-auto sm:flex-none"
                   isDisabled={isPending}
-                  onPress={async () => {
-                    setSigningOut(true);
-                    try {
-                      const result = await authClient.signOut();
-                      if (result.error) {
-                        setFailed(true);
-                        return;
-                      }
-                      client.clear();
-                      await navigate({
-                        to: "/login",
-                        search: { from: "/settings" },
-                      });
-                    } catch {
-                      setFailed(true);
-                    } finally {
-                      setSigningOut(false);
-                    }
-                  }}
+                  onPress={() =>
+                    signOut.mutate(undefined, {
+                      onError: () => setFailed(true),
+                    })
+                  }
                 >
                   {t(($) => $.settings.signInAgain)}
                 </Button>

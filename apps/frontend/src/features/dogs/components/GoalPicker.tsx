@@ -1,6 +1,7 @@
-import type { GoalSelection } from "../api/dogProfileQueryOptions";
 import { Checkbox } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+
+import type { GoalSelection } from "@/lib/api/dogSelection";
 
 import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
 

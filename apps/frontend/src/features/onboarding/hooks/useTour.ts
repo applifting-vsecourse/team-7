@@ -1,23 +1,23 @@
 import {
-  useMutation,
   useMutationState,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 
-import { api } from "@/lib/api-client";
-
 import { useSession } from "@/features/auth/hooks/useSession";
 
 import {
   type Onboarding,
+  type OnboardingPatch,
   onboardingKey,
   onboardingQueryOptions,
 } from "../api/onboardingQueryOptions";
 import { canAddToHomeScreen } from "../lib/install";
 import { STEP_IDS, type StepId, tourSteps } from "../lib/steps";
-
-type Patch = Partial<Pick<Onboarding, "status" | "step" | "cardHidden">>;
+import {
+  onboardingUpdateKey,
+  useUpdateOnboarding,
+} from "./useUpdateOnboarding";
 
 /** The first-login tour (#72): its step, kept on the server, and the moves. */
 export function useTour() {
@@ -25,26 +25,12 @@ export function useTour() {
   const client = useQueryClient();
   const key = onboardingKey(user?.id);
   const query = useQuery(onboardingQueryOptions(user?.id));
-  const mutationKey = [...key, "update"];
-  const save = (patch: Patch) =>
-    client.setQueryData<Onboarding>(key, (old) => old && { ...old, ...patch });
-  const update = useMutation({
-    mutationKey,
-    mutationFn: (patch: Patch) => api.patch("onboarding", { json: patch }),
-    // The tour moves at once; a failed save is corrected by the refetch.
-    onMutate: async (patch) => {
-      await client.cancelQueries({ queryKey: key });
-      save(patch);
-    },
-    // A refetch started before the save (e.g. after adding a dog) may have
-    // brought back the old step meanwhile.
-    onSuccess: (_, patch) => save(patch),
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
-  });
+  const mutationKey = onboardingUpdateKey(user?.id);
+  const update = useUpdateOnboarding(user?.id);
   // Moves not saved yet win over whatever the server answered before them.
   const pending = useMutationState({
     filters: { mutationKey, status: "pending" },
-    select: (mutation) => mutation.state.variables as Patch,
+    select: (mutation) => mutation.state.variables as OnboardingPatch,
   });
 
   const data =

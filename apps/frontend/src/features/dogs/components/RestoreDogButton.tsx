@@ -1,7 +1,6 @@
 import { useId } from "react";
 import type { Dog } from "../api/dogsQueryOptions";
 import { Button, type ButtonProps, toast } from "@heroui/react";
-import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
@@ -28,20 +27,19 @@ export function RestoreDogButton({
   const { limit, needsPlus, plusFull } = useDogLimit();
   const isPlus = useSubscription().data?.isPlus;
   const offer = usePlusOffer();
-  const restoreDog = useRestoreDog();
+  const restore = useRestoreDog();
   const noteId = useId();
-  const restore = useMutation({
-    mutationFn: () => restoreDog(dog),
-    onError: (error) => {
+  const restoreWithFeedback = () => {
+    void restore.mutateAsync(dog).catch((error: unknown) => {
       // The cached count can be stale; the server's dogLimit gets the same
       // answer as a full account does up front.
       if (subscriptionError(error) !== "dogLimit") {
         toast.danger(t(($) => $.dogArchive.restoreError));
       } else if (isPlus) {
         toast.danger(t(($) => $.limits.plusDogLimit, { limit }));
-      } else offer({ reason: "dogs", onSuccess: () => restore.mutate() });
-    },
-  });
+      } else offer({ reason: "dogs", onSuccess: restoreWithFeedback });
+    });
+  };
   const button = (
     <Button
       variant={variant}
@@ -51,8 +49,8 @@ export function RestoreDogButton({
       aria-describedby={plusFull ? noteId : undefined}
       onPress={() =>
         needsPlus
-          ? offer({ reason: "dogs", onSuccess: () => restore.mutate() })
-          : restore.mutate()
+          ? offer({ reason: "dogs", onSuccess: restoreWithFeedback })
+          : restoreWithFeedback()
       }
     >
       {t(($) => $.dogArchive.restore)}

@@ -13,8 +13,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { api } from "@/lib/api-client";
-
 import { useSession } from "@/features/auth/hooks/useSession";
 import { DeleteDialog } from "@/features/disciplines/components/DeleteDialog";
 import { useSubscription } from "@/features/subscription/hooks/useSubscription";
@@ -22,11 +20,12 @@ import { useSubscription } from "@/features/subscription/hooks/useSubscription";
 import { archivedDogsQueryOptions } from "../api/dogsQueryOptions";
 import { useDogMeta } from "../hooks/useDogMeta";
 import {
-  useDogAction,
-  useDogProfileMutation,
-} from "../hooks/useDogProfileMutation";
+  useArchiveDog,
+  useDeleteDog,
+  useUpdateDog,
+} from "../hooks/useDogMutations";
 import { useRestoreDog } from "../hooks/useRestoreDog";
-import { AddDogForm, type AddDogValues } from "./AddDogForm";
+import { AddDogForm } from "./AddDogForm";
 import { DogAvatar } from "./DogAvatar";
 import { EditDogPhotoDialog } from "./EditDogPhotoDialog";
 
@@ -48,7 +47,9 @@ export function DogHeader({
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
-  const action = useDogAction(dog.id);
+  const archive = useArchiveDog(dog.id);
+  const remove = useDeleteDog(dog.id);
+  const action = confirm === "archive" ? archive : remove;
   const restoreDog = useRestoreDog();
   const archived = Boolean(dog.archivedAt);
   const subscription = useSubscription().data;
@@ -61,12 +62,7 @@ export function DogHeader({
     !subscription.isPlus &&
     subscription.activeDogId === dog.id &&
     (subscription.dogs > 1 || !!archivedDogs?.length);
-  const save = useDogProfileMutation(
-    ({ name, breed, birthDate }: AddDogValues) =>
-      api.patch(`dogs/${encodeURIComponent(dog.id)}`, {
-        json: { name, breed, birthDate: birthDate || null },
-      }),
-  );
+  const save = useUpdateDog(dog.id);
   const showArchivedToast = () => {
     let undoPending = false;
     const toastId = toast.success(
@@ -80,7 +76,8 @@ export function DogHeader({
           onPress: () => {
             if (undoPending) return;
             undoPending = true;
-            void restoreDog(dog)
+            void restoreDog
+              .mutateAsync(dog)
               .then(() => toast.close(toastId))
               .catch(() => toast.danger(t(($) => $.dogArchive.restoreError)))
               .finally(() => {
@@ -144,7 +141,8 @@ export function DogHeader({
             <Dropdown.Popover placement="bottom end" className="min-w-60">
               <Dropdown.Menu
                 onAction={(key) => {
-                  action.reset();
+                  archive.reset();
+                  remove.reset();
                   setConfirm(key as "archive" | "delete");
                 }}
               >
@@ -257,7 +255,7 @@ export function DogHeader({
           isDestructive={confirm === "delete"}
           onConfirm={async () => {
             try {
-              await action.mutateAsync(confirm);
+              await action.mutateAsync();
               if (confirm === "archive") showArchivedToast();
               await navigate({ to: "/overview" });
             } catch {

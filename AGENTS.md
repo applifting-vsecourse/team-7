@@ -73,7 +73,8 @@ TanStack Query for server state (fetching, caching, mutations, refetching). Jota
 
 - A feature imports only itself, `auth` and shared code (`src/components`, `src/lib`, `src/hooks`). What two features need goes to the shared layer. Where one feature shows another's component, the route composes them.
 - One component per file. Past ~100 lines, split: helpers into pure functions, state and mutations into a hook, visual parts into their own components.
-- Components never call `api` or `useMutation` directly. Each write is a named hook in `hooks/` with its request in `api/` (`useAssignGoal`, not a generic mutation taking a URL). It invalidates only what it changed, using `xxxQueryOptions(...).queryKey`, never a hand-typed key.
+- Give each write a named hook in `hooks/` and define the endpoint and request body in `api/`. Components pass action data such as `assignGoal.mutate({ goalId })` and never import the API client, call request functions, or use `useMutation` directly. Keep generic helpers such as `useDogProfileMutation` internal to the hooks.
+- Invalidate only the queries the write affects. Reuse `xxxQueryOptions(...).queryKey` or the query's exported key factory for a group of related queries.
 - Every response is parsed with zod. No `.json<T>()` casts.
 - A dialog with unsaved input asks before closing, or keeps the draft.
 

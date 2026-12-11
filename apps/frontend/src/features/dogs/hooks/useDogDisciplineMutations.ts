@@ -1,0 +1,85 @@
+import { useQueryClient } from "@tanstack/react-query";
+
+import {
+  saveDisciplineSelection,
+  type GoalSelection,
+} from "@/lib/api/dogSelection";
+
+import { useSession } from "@/features/auth/hooks/useSession";
+import { disciplineQueryOptions } from "@/features/disciplines/api/disciplinesQueryOptions";
+import type { LibraryItemValues } from "@/features/disciplines/schemas/libraryItemSchema";
+
+import {
+  assignExercise,
+  assignGoal,
+  createDogDiscipline,
+  createDogExercise,
+  createDogGoal,
+  removeDiscipline,
+  removeGoal,
+  type ExerciseAssignment,
+} from "../api/dogDisciplineMutations";
+import { useDogProfileMutation } from "./useDogProfileMutation";
+
+export function useCreateDogDiscipline(dogId: string) {
+  return useDogProfileMutation((values: LibraryItemValues) =>
+    createDogDiscipline(dogId, values),
+  );
+}
+
+export function useSaveDisciplineSelection(dogId: string) {
+  return useDogProfileMutation(
+    ({
+      disciplineId,
+      goals,
+    }: {
+      disciplineId: string;
+      goals: GoalSelection[];
+    }) => saveDisciplineSelection({ dogId, disciplineId, goals }),
+  );
+}
+
+export function useRemoveDiscipline(dogId: string, disciplineId: string) {
+  return useDogProfileMutation(() => removeDiscipline(dogId, disciplineId));
+}
+
+export function useAssignGoal(dogId: string, disciplineId: string) {
+  const { user } = useSession();
+  const client = useQueryClient();
+
+  return useDogProfileMutation(({ goalId }: { goalId: string }) => {
+    const discipline = client.getQueryData(
+      disciplineQueryOptions(user?.id, disciplineId).queryKey,
+    );
+    const goal = discipline?.goals.find((item) => item.id === goalId);
+    return assignGoal(dogId, disciplineId, {
+      goalId,
+      exerciseIds: goal?.exercises.map((item) => item.id) ?? [],
+    });
+  });
+}
+
+export function useRemoveGoal(dogId: string, disciplineId: string) {
+  return useDogProfileMutation((input: { goalId: string }) =>
+    removeGoal(dogId, disciplineId, input),
+  );
+}
+
+export function useAssignExercise(dogId: string, disciplineId: string) {
+  return useDogProfileMutation((input: ExerciseAssignment) =>
+    assignExercise(dogId, disciplineId, input),
+  );
+}
+
+export function useCreateDogGoal(dogId: string, disciplineId: string) {
+  return useDogProfileMutation((values: LibraryItemValues) =>
+    createDogGoal(dogId, disciplineId, values),
+  );
+}
+
+export function useCreateDogExercise(dogId: string, disciplineId: string) {
+  return useDogProfileMutation(
+    ({ goalId, values }: { goalId: string; values: LibraryItemValues }) =>
+      createDogExercise(dogId, disciplineId, goalId, values),
+  );
+}

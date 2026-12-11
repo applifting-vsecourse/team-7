@@ -10,7 +10,7 @@ import {
   RadioGroup,
   toast,
 } from "@heroui/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtom, useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
@@ -19,9 +19,7 @@ import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
 import { DogAvatar } from "@/features/dogs/components/DogAvatar";
 import {
   applySubscription,
-  chooseActiveDog,
   dogChoicesQueryOptions,
-  updateSubscription,
   type Subscription,
 } from "@/features/settings/api/subscriptionQueryOptions";
 import {
@@ -30,6 +28,10 @@ import {
 } from "@/features/subscription/atoms/plusOfferAtom";
 import { useSubscription } from "@/features/subscription/hooks/useSubscription";
 
+import {
+  useChooseActiveDog,
+  useUpdateSubscription,
+} from "../hooks/useSubscriptionMutations";
 import { PlanOptions, type BillingPeriod } from "./PlanOptions";
 
 const restrictedKeys = new Set([
@@ -134,28 +136,29 @@ function PlusOfferDialog({
   // A declined first payment charges nothing and changes nothing (Figma M11).
   const [declined, setDeclined] = useState(false);
   const trialAvailable = !subscription.trialUsed && !subscription.isPlus;
-  const mutation = useMutation({
-    mutationFn: () =>
-      updateSubscription(!checkout && trialAvailable ? "trial" : "pay", period),
-    onSuccess: async (data) => {
-      await onSaved(data);
-      onClose();
-      if (data.isPlus) {
-        if (!checkout && data.trialEndsAt) {
-          toast.success(
-            t(($) => $.limits.trialStarted, {
-              date: new Intl.DateTimeFormat(i18n.language, {
-                day: "numeric",
-                month: "numeric",
-                year: "numeric",
-              }).format(new Date(data.trialEndsAt)),
-            }),
-          );
-        }
-        offer.onSuccess?.();
-      } else offer.onDismiss?.();
-    },
+  const mutation = useUpdateSubscription(async (data) => {
+    await onSaved(data);
+    onClose();
+    if (data.isPlus) {
+      if (!checkout && data.trialEndsAt) {
+        toast.success(
+          t(($) => $.limits.trialStarted, {
+            date: new Intl.DateTimeFormat(i18n.language, {
+              day: "numeric",
+              month: "numeric",
+              year: "numeric",
+            }).format(new Date(data.trialEndsAt)),
+          }),
+        );
+      }
+      offer.onSuccess?.();
+    } else offer.onDismiss?.();
   });
+  const submit = () =>
+    mutation.mutate({
+      action: !checkout && trialAvailable ? "trial" : "pay",
+      billingPeriod: period,
+    });
   const dismiss = () => {
     onClose();
     offer.onDismiss?.();
@@ -311,7 +314,7 @@ function PlusOfferDialog({
               onPress={() => {
                 if (!checkout && !trialAvailable) setCheckout(true);
                 else if (checkout && outcome === "failure") setDeclined(true);
-                else mutation.mutate();
+                else submit();
               }}
             >
               <CrownDiamond className="size-4" aria-hidden="true" />
@@ -340,10 +343,7 @@ function ActiveDogDialog({
   const dogs = useQuery(dogChoicesQueryOptions(user?.id));
   const [selected, setSelected] = useState("");
   const [invalid, setInvalid] = useState(false);
-  const mutation = useMutation({
-    mutationFn: chooseActiveDog,
-    onSuccess: onSaved,
-  });
+  const mutation = useChooseActiveDog(onSaved);
   return (
     <Modal.Backdrop isOpen isDismissable={false} isKeyboardDismissDisabled>
       <Modal.Container scroll="outside">

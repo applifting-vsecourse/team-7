@@ -15,11 +15,9 @@ import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
-import { ROUTES } from "@/app/routes";
 import { messageSelectors, translateMessage } from "@/i18n/messages";
 
-import { authClient } from "@/features/auth/lib/auth-client";
-import { toRelativeUrl } from "@/features/auth/lib/redirect";
+import { useRequestPasswordReset } from "../hooks/usePasswordResetMutations";
 
 const schema = z.object({
   email: z
@@ -37,6 +35,7 @@ export function ForgotPasswordForm() {
     resolver: zodResolver(schema),
     defaultValues: { email: "" },
   });
+  const request = useRequestPasswordReset();
   const isPending = form.formState.isSubmitting;
 
   return (
@@ -47,15 +46,8 @@ export function ForgotPasswordForm() {
         setErrorMessage(null);
         setSent(false);
         try {
-          const { error } = await authClient.requestPasswordReset({
-            email,
-            redirectTo: toRelativeUrl(ROUTES.resetPassword),
-          });
-          if (error) {
-            setErrorMessage(keyFromSelector(messageSelectors.resetFailed));
-          } else {
-            setSent(true);
-          }
+          await request.mutateAsync(email);
+          setSent(true);
         } catch {
           setErrorMessage(keyFromSelector(messageSelectors.resetFailed));
         }
