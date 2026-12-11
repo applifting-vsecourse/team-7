@@ -8,7 +8,10 @@ import {
   IsString,
   ValidateNested,
 } from "class-validator";
-import { DogExerciseStatus, DogGoalStatus } from "@/generated/prisma/client";
+import {
+  DogExerciseStatus,
+  DogGoalStatus,
+} from "@/shared/domain/dog-training-status";
 
 export class DogExerciseSelectionDto {
   @ApiProperty({ type: [String] })

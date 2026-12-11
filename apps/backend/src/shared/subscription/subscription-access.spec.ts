@@ -3,9 +3,9 @@ import { mockDeep } from "vitest-mock-extended";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { DogAvatarsController } from "@/modules/dogs/avatars/avatars.controller";
 import { DogAvatarsService } from "@/modules/dogs/avatars/avatars.service";
-import { DogsController } from "@/modules/dogs/controllers/dogs.controller";
 import { DogExerciseDetailsService } from "@/modules/dogs/services/dog-exercise-details.service";
 import { DogSelectionService } from "@/modules/dogs/services/dog-selection.service";
+import { DogsService } from "@/modules/dogs/services/dogs.service";
 import { EventsService } from "@/modules/events/services/events.service";
 import { OnboardingService } from "@/modules/onboarding/services/onboarding.service";
 import { NeglectedDisciplinesService } from "@/modules/overview/services/neglected-disciplines.service";
@@ -96,14 +96,14 @@ describe("subscription boundaries", () => {
       { id: "a", name: "A", breed: "private" },
       { id: "other", name: "Other" },
     ] as never);
-    const dogs = new DogsController(db, mockDeep<DogAvatarsService>());
-    expect((await dogs.getDogs(user))[0]).toEqual({
+    const dogs = new DogsService(db, mockDeep<DogAvatarsService>());
+    expect((await dogs.getDogs(user.id))[0]).toEqual({
       id: "a",
       name: "A",
       locked: true,
       avatarVersion: undefined,
     });
-    await expect(dogs.getDog(user, "a")).rejects.toMatchObject({
+    await expect(dogs.getDog(user.id, "a")).rejects.toMatchObject({
       response: { code: "dogLocked" },
     });
     expect(db.scheduledExercise.groupBy).not.toHaveBeenCalled();
@@ -112,11 +112,11 @@ describe("subscription boundaries", () => {
   it("serializes dog creation and restoration and rejects a second active dog", async () => {
     db.dog.count.mockResolvedValue(1);
     db.dog.findFirst.mockResolvedValue({ archivedAt: new Date() } as never);
-    const dogs = new DogsController(db, mockDeep<DogAvatarsService>());
-    await expect(dogs.createDog(user, { name: "B" })).rejects.toMatchObject({
+    const dogs = new DogsService(db, mockDeep<DogAvatarsService>());
+    await expect(dogs.createDog(user.id, { name: "B" })).rejects.toMatchObject({
       response: { code: "dogLimit" },
     });
-    await expect(dogs.restoreDog(user, "archived")).rejects.toMatchObject({
+    await expect(dogs.restoreDog(user.id, "archived")).rejects.toMatchObject({
       response: { code: "dogLimit" },
     });
     expect(db.$queryRaw).toHaveBeenCalledTimes(2);
@@ -132,14 +132,14 @@ describe("subscription boundaries", () => {
       } as never);
       db.dog.count.mockResolvedValue(count);
       db.dog.findFirst.mockResolvedValue({ archivedAt: new Date() } as never);
-      const dogs = new DogsController(db, mockDeep<DogAvatarsService>());
+      const dogs = new DogsService(db, mockDeep<DogAvatarsService>());
 
-      await expect(dogs.createDog(user, { name: "New" })).rejects.toMatchObject(
-        {
-          response: { code: "dogLimit" },
-        },
-      );
-      await expect(dogs.restoreDog(user, "archived")).rejects.toMatchObject({
+      await expect(
+        dogs.createDog(user.id, { name: "New" }),
+      ).rejects.toMatchObject({
+        response: { code: "dogLimit" },
+      });
+      await expect(dogs.restoreDog(user.id, "archived")).rejects.toMatchObject({
         response: { code: "dogLimit" },
       });
       expect(db.$queryRaw).toHaveBeenCalledTimes(2);
@@ -163,10 +163,12 @@ describe("subscription boundaries", () => {
       const dog = { id: "new", name: "New" };
       db.dog.create.mockResolvedValue(dog as never);
       db.dog.updateManyAndReturn.mockResolvedValue([dog] as never);
-      const dogs = new DogsController(db, mockDeep<DogAvatarsService>());
+      const dogs = new DogsService(db, mockDeep<DogAvatarsService>());
 
-      await expect(dogs.createDog(user, { name: "New" })).resolves.toEqual(dog);
-      await expect(dogs.restoreDog(user, "archived")).resolves.toEqual(dog);
+      await expect(dogs.createDog(user.id, { name: "New" })).resolves.toEqual(
+        dog,
+      );
+      await expect(dogs.restoreDog(user.id, "archived")).resolves.toEqual(dog);
       expect(db.dog.count).toHaveBeenCalledTimes(2);
       expect(db.dog.count).toHaveBeenCalledWith({
         where: { userId: user.id, archivedAt: null },
@@ -177,8 +179,8 @@ describe("subscription boundaries", () => {
 
   it("reports restoring an active dog as a conflict before checking the limit", async () => {
     db.dog.count.mockResolvedValue(1);
-    const dogs = new DogsController(db, mockDeep<DogAvatarsService>());
-    await expect(dogs.restoreDog(user, "a")).rejects.toMatchObject({
+    const dogs = new DogsService(db, mockDeep<DogAvatarsService>());
+    await expect(dogs.restoreDog(user.id, "a")).rejects.toMatchObject({
       status: 409,
     });
     expect(db.dog.count).not.toHaveBeenCalled();
@@ -191,16 +193,16 @@ describe("subscription boundaries", () => {
     db.dog.findMany.mockResolvedValue([{ id: "a" }, { id: "other" }] as never);
     db.dog.deleteMany.mockResolvedValue({ count: 1 });
     db.dog.updateManyAndReturn.mockResolvedValue([{ id: "a" }] as never);
-    const dogs = new DogsController(db, mockDeep<DogAvatarsService>());
+    const dogs = new DogsService(db, mockDeep<DogAvatarsService>());
 
-    await expect(dogs.deleteDog(user, "a")).resolves.toBeUndefined();
-    await expect(dogs.archiveDog(user, "a")).resolves.toEqual({ id: "a" });
+    await expect(dogs.deleteDog(user.id, "a")).resolves.toBeUndefined();
+    await expect(dogs.archiveDog(user.id, "a")).resolves.toEqual({ id: "a" });
 
     db.dog.findFirst.mockResolvedValue(null);
     await expect(assertDogAccess(db, user.id, "foreign")).rejects.toMatchObject(
       { status: 404 },
     );
-    await expect(dogs.getDog(user, "foreign")).rejects.toMatchObject({
+    await expect(dogs.getDog(user.id, "foreign")).rejects.toMatchObject({
       status: 404,
     });
   });
@@ -209,14 +211,14 @@ describe("subscription boundaries", () => {
     db.subscription.findUnique.mockResolvedValue({ activeDogId: "a" } as never);
     db.dog.findMany.mockResolvedValue([{ id: "a" }, { id: "b" }] as never);
     db.dog.count.mockResolvedValue(1);
-    const dogs = new DogsController(db, mockDeep<DogAvatarsService>());
-    await expect(dogs.archiveDog(user, "a")).rejects.toMatchObject({
+    const dogs = new DogsService(db, mockDeep<DogAvatarsService>());
+    await expect(dogs.archiveDog(user.id, "a")).rejects.toMatchObject({
       response: { code: "activeDogArchive" },
     });
 
     // An archived dog counts too: archiving "a" and restoring it would swap.
     db.dog.findMany.mockResolvedValue([{ id: "a" }] as never);
-    await expect(dogs.archiveDog(user, "a")).rejects.toMatchObject({
+    await expect(dogs.archiveDog(user.id, "a")).rejects.toMatchObject({
       response: { code: "activeDogArchive" },
     });
     expect(db.dog.count).toHaveBeenLastCalledWith({
@@ -227,13 +229,13 @@ describe("subscription boundaries", () => {
     // The only dog, or Plus: archiving is fine.
     db.dog.count.mockResolvedValue(0);
     db.dog.updateManyAndReturn.mockResolvedValue([{ id: "a" }] as never);
-    await expect(dogs.archiveDog(user, "a")).resolves.toEqual({ id: "a" });
+    await expect(dogs.archiveDog(user.id, "a")).resolves.toEqual({ id: "a" });
   });
 
   it("answers dogArchived for an archived dog on Free, so it can be restored", async () => {
     db.dog.findFirst.mockResolvedValue({ archivedAt: new Date() } as never);
-    const dogs = new DogsController(db, mockDeep<DogAvatarsService>());
-    await expect(dogs.getDog(user, "archived")).rejects.toMatchObject({
+    const dogs = new DogsService(db, mockDeep<DogAvatarsService>());
+    await expect(dogs.getDog(user.id, "archived")).rejects.toMatchObject({
       response: { code: "dogArchived" },
     });
   });
@@ -277,9 +279,12 @@ describe("subscription boundaries", () => {
 
   it("limits in-progress goals across disciplines, permits existing over-limit goals, and permits reducing them", async () => {
     const selection = new DogSelectionService(db);
+    const goal = { goalId: "one", status: "in_progress" };
+    db.dogGoal.findFirst.mockResolvedValue(goal as never);
+    db.dogGoal.update.mockResolvedValue(goal as never);
     db.dogGoal.count.mockResolvedValueOnce(2).mockResolvedValueOnce(3);
     await expect(
-      selection.run(scope, async () => "new goal"),
+      selection.setGoalStatus(scope, "one", "in_progress"),
     ).rejects.toMatchObject({ response: { code: "goalLimit" } });
     expect(db.dogGoal.count).toHaveBeenCalledWith({
       where: {
@@ -289,12 +294,12 @@ describe("subscription boundaries", () => {
     });
     db.dogGoal.count.mockResolvedValueOnce(3).mockResolvedValueOnce(3);
     await expect(
-      selection.run(scope, async () => "existing in-progress goal"),
-    ).resolves.toBe("existing in-progress goal");
+      selection.setGoalStatus(scope, "one", "in_progress"),
+    ).resolves.toEqual(goal);
     db.dogGoal.count.mockResolvedValueOnce(3).mockResolvedValueOnce(2);
     await expect(
-      selection.run(scope, async () => "complete goal"),
-    ).resolves.toBe("complete goal");
+      selection.setGoalStatus(scope, "one", "completed"),
+    ).resolves.toEqual(goal);
   });
 
   it("allows a new goal after pausing one, but rejects resuming it above the limit", async () => {
@@ -309,24 +314,27 @@ describe("subscription boundaries", () => {
           goals.filter((goal) => goal.status === where?.status).length,
         ) as never,
     );
+    db.dogGoal.findFirst.mockResolvedValue({ goalId: "one" } as never);
+    db.dogGoal.update.mockImplementation(({ data }) => {
+      goals[0].status = data.status as (typeof goals)[number]["status"];
+      return Promise.resolve(goals[0]) as never;
+    });
+    db.goal.create.mockResolvedValue({ id: "new" } as never);
+    db.goal.findMany.mockResolvedValue([{ id: "new", exercises: [] }] as never);
+    db.dogGoal.upsert.mockImplementation(() => {
+      goals.push({ status: "in_progress" });
+      return Promise.resolve({}) as never;
+    });
     const selection = new DogSelectionService(db);
 
     await expect(
-      selection.run(scope, async () => {
-        goals[0].status = "paused";
-        return "paused";
-      }),
-    ).resolves.toBe("paused");
+      selection.setGoalStatus(scope, "one", "paused"),
+    ).resolves.toMatchObject({ status: "paused" });
     await expect(
-      selection.run(scope, async () => {
-        goals.push({ status: "in_progress" });
-        return "new goal";
-      }),
-    ).resolves.toBe("new goal");
+      selection.createGoal(scope, { name: "New goal" }),
+    ).resolves.toMatchObject({ id: "new" });
     await expect(
-      selection.run(scope, async () => {
-        goals[0].status = "in_progress";
-      }),
+      selection.setGoalStatus(scope, "one", "in_progress"),
     ).rejects.toMatchObject({ response: { code: "goalLimit" } });
     expect(db.dogGoal.findMany).toHaveBeenCalledWith({
       where: {
@@ -339,19 +347,23 @@ describe("subscription boundaries", () => {
 
   it("rejects bulk replacement that introduces new in-progress goals above the limit", async () => {
     db.dogGoal.count.mockResolvedValue(3);
+    const previous = ["one", "two", "three"].map((goalId) => ({
+      dogId: "a",
+      goalId,
+    }));
+    const replacement = ["one", "two", "new"].map((goalId) => ({
+      goalId,
+      exerciseIds: [],
+    }));
+    const updated = replacement.map(({ goalId }) => ({ dogId: "a", goalId }));
     db.dogGoal.findMany
-      .mockResolvedValueOnce([
-        { dogId: "a", goalId: "one" },
-        { dogId: "a", goalId: "two" },
-        { dogId: "a", goalId: "three" },
-      ] as never)
-      .mockResolvedValueOnce([
-        { dogId: "a", goalId: "one" },
-        { dogId: "a", goalId: "two" },
-        { dogId: "a", goalId: "new" },
-      ] as never);
+      .mockResolvedValueOnce(previous as never)
+      .mockResolvedValue(updated as never);
+    db.goal.findMany.mockResolvedValue(
+      replacement.map(({ goalId }) => ({ id: goalId, exercises: [] })) as never,
+    );
     await expect(
-      new DogSelectionService(db).run(scope, async () => "replace"),
+      new DogSelectionService(db).replaceSelection(scope, replacement),
     ).rejects.toMatchObject({ response: { code: "goalLimit" } });
   });
 
@@ -371,7 +383,11 @@ describe("subscription boundaries", () => {
       new DogAvatarsController(avatars).uploadAvatar(user, "a", file),
     ).resolves.toEqual({ id: "a" });
     await expect(
-      new DogsController(db, avatars).createDog(user, { name: "New" }, file),
+      new DogsService(db, avatars).createDog(
+        user.id,
+        { name: "New" },
+        file.buffer,
+      ),
     ).resolves.toEqual({ id: "new" });
     expect(prepareAvatar).toHaveBeenCalledTimes(2);
     prepareAvatar.mockRestore();

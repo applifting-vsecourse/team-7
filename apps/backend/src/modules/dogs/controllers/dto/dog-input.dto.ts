@@ -7,6 +7,7 @@ import {
   MaxLength,
   ValidateBy,
 } from "class-validator";
+import type { DogInput } from "@/modules/dogs/domain/dog-details";
 
 export const NAME_MAX_LENGTH = 100;
 
@@ -30,7 +31,7 @@ function IsNotFuture() {
   });
 }
 
-export class DogInputDto {
+export class DogInputDto implements DogInput {
   @ApiProperty({ example: "Bára", maxLength: NAME_MAX_LENGTH })
   @IsString()
   @Matches(/\S/, { message: "name must contain a non-whitespace character" })

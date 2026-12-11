@@ -1,0 +1,259 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import {
+  libraryDisciplineSelect,
+  libraryGoalSelect,
+  libraryExerciseSelect,
+} from "@/core/prisma/library.select";
+import { PrismaService } from "@/core/prisma/prisma.service";
+import {
+  disciplineDetailInclude,
+  disciplineSummaryInclude,
+  toDisciplineDetail,
+  toDisciplineSummary,
+  type DisciplineDetail,
+  type DisciplineSummary,
+} from "@/modules/disciplines/domain/discipline-details";
+import { nextExercisePosition } from "@/shared/domain/exercise-order";
+import { exerciseSteps } from "@/shared/domain/exercise-steps";
+import type {
+  DisciplineInput,
+  GoalInput,
+  ExerciseInput,
+  LibraryDiscipline,
+  LibraryGoal,
+  LibraryExercise,
+} from "@/shared/domain/library";
+import { subscriptionAccess } from "@/shared/subscription/subscription-access";
+import { optionalText } from "@/shared/utils/optional-text";
+
+@Injectable()
+export class DisciplinesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getDisciplines(userId: string): Promise<DisciplineSummary[]> {
+    const access = await subscriptionAccess(this.prisma, userId);
+    const rows = await this.prisma.discipline.findMany({
+      where: { userId },
+      orderBy: { createdAt: "asc" },
+      include: access.isPlus
+        ? disciplineSummaryInclude
+        : {
+            goals: {
+              select: {
+                ...disciplineSummaryInclude.goals.select,
+                dogs: {
+                  ...disciplineSummaryInclude.goals.select.dogs,
+                  where: {
+                    dog: { archivedAt: null, id: access.activeDogId ?? "" },
+                  },
+                },
+              },
+            },
+          },
+    });
+    return rows.map(toDisciplineSummary);
+  }
+
+  createDiscipline(
+    userId: string,
+    body: DisciplineInput,
+  ): Promise<LibraryDiscipline> {
+    return this.prisma.discipline.create({
+      select: libraryDisciplineSelect,
+      data: {
+        name: body.name.trim(),
+        description: optionalText(body.description),
+        category: body.category,
+        userId,
+      },
+    });
+  }
+
+  async getDiscipline(userId: string, id: string): Promise<DisciplineDetail> {
+    const access = await subscriptionAccess(this.prisma, userId);
+    // Locked dogs stay out of the view but count in delete warnings, since
+    // deleting cascades to their plans.
+    const row = await this.prisma.discipline.findFirst({
+      where: { id, userId },
+      include: disciplineDetailInclude,
+    });
+
+    if (!row) throw new NotFoundException("Discipline not found");
+
+    return toDisciplineDetail(
+      row,
+      access.isPlus ? undefined : (dogId) => dogId === access.activeDogId,
+    );
+  }
+
+  async updateDiscipline(
+    userId: string,
+    id: string,
+    body: DisciplineInput,
+  ): Promise<LibraryDiscipline> {
+    const [discipline] = await this.prisma.discipline.updateManyAndReturn({
+      select: libraryDisciplineSelect,
+      where: { id, userId },
+      data: {
+        name: body.name.trim(),
+        description: optionalText(body.description),
+        category: body.category,
+      },
+    });
+
+    if (!discipline) throw new NotFoundException("Discipline not found");
+
+    return discipline;
+  }
+
+  async deleteDiscipline(userId: string, id: string): Promise<void> {
+    const { count } = await this.prisma.discipline.deleteMany({
+      where: { id, userId },
+    });
+
+    if (count === 0) throw new NotFoundException("Discipline not found");
+  }
+
+  async createGoal(
+    userId: string,
+    id: string,
+    body: GoalInput,
+  ): Promise<LibraryGoal> {
+    const discipline = await this.prisma.discipline.findFirst({
+      where: { id, userId },
+      select: { id: true },
+    });
+
+    if (!discipline) throw new NotFoundException("Discipline not found");
+
+    return this.prisma.goal.create({
+      select: libraryGoalSelect,
+      data: {
+        name: body.name.trim(),
+        criterion: optionalText(body.criterion),
+        disciplineId: discipline.id,
+      },
+    });
+  }
+
+  async updateGoal(
+    userId: string,
+    id: string,
+    body: GoalInput,
+  ): Promise<LibraryGoal> {
+    const [goal] = await this.prisma.goal.updateManyAndReturn({
+      select: libraryGoalSelect,
+      where: { id, discipline: { userId } },
+      data: {
+        name: body.name.trim(),
+        criterion: optionalText(body.criterion),
+      },
+    });
+
+    if (!goal) throw new NotFoundException("Goal not found");
+
+    return goal;
+  }
+
+  async deleteGoal(userId: string, id: string): Promise<void> {
+    const { count } = await this.prisma.goal.deleteMany({
+      where: { id, discipline: { userId } },
+    });
+
+    if (count === 0) throw new NotFoundException("Goal not found");
+  }
+
+  async createExercise(
+    userId: string,
+    id: string,
+    body: ExerciseInput,
+  ): Promise<LibraryExercise> {
+    const goal = await this.prisma.goal.findFirst({
+      where: { id, discipline: { userId } },
+      select: { id: true },
+    });
+
+    if (!goal) throw new NotFoundException("Goal not found");
+
+    return this.prisma.exercise.create({
+      select: libraryExerciseSelect,
+      data: {
+        name: body.name.trim(),
+        procedure: optionalText(body.procedure),
+        ...(body.steps !== undefined
+          ? { steps: exerciseSteps(body.steps) }
+          : {}),
+        goalId: goal.id,
+        position: await nextExercisePosition(this.prisma, goal.id),
+      },
+    });
+  }
+
+  async reorderExercises(
+    userId: string,
+    id: string,
+    exerciseIds: string[],
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const goal = await tx.goal.findFirst({
+        where: { id, discipline: { userId } },
+        select: { exercises: { select: { id: true } } },
+      });
+
+      if (!goal) throw new NotFoundException("Goal not found");
+
+      // A stale list (an exercise added or deleted elsewhere) would leave
+      // some exercises without a place, so the client has to reload first.
+      const current = new Set(goal.exercises.map((exercise) => exercise.id));
+      const matches =
+        exerciseIds.length === current.size &&
+        exerciseIds.every((exerciseId) => current.has(exerciseId));
+      if (!matches) {
+        throw new ConflictException(
+          "exerciseIds must list every exercise of the goal",
+        );
+      }
+
+      for (const [position, exerciseId] of exerciseIds.entries()) {
+        await tx.exercise.updateMany({
+          where: { id: exerciseId, goalId: id },
+          data: { position },
+        });
+      }
+    });
+  }
+
+  async updateExercise(
+    userId: string,
+    id: string,
+    body: ExerciseInput,
+  ): Promise<LibraryExercise> {
+    const [exercise] = await this.prisma.exercise.updateManyAndReturn({
+      select: libraryExerciseSelect,
+      where: { id, goal: { discipline: { userId } } },
+      data: {
+        name: body.name.trim(),
+        procedure: optionalText(body.procedure),
+        ...(body.steps !== undefined
+          ? { steps: exerciseSteps(body.steps) }
+          : {}),
+      },
+    });
+
+    if (!exercise) throw new NotFoundException("Exercise not found");
+
+    return exercise;
+  }
+
+  async deleteExercise(userId: string, id: string): Promise<void> {
+    const { count } = await this.prisma.exercise.deleteMany({
+      where: { id, goal: { discipline: { userId } } },
+    });
+
+    if (count === 0) throw new NotFoundException("Exercise not found");
+  }
+}

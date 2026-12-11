@@ -1,7 +1,7 @@
-import type { Dog, Prisma } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { exerciseOrder } from "@/shared/domain/exercise-order";
 
-export type DogRef = Pick<Dog, "id" | "name">;
+export type DogRef = { id: string; name: string };
 
 export type DisciplineSummary = {
   id: string;
@@ -19,7 +19,7 @@ export type ExerciseDetail = {
   id: string;
   name: string;
   procedure: string | null;
-  steps: Prisma.JsonValue;
+  steps: unknown;
   dogCount: number;
 };
 

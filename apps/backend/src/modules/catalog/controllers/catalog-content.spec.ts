@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  NAME_MAX_LENGTH,
-  TEXT_MAX_LENGTH,
-} from "@/modules/disciplines/controllers/dto/library-input.dto";
-import {
   CATALOG_LANGUAGES,
   CATEGORY_KEYS,
   DISCIPLINE_CATALOG,
@@ -11,6 +7,7 @@ import {
   localizeCatalog,
   type CatalogText,
 } from "@/shared/domain/discipline-catalog";
+import { NAME_MAX_LENGTH, TEXT_MAX_LENGTH } from "@/shared/domain/library";
 
 const disciplines = DISCIPLINE_CATALOG.flatMap(
   (category) => category.disciplines,
