@@ -1,4 +1,4 @@
-import { isBefore, parseISO, startOfDay } from "date-fns";
+import { format, isBefore, parseISO, startOfDay } from "date-fns";
 
 import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
 
@@ -45,4 +45,16 @@ export function exerciseHistory(events: ScheduledEvent[], today: Date) {
       : null,
     lastTraining: completed.at(-1)?.completedAt ?? null,
   };
+}
+
+export function groupExerciseHistory(history: ScheduledEvent[]) {
+  const days = new Map<string, ScheduledEvent[]>();
+  for (const event of history) {
+    const key = format(
+      parseISO(event.completedAt ?? event.startsAt),
+      "yyyy-MM-dd",
+    );
+    days.set(key, [...(days.get(key) ?? []), event]);
+  }
+  return days;
 }
