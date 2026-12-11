@@ -1,0 +1,239 @@
+import { useState } from "react";
+import { TrashBin } from "@gravity-ui/icons";
+import {
+  Button,
+  FieldError,
+  Form,
+  Input,
+  Label,
+  Modal,
+  TextField,
+  toast,
+} from "@heroui/react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
+import type { z } from "zod";
+
+import { PasswordInput } from "@/components/PasswordInput";
+import { translateMessage } from "@/i18n/messages";
+
+import { useDeleteAccount } from "@/features/auth/hooks/useDeleteAccount";
+import { useSignOutToReauthenticate } from "@/features/auth/hooks/useSignOutToReauthenticate";
+import { accountSummaryQueryOptions } from "@/features/settings/api/userSettingsQueryOptions";
+import { deleteAccountSchema } from "@/features/settings/schemas/accountSettingsSchema";
+
+import { SettingsError } from "./SettingsError";
+
+export function DeleteAccountDialog({
+  userId,
+  email,
+  hasPassword,
+  onClose,
+}: {
+  userId: string;
+  email: string;
+  hasPassword: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const summary = useQuery(accountSummaryQueryOptions(userId));
+  const [failed, setFailed] = useState(false);
+  const [reauthenticate, setReauthenticate] = useState(false);
+  const remove = useDeleteAccount();
+  const signOut = useSignOutToReauthenticate();
+  const form = useForm<z.infer<ReturnType<typeof deleteAccountSchema>>>({
+    resolver: zodResolver(deleteAccountSchema(email, hasPassword)),
+    defaultValues: { password: "" },
+  });
+  const isPending = form.formState.isSubmitting || signOut.isPending;
+  return (
+    <Modal.Backdrop
+      isOpen
+      isDismissable={!isPending}
+      isKeyboardDismissDisabled={isPending}
+      onOpenChange={(open) => {
+        if (!open && !isPending) onClose();
+      }}
+    >
+      <Modal.Container size="lg" scroll="outside">
+        <Modal.Dialog data-delete-confirmation>
+          <Modal.CloseTrigger
+            isDisabled={isPending}
+            aria-label={t(($) => $.settings.cancel)}
+          />
+          <Modal.Header>
+            <Modal.Icon className="bg-default text-danger">
+              <TrashBin className="size-5" aria-hidden="true" />
+            </Modal.Icon>
+            <Modal.Heading>{t(($) => $.settings.deleteTitle)}</Modal.Heading>
+          </Modal.Header>
+          <Form
+            validationBehavior="aria"
+            onSubmit={form.handleSubmit(async (values) => {
+              if (!summary.data) return;
+              setFailed(false);
+              try {
+                const { error } = await remove.mutateAsync(
+                  hasPassword ? values.password : undefined,
+                );
+                if (error) {
+                  if (error.code === "SESSION_EXPIRED") setReauthenticate(true);
+                  else setFailed(true);
+                  return;
+                }
+                client.clear();
+                toast.success(t(($) => $.settings.deleted));
+                await navigate({ to: "/login" });
+              } catch {
+                setFailed(true);
+              }
+            })}
+          >
+            <Modal.Body className="flex flex-col gap-4">
+              <p>{t(($) => $.settings.deleteBody, { email })}</p>
+              {summary.isPending && (
+                <p role="status" className="text-sm text-muted">
+                  {t(($) => $.settings.summaryLoading)}
+                </p>
+              )}
+              {summary.isError && (
+                <div className="flex flex-col items-start gap-3">
+                  <SettingsError>
+                    {t(($) => $.settings.summaryError)}
+                  </SettingsError>
+                  <Button
+                    variant="secondary"
+                    onPress={() => void summary.refetch()}
+                  >
+                    {t(($) => $.dogs.retry)}
+                  </Button>
+                </div>
+              )}
+              {summary.data && (
+                <ul className="flex list-disc flex-col gap-1 pl-5">
+                  <li>
+                    {t(($) => $.settings.deleteDogs, {
+                      count: summary.data.dogs,
+                    })}
+                  </li>
+                  <li>
+                    {t(($) => $.settings.deleteDisciplines, {
+                      count: summary.data.disciplines,
+                    })}
+                  </li>
+                  <li>
+                    {t(($) => $.settings.deleteExercises, {
+                      count: summary.data.exercises,
+                    })}
+                  </li>
+                  <li>
+                    {t(($) => $.settings.deleteVideos, {
+                      count: summary.data.videos,
+                    })}
+                  </li>
+                </ul>
+              )}
+              <Controller
+                control={form.control}
+                name="confirmation"
+                render={({ field: { ref, ...field }, fieldState }) => (
+                  <TextField
+                    {...field}
+                    value={field.value ?? ""}
+                    fullWidth
+                    isDisabled={isPending}
+                    isInvalid={fieldState.invalid}
+                  >
+                    <Label>
+                      {t(($) => $.settings.deleteConfirmation, { email })}
+                    </Label>
+                    <Input ref={ref} autoComplete="off" placeholder={email} />
+                    <FieldError>
+                      {fieldState.error?.message
+                        ? translateMessage(t, fieldState.error.message)
+                        : undefined}
+                    </FieldError>
+                  </TextField>
+                )}
+              />
+              {hasPassword && (
+                <Controller
+                  control={form.control}
+                  name="password"
+                  render={({ field: { ref, ...field }, fieldState }) => (
+                    <TextField
+                      {...field}
+                      fullWidth
+                      isDisabled={isPending}
+                      isInvalid={fieldState.invalid}
+                    >
+                      <Label>{t(($) => $.settings.currentPassword)}</Label>
+                      <PasswordInput
+                        ref={ref}
+                        autoComplete="current-password"
+                      />
+                      <FieldError>
+                        {fieldState.error?.message
+                          ? translateMessage(t, fieldState.error.message)
+                          : undefined}
+                      </FieldError>
+                    </TextField>
+                  )}
+                />
+              )}
+              {failed && (
+                <SettingsError>
+                  {t(($) => $.settings.deleteError)}
+                </SettingsError>
+              )}
+              {reauthenticate && (
+                <SettingsError>
+                  {t(($) => $.settings.deleteReauthenticate)}
+                </SettingsError>
+              )}
+            </Modal.Body>
+            <Modal.Footer className="flex-wrap">
+              <Button
+                variant="secondary"
+                className="flex-auto sm:flex-none"
+                isDisabled={isPending}
+                onPress={onClose}
+              >
+                {t(($) => $.settings.cancel)}
+              </Button>
+              {reauthenticate ? (
+                <Button
+                  variant="secondary"
+                  className="flex-auto sm:flex-none"
+                  isDisabled={isPending}
+                  onPress={() =>
+                    signOut.mutate(undefined, {
+                      onError: () => setFailed(true),
+                    })
+                  }
+                >
+                  {t(($) => $.settings.signInAgain)}
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  variant="danger"
+                  className="flex-auto sm:flex-none"
+                  isDisabled={isPending || !summary.data}
+                  isPending={isPending}
+                >
+                  {t(($) => $.settings.deleteAccount)}
+                </Button>
+              )}
+            </Modal.Footer>
+          </Form>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
+  );
+}
