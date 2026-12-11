@@ -1,163 +1,28 @@
-import { useState } from "react";
-import { Accordion, Button, Modal, RadioGroup, toast } from "@heroui/react";
-import { useQuery } from "@tanstack/react-query";
+import { Button, Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import type { GoalSelection } from "@/lib/api/dogSelection";
-import { pluralForm } from "@/lib/plural";
-
-import { useSession } from "@/features/auth/hooks/useSession";
-import { disciplineQueryOptions } from "@/features/disciplines/api/disciplinesQueryOptions";
 import {
-  type DisciplineItem,
-  useDisciplineGroups,
-} from "@/features/disciplines/hooks/useDisciplineGroups";
-import { useCopyCatalogDiscipline } from "@/features/disciplines/hooks/useLibraryMutations";
-import { useTour } from "@/features/onboarding/hooks/useTour";
-import {
-  useSubscription,
-  usePlusOffer,
-} from "@/features/subscription/hooks/useSubscription";
+  useAssignDisciplineDialog,
+  type AssignDisciplineDialogProps,
+} from "@/features/dogs/hooks/useAssignDisciplineDialog";
 
-import { type DogProfile } from "../api/dogProfileQueryOptions";
-import { useSaveDisciplineSelection } from "../hooks/useDogDisciplineMutations";
-import { DisciplineRadio } from "./DisciplineRadio";
-import { GoalPicker } from "./GoalPicker";
-import { QueryFeedback } from "./QueryFeedback";
+import { AssignDisciplineGoalStep } from "./AssignDisciplineGoalStep";
+import { AssignDisciplinePickStep } from "./AssignDisciplinePickStep";
 
-const CUSTOM = "custom";
-
-// A ready-made discipline the handler hasn't used yet; copied on Continue.
-const CATALOG = "catalog:";
-
-type Option = {
-  value: string;
-  name: string;
-  description: string;
-  isDisabled?: boolean;
-};
-
-export function AssignDisciplineDialog({
-  dog,
-  onClose,
-  onCustom,
-  disciplineId: initialDisciplineId,
-}: {
-  dog: DogProfile;
-  onClose: () => void;
-  /**
-   * The tour's variant (Figma O5): every discipline plus "Your own
-   * discipline", which hands over to the new-discipline dialog.
-   */
-  onCustom?: () => void;
-  /** Already picked (the disciplines page): opens on choosing goals. */
-  disciplineId?: string;
-}) {
+export function AssignDisciplineDialog(props: AssignDisciplineDialogProps) {
+  const { dog, onClose, onCustom } = props;
   const { t } = useTranslation();
-  const { user } = useSession();
-  const summary = useGoalsSummary();
-  const subscription = useSubscription();
-  const offer = usePlusOffer();
-  const selectGoals = (next: GoalSelection[]) => {
-    if (
-      subscription.data &&
-      subscription.data.goalLimit !== null &&
-      subscription.data.goals + next.length > subscription.data.goalLimit &&
-      next.length > selection.length
-    ) {
-      offer({ reason: "goals", onSuccess: () => setSelection(next) });
-    } else setSelection(next);
-  };
-  const [step, setStep] = useState(initialDisciplineId ? 2 : 1);
-  const tour = useTour();
-  const [picked, setPicked] = useState(initialDisciplineId ?? "");
-  const [selection, setSelection] = useState<GoalSelection[]>([]);
-  const disciplines = useDisciplineGroups();
-  const copy = useCopyCatalogDiscipline();
-  const isAssigned = (id: string) =>
-    dog.disciplines.some((assigned) => assigned.id === id);
-  // A ready-made discipline used before is the handler's copy: picking it
-  // assigns that copy instead of making another.
-  const toOption = (item: DisciplineItem): Option => {
-    const counts = summary(item.goalCount, item.exerciseCount);
-    if (!item.id) {
-      return {
-        value: CATALOG + item.catalogKey,
-        name: item.name,
-        description: counts,
-      };
-    }
-    const assigned = isAssigned(item.id);
-    return {
-      value: item.id,
-      name: item.name,
-      description: assigned
-        ? t(($) => $.dogProfile.alreadyAssigned, { name: dog.name })
-        : item.goalCount === 0
-          ? t(($) => $.disciplines.emptyDiscipline)
-          : counts,
-      isDisabled: assigned || item.goalCount === 0,
-    };
-  };
-  const groups = (disciplines.groups ?? []).map((group) => ({
-    ...group,
-    options: group.items.map(toOption),
-  }));
-  const isReady = Boolean(disciplines.groups);
-  const isOwn = (option: Option) =>
-    !option.isDisabled && !option.value.startsWith(CATALOG);
-  const enabled = groups
-    .flatMap((group) => group.options)
-    .filter((option) => !option.isDisabled);
-  // The tour starts with the first option picked, as in Figma O5: the
-  // handler's own first, else the first ready-made one.
-  const firstOption = (enabled.find(isOwn) ?? enabled[0])?.value;
-  const disciplineId =
-    picked || (onCustom && isReady ? (firstOption ?? CUSTOM) : "");
-  // Open: groups with something of the handler's to assign, and the pick's.
-  const expanded = groups
-    .filter((group) =>
-      group.options.some(
-        (option) => isOwn(option) || option.value === disciplineId,
-      ),
-    )
-    .map((group) => group.key);
-  const detail = useQuery(
-    disciplineQueryOptions(
-      user?.id,
-      disciplineId === CUSTOM || disciplineId.startsWith(CATALOG)
-        ? ""
-        : disciplineId,
-    ),
-  );
-  const save = useSaveDisciplineSelection(dog.id);
-  const isBusy = save.isPending || copy.isPending;
-  const options = (items: Option[], label: string, withCustom = false) => (
-    <RadioGroup
-      aria-label={label}
-      value={disciplineId}
-      onChange={(value) => {
-        setPicked(value);
-        setSelection([]);
-        copy.reset();
-      }}
-    >
-      {items.map((option) => (
-        <DisciplineRadio key={option.value} {...option} />
-      ))}
-      {withCustom && onCustom && (
-        <DisciplineRadio
-          value={CUSTOM}
-          name={t(($) => $.onboarding.disciplineDialog.custom)}
-          description={t(($) => $.onboarding.disciplineDialog.customHint)}
-        />
-      )}
-    </RadioGroup>
-  );
-  const exerciseCount = selection.reduce(
-    (total, goal) => total + goal.exerciseIds.length,
-    0,
-  );
+  const dialog = useAssignDisciplineDialog(props);
+  const {
+    step,
+    isBusy,
+    disciplineId,
+    selection,
+    detail,
+    isSaving,
+    isSaveError,
+    exerciseCount,
+  } = dialog;
   return (
     <Modal.Backdrop
       isOpen
@@ -197,97 +62,14 @@ export function AssignDisciplineDialog({
                   : t(($) => $.dogProfile.chooseDiscipline, { name: dog.name })}
             </p>
             {step === 1 ? (
-              <>
-                <QueryFeedback query={disciplines} />
-                {isReady && (
-                  // Collapsed except what the handler can assign right away,
-                  // so the dialog stays calm.
-                  <Accordion
-                    allowsMultipleExpanded
-                    defaultExpandedKeys={expanded}
-                  >
-                    {groups.map((group) => (
-                      <Accordion.Item key={group.key} id={group.key}>
-                        <Accordion.Heading level={3}>
-                          <Accordion.Trigger>
-                            <span className="text-base leading-6 font-semibold tracking-tight">
-                              {group.name}
-                            </span>
-                            <Accordion.Indicator />
-                          </Accordion.Trigger>
-                        </Accordion.Heading>
-                        <Accordion.Panel>
-                          <Accordion.Body>
-                            {options(group.options, group.name)}
-                          </Accordion.Body>
-                        </Accordion.Panel>
-                      </Accordion.Item>
-                    ))}
-                  </Accordion>
-                )}
-                {isReady &&
-                  onCustom &&
-                  options(
-                    [],
-                    t(($) => $.navigation.disciplines),
-                    true,
-                  )}
-                {copy.isError && (
-                  <p role="alert" className="text-sm text-danger">
-                    {t(($) => $.disciplines.prepareError)}
-                  </p>
-                )}
-              </>
+              <AssignDisciplinePickStep
+                {...dialog}
+                withCustom={Boolean(onCustom)}
+              />
             ) : (
-              <>
-                <QueryFeedback query={detail} />
-                {detail.data && (
-                  <>
-                    <div className="flex items-center justify-between gap-3">
-                      <h2 className="text-lg font-semibold tracking-tight">
-                        {detail.data.name}
-                      </h2>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        isDisabled={save.isPending}
-                        onPress={() =>
-                          selectGoals(
-                            detail.data.goals.map((goal) => ({
-                              goalId: goal.id,
-                              exerciseIds: goal.exercises.map(
-                                (exercise) => exercise.id,
-                              ),
-                            })),
-                          )
-                        }
-                      >
-                        {t(($) => $.dogProfile.selectAll)}
-                      </Button>
-                    </div>
-                    {detail.data.goals.map((goal) => (
-                      <GoalPicker
-                        key={goal.id}
-                        goal={goal}
-                        isDisabled={save.isPending}
-                        selection={selection.find(
-                          (item) => item.goalId === goal.id,
-                        )}
-                        onChange={(item) =>
-                          selectGoals([
-                            ...selection.filter(
-                              (item) => item.goalId !== goal.id,
-                            ),
-                            ...(item ? [item] : []),
-                          ])
-                        }
-                      />
-                    ))}
-                  </>
-                )}
-              </>
+              <AssignDisciplineGoalStep {...dialog} />
             )}
-            {save.isError && (
+            {isSaveError && (
               <p role="alert" className="text-sm text-danger">
                 {t(($) => $.disciplines.saveError)}
               </p>
@@ -298,7 +80,7 @@ export function AssignDisciplineDialog({
               variant="secondary"
               isDisabled={isBusy}
               className="flex-auto sm:flex-none"
-              onPress={() => (step === 1 ? onClose() : setStep(1))}
+              onPress={dialog.back}
             >
               {step === 1
                 ? t(($) => $.dogs.cancel)
@@ -308,40 +90,11 @@ export function AssignDisciplineDialog({
               isDisabled={
                 step === 1
                   ? !disciplineId || isBusy
-                  : selection.length === 0 ||
-                    !detail.isSuccess ||
-                    save.isPending
+                  : selection.length === 0 || !detail.isSuccess || isSaving
               }
               isPending={isBusy}
               className="flex-auto sm:flex-none"
-              onPress={async () => {
-                if (step === 1) {
-                  if (disciplineId === CUSTOM) return onCustom?.();
-                  if (disciplineId.startsWith(CATALOG)) {
-                    try {
-                      // Resolves once the library holds the copy, so step 2
-                      // and a step back find it.
-                      const { id } = await copy.mutateAsync({
-                        key: disciplineId.slice(CATALOG.length),
-                        lng: disciplines.lng,
-                      });
-                      setPicked(id);
-                    } catch {
-                      return; // The error stays on step 1 for a retry.
-                    }
-                  }
-                  setStep(2);
-                  return;
-                }
-                try {
-                  await save.mutateAsync({ disciplineId, goals: selection });
-                  toast.success(t(($) => $.dogProfile.assignedToast));
-                  onClose();
-                  tour.complete("assignDiscipline");
-                } catch {
-                  /* Error stays in the dialog for retry. */
-                }
-              }}
+              onPress={dialog.submit}
             >
               {step === 1
                 ? t(($) => $.dogProfile.continue)
@@ -355,20 +108,6 @@ export function AssignDisciplineDialog({
       </Modal.Container>
     </Modal.Backdrop>
   );
-}
-
-/** "3 goals · 8 exercises" for a discipline tile. */
-export function useGoalsSummary() {
-  const { t } = useTranslation();
-  return (goals: number, exercises: number) =>
-    t(($) => $.disciplines.goalsSummary, {
-      goals: t(($) => $.disciplines.goalCount[pluralForm(goals)], {
-        count: goals,
-      }),
-      exercises: t(($) => $.disciplines.exerciseCount[pluralForm(exercises)], {
-        count: exercises,
-      }),
-    });
 }
 
 export { DisciplineRadio } from "./DisciplineRadio";
