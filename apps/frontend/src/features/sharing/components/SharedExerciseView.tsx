@@ -4,9 +4,9 @@ import { Breadcrumbs, Chip } from "@heroui/react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+import { ContextLine } from "@/components/ContextLine";
 import { ExerciseSteps } from "@/components/ExerciseSteps";
 
-import { ContextLine } from "@/features/disciplines/components/ContextLine";
 import type { DogExerciseDetail } from "@/features/dogs/api/dogExerciseQueryOptions";
 import { ExerciseProgress } from "@/features/dogs/components/ExerciseProgress";
 

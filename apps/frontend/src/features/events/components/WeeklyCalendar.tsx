@@ -1,6 +1,5 @@
-import type { ComponentProps, ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import type { MoveEvent } from "../api/eventMutations";
 import { ScrollShadow } from "@heroui/react";
 import { useRouter } from "@tanstack/react-router";
 import {
@@ -13,8 +12,6 @@ import {
   startOfDay,
   startOfWeek,
 } from "date-fns";
-import { isTextDropItem, mergeRefs, useDrop } from "react-aria";
-import type { DropItem } from "react-aria";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -29,11 +26,7 @@ import { QueryFeedback } from "@/features/dogs/components/QueryFeedback";
 
 import { useCalendarEvents } from "../hooks/useCalendarEvents";
 import { useMoveEvent } from "../hooks/useMoveEvent";
-import {
-  draggedEventSchema,
-  moveToDay,
-  scheduledEventDragType,
-} from "../lib/calendarDrag";
+import { CalendarDay } from "./CalendarDay";
 import { CalendarHeading } from "./CalendarHeading";
 import { CalendarNavigation } from "./CalendarNavigation";
 import { Event } from "./Event";
@@ -238,70 +231,5 @@ export function WeeklyCalendar({ viewSwitcher, date }: WeeklyCalendarProps) {
         </div>
       </ScrollShadow>
     </div>
-  );
-}
-
-type CalendarDayProps = ComponentProps<"section"> & {
-  ref?: Ref<HTMLElement>;
-  date: Date;
-  isToday: boolean;
-  isPast: boolean;
-  onMove: (event: MoveEvent) => void;
-};
-
-/** A day column that accepts trainings dragged from other days. */
-function CalendarDay({
-  ref,
-  date,
-  isToday,
-  isPast,
-  onMove,
-  className,
-  children,
-  ...props
-}: CalendarDayProps) {
-  const dropRef = useRef<HTMLElement>(null);
-  const drop = async (items: DropItem[]) => {
-    const item = items
-      .filter(isTextDropItem)
-      .find((dropItem) => dropItem.types.has(scheduledEventDragType));
-    if (!item) return;
-    const dragged = draggedEventSchema.parse(
-      JSON.parse(await item.getText(scheduledEventDragType)),
-    );
-    const startsAt = moveToDay(dragged.startsAt, date);
-    if (!startsAt) return;
-    onMove({
-      id: dragged.id,
-      startsAt,
-      durationMinutes: dragged.durationMinutes,
-    });
-  };
-  const { dropProps, isDropTarget } = useDrop({
-    ref: dropRef,
-    // Trainings can only be moved to today or later, as in the move dialog.
-    isDisabled: isPast,
-    getDropOperation: (types) =>
-      types.has(scheduledEventDragType) ? "move" : "cancel",
-    onDrop: ({ items }) => void drop(items),
-  });
-
-  return (
-    <section
-      {...props}
-      {...dropProps}
-      ref={mergeRefs(ref, dropRef)}
-      className={cn(
-        "box-content flex w-calendar-cell shrink-0 flex-col gap-3 rounded-2xl px-3 pt-2 pb-3",
-        isToday && "bg-accent text-accent-foreground",
-        isDropTarget &&
-          (isToday
-            ? "ring-2 ring-accent-foreground ring-inset"
-            : "bg-accent-soft"),
-        className,
-      )}
-    >
-      {children}
-    </section>
   );
 }

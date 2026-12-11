@@ -11,6 +11,7 @@ import { requireVerifiedSession } from "@/features/auth/lib/require-session";
 import { dogExerciseQueryOptions } from "@/features/dogs/api/dogExerciseQueryOptions";
 import { DogExerciseView } from "@/features/dogs/components/DogExerciseView";
 import { QueryFeedback } from "@/features/dogs/components/QueryFeedback";
+import { ScheduleExerciseDialog } from "@/features/events/components/ScheduleExerciseDialog";
 import { subscriptionError } from "@/features/subscription/hooks/subscriptionError";
 
 export const Route = createFileRoute("/dogs/$dogId_/exercises/$exerciseId")({
@@ -54,6 +55,14 @@ function DogExercisePage() {
             key={`${dogId}/${exerciseId}`}
             detail={query.data}
             updatedAt={query.dataUpdatedAt}
+            renderSchedule={(date, onClose) => (
+              <ScheduleExerciseDialog
+                date={date}
+                initialDogId={dogId}
+                initialExerciseId={exerciseId}
+                onClose={onClose}
+              />
+            )}
           />
         )}
       </section>
