@@ -51,8 +51,8 @@ import { DogStat } from "@/features/dogs/components/DogStat";
 import { ExerciseVideos } from "@/features/videos/components/ExerciseVideos";
 
 import { checkedExerciseStepsAtom } from "../atoms/checkedExerciseStepsAtom";
-import { useEventAction } from "../hooks/useEventAction";
 import { isDuplicateDayError } from "../hooks/useMoveEvent";
+import { useScheduledEventActions } from "../hooks/useScheduledEventActions";
 import { withCheckedSteps } from "../lib/checkedSteps";
 import { recurrenceDates, sameRepeatRule } from "../lib/recurrence";
 import {
@@ -105,14 +105,14 @@ export function ScheduledExerciseDialog({
     null,
   );
   const [scope, setScope] = useState<"single" | "following">("single");
-  const action = useEventAction(event.id, () => {
+  const actions = useScheduledEventActions(event.id, () => {
     onSaved?.();
     onClose();
   });
   const lesson = event.kind === "lesson";
   const [videosBusy, setVideosBusy] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const busy = action.isPending || videosBusy;
+  const busy = actions.isPending || videosBusy;
   const completed = Boolean(event.completedAt);
   const [checkedSteps, setCheckedSteps] = useAtom(checkedExerciseStepsAtom);
   const checklistKey = `${user?.id ?? ""}:${event.id}`;
@@ -187,11 +187,9 @@ export function ScheduledExerciseDialog({
       : undefined;
   const saveSchedule = (selectedScope: "single" | "following") => {
     const value = schedule.getValues().exercises[0]!;
-    action.mutate({
-      type: "schedule",
-      startsAt: new Date(`${value.date}T${value.time}`).toISOString(),
+    actions.reschedule.mutate({
+      startsAt: new Date(`${value.date}T${value.time}`),
       durationMinutes: value.durationMinutes,
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       ...(event.seriesId ? { scope: selectedScope } : {}),
       ...(ruleChanged || (!event.series && value.repeat)
         ? { repeat: value.repeat ?? null }
@@ -273,15 +271,15 @@ export function ScheduledExerciseDialog({
         time={row.time}
         onScopeChange={setScope}
         busy={busy}
-        error={action.isError}
+        error={actions.isError}
         onBack={() => {
-          action.reset();
+          actions.reset();
           setScopeDialog(null);
         }}
         onClose={closeDialog}
         onConfirm={() =>
           scopeDialog === "delete"
-            ? action.mutate({ type: "delete", scope })
+            ? actions.remove.mutate(scope)
             : saveSchedule(scope)
         }
       />
@@ -367,14 +365,18 @@ export function ScheduledExerciseDialog({
                   <Dropdown.Menu
                     onAction={(key) => {
                       if (key === "schedule") {
-                        action.reset();
+                        actions.reset();
                         setMode("schedule");
                       } else if (key === "delete" && event.seriesId) {
-                        action.reset();
+                        actions.reset();
                         setScope("single");
                         setScopeDialog("delete");
-                      } else if (key === "delete" || key === "reopen") {
-                        action.mutate({ type: key });
+                      } else if (key === "delete") {
+                        actions.reset();
+                        actions.remove.mutate(undefined);
+                      } else if (key === "reopen") {
+                        actions.reset();
+                        actions.reopen.mutate();
                       }
                     }}
                   >
@@ -442,11 +444,14 @@ export function ScheduledExerciseDialog({
                 })(formEvent);
               } else if (lesson) {
                 formEvent.preventDefault();
-                if (!completed) action.mutate({ type: "result" });
+                if (!completed) {
+                  actions.reset();
+                  actions.saveResult.mutate({});
+                }
               } else if (mode === "result") {
-                void result.handleSubmit((values) =>
-                  action.mutate({
-                    type: "result",
+                void result.handleSubmit((values) => {
+                  actions.reset();
+                  actions.saveResult.mutate({
                     ...values,
                     ...(measurement ??
                       (event.elapsedSeconds != null || initialMeasurement
@@ -456,8 +461,8 @@ export function ScheduledExerciseDialog({
                             elapsedSeconds: null,
                           }
                         : {})),
-                  }),
-                )(formEvent);
+                  });
+                })(formEvent);
               } else formEvent.preventDefault();
             }}
           >
@@ -739,7 +744,7 @@ export function ScheduledExerciseDialog({
                       key={event.id}
                       sessionId={event.id}
                       tileHasVideo={event.hasVideo}
-                      isDisabled={action.isPending}
+                      isDisabled={actions.isPending}
                       onBusyChange={setVideosBusy}
                     />
                     <Controller
@@ -770,9 +775,10 @@ export function ScheduledExerciseDialog({
                   </>
                 )
               )}
-              {action.isError && (
+              {actions.isError && (
                 <p role="alert" className="text-sm text-danger-soft-foreground">
-                  {mode === "schedule" && isDuplicateDayError(action.error)
+                  {mode === "schedule" &&
+                  isDuplicateDayError(actions.reschedule.error)
                     ? t(($) => $.training.duplicateDay)
                     : t(($) => $.training.error)}
                 </p>
@@ -799,7 +805,7 @@ export function ScheduledExerciseDialog({
                     onPress={() => {
                       if (mode === "result") closeDialog();
                       else {
-                        action.reset();
+                        actions.reset();
                         setMode("result");
                       }
                     }}
@@ -811,7 +817,7 @@ export function ScheduledExerciseDialog({
                   <Button
                     type="submit"
                     className="flex-auto sm:flex-none"
-                    isPending={action.isPending}
+                    isPending={actions.isPending}
                     isDisabled={
                       busy || (mode === "result" && !lesson && !rating)
                     }

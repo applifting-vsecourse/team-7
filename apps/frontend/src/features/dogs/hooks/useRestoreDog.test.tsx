@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { api } from "@/lib/api-client";
+
 import { subscriptionQueryOptions } from "@/features/settings/api/subscriptionQueryOptions";
 
 import { useRestoreDog } from "./useRestoreDog";
@@ -13,15 +15,18 @@ vi.mock("@/features/auth/hooks/useSession", () => ({
 }));
 
 describe("useRestoreDog", () => {
-  it("reloads the subscription, whose dog count drives the limits", async () => {
+  it("refreshes the dog limit when an archive toast restores the dog after unmount", async () => {
     const client = new QueryClient();
     const invalidate = vi.spyOn(client, "invalidateQueries");
-    const { result } = renderHook(() => useRestoreDog(), {
+    const { result, unmount } = renderHook(() => useRestoreDog(), {
       wrapper: ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
       ),
     });
-    await result.current({ id: "dog-1", name: "Mája" });
+    const restore = result.current.mutateAsync;
+    unmount();
+    await restore({ id: "dog-1", name: "Mája" });
+    expect(api.post).toHaveBeenCalledWith("dogs/dog-1/restore");
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: subscriptionQueryOptions("owner").queryKey,
     });

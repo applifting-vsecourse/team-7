@@ -1,11 +1,14 @@
+import type { LibraryItemValues } from "../schemas/libraryItemSchema";
 import {
   type InvalidateQueryFilters,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { z } from "zod";
 
-import { api } from "@/lib/api-client";
+import {
+  saveDisciplineSelection,
+  type GoalSelection,
+} from "@/lib/api/dogSelection";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { dogProfileKey } from "@/features/dogs/api/dogProfileQueryOptions";
@@ -18,13 +21,21 @@ import {
   type DisciplineDetail,
   disciplinesKey,
   type Goal,
-  savedItemSchema,
 } from "../api/disciplinesQueryOptions";
-import { sortByIds } from "../lib/exerciseOrder";
 import {
-  categoryOf,
-  type LibraryItemValues,
-} from "../schemas/libraryItemSchema";
+  copyCatalogDiscipline,
+  createDiscipline,
+  createExercise,
+  createGoal,
+  deleteDiscipline,
+  deleteExercise,
+  deleteGoal,
+  reorderExercises,
+  updateDiscipline,
+  updateExercise,
+  updateGoal,
+} from "../api/libraryMutations";
+import { sortByIds } from "../lib/exerciseOrder";
 
 /** Applies a confirmed change to a cached discipline detail. */
 type Patch<TVariables, TResult> = (
@@ -109,108 +120,61 @@ const mapExercises = (
 });
 
 const always = () => true;
-const isEdit = ({ id }: { id?: string }) => Boolean(id);
-
-const path = (...segments: string[]) =>
-  segments.map(encodeURIComponent).join("/");
-
-/** Creates when `id` is missing, otherwise updates. */
-export function useSaveDiscipline() {
-  return useLibraryMutation(
-    ({ id, values }: { id?: string; values: LibraryItemValues }) => {
-      const json = {
-        name: values.name,
-        description: values.text,
-        category: categoryOf(values),
-      };
-      return (
-        id
-          ? api.patch(path("disciplines", id), { json })
-          : api.post("disciplines", { json })
-      )
-        .json()
-        .then((body) => savedItemSchema.parse(body));
-    },
-    { refreshesEvents: isEdit },
-  );
+export function useCreateDiscipline() {
+  return useLibraryMutation(createDiscipline);
 }
 
-/**
- * Copies a catalog discipline into the library (#14). Idempotent: a discipline
- * already copied returns the existing copy's id (`created: false`).
- */
+export function useUpdateDiscipline() {
+  return useLibraryMutation(updateDiscipline, { refreshesEvents: always });
+}
+
+/** Copies a catalog discipline into the library and returns the existing copy if present. */
 export function useCopyCatalogDiscipline() {
-  return useLibraryMutation(({ key, lng }: { key: string; lng: string }) =>
-    api
-      .post(path("catalog", key, "copy"), { json: { lng } })
-      .json()
-      .then((body) =>
-        savedItemSchema.extend({ created: z.boolean() }).parse(body),
-      ),
-  );
+  return useLibraryMutation(copyCatalogDiscipline);
 }
 
 export function useDeleteDiscipline() {
-  return useLibraryMutation(
-    (id: string) => api.delete(path("disciplines", id)),
-    { refreshesEvents: always },
-  );
+  return useLibraryMutation(deleteDiscipline, { refreshesEvents: always });
 }
 
-export function useSaveGoal() {
-  return useLibraryMutation(
-    ({
-      disciplineId,
-      id,
-      values,
-    }: {
-      disciplineId: string;
-      id?: string;
-      values: LibraryItemValues;
-    }) => {
-      const json = { name: values.name, criterion: values.text };
-      return (
-        id
-          ? api.patch(path("goals", id), { json })
-          : api.post(path("disciplines", disciplineId, "goals"), { json })
-      )
-        .json()
-        .then((body) => savedItemSchema.parse(body));
-    },
-    {
-      refreshesEvents: isEdit,
-      patch: (detail, { disciplineId, id, values }, saved) => {
-        const fields = { name: values.name, criterion: values.text || null };
-        if (id) {
-          return {
+export function useCreateGoal() {
+  return useLibraryMutation(createGoal, {
+    patch: (detail, { disciplineId, values }, saved) =>
+      detail.id === disciplineId
+        ? {
             ...detail,
-            goals: detail.goals.map((goal) =>
-              goal.id === id ? { ...goal, ...fields } : goal,
-            ),
-          };
-        }
-        return detail.id === disciplineId
-          ? {
-              ...detail,
-              goals: [
-                ...detail.goals,
-                {
-                  ...fields,
-                  id: saved.id,
-                  exercises: [],
-                  dogs: [],
-                  dogCount: 0,
-                },
-              ],
-            }
-          : detail;
-      },
-    },
-  );
+            goals: [
+              ...detail.goals,
+              {
+                id: saved.id,
+                name: values.name,
+                criterion: values.text || null,
+                exercises: [],
+                dogs: [],
+                dogCount: 0,
+              },
+            ],
+          }
+        : detail,
+  });
+}
+
+export function useUpdateGoal() {
+  return useLibraryMutation(updateGoal, {
+    refreshesEvents: always,
+    patch: (detail, { id, values }) => ({
+      ...detail,
+      goals: detail.goals.map((goal) =>
+        goal.id === id
+          ? { ...goal, name: values.name, criterion: values.text || null }
+          : goal,
+      ),
+    }),
+  });
 }
 
 export function useDeleteGoal() {
-  return useLibraryMutation((id: string) => api.delete(path("goals", id)), {
+  return useLibraryMutation(deleteGoal, {
     refreshesEvents: always,
     patch: (detail, id) => ({
       ...detail,
@@ -219,82 +183,60 @@ export function useDeleteGoal() {
   });
 }
 
-export function useSaveExercise() {
-  return useLibraryMutation(
-    ({
-      goalId,
-      id,
-      values,
-    }: {
-      goalId: string;
-      id?: string;
-      values: LibraryItemValues;
-    }) => {
-      const json = {
-        name: values.name,
-        procedure: values.text,
-        steps: values.steps,
-      };
-      return (
-        id
-          ? api.patch(path("exercises", id), { json })
-          : api.post(path("goals", goalId, "exercises"), { json })
-      )
-        .json()
-        .then((body) => savedItemSchema.parse(body));
-    },
-    {
-      refreshesEvents: isEdit,
-      alsoRefreshes: (userId) => [{ queryKey: dogProfileKey(userId) }],
-      patch: (detail, { goalId, id, values }, saved) => {
-        const fields = {
-          name: values.name,
-          procedure: values.text || null,
-          steps: values.steps,
-        };
-        return mapExercises(detail, (exercises, goal) => {
-          if (id) {
-            return exercises.map((exercise) =>
-              exercise.id === id ? { ...exercise, ...fields } : exercise,
-            );
-          }
-          return goal.id === goalId
-            ? [...exercises, { ...fields, id: saved.id, dogCount: 0 }]
-            : exercises;
-        });
-      },
-    },
-  );
+const exerciseFields = (values: LibraryItemValues) => ({
+  name: values.name,
+  procedure: values.text || null,
+  steps: values.steps,
+});
+const refreshDogProfiles = (userId?: string) => [
+  { queryKey: dogProfileKey(userId) },
+];
+
+export function useCreateExercise() {
+  return useLibraryMutation(createExercise, {
+    alsoRefreshes: refreshDogProfiles,
+    patch: (detail, { goalId, values }, saved) =>
+      mapExercises(detail, (exercises, goal) =>
+        goal.id === goalId
+          ? [
+              ...exercises,
+              { ...exerciseFields(values), id: saved.id, dogCount: 0 },
+            ]
+          : exercises,
+      ),
+  });
 }
 
-export type AssignedGoal = { goalId: string; exerciseIds: string[] };
-
-type DogDiscipline = { disciplineId: string; dogId: string };
-
-// Replaces the dog's whole selection in the discipline; no goals clears it.
-const putSelection = (
-  { disciplineId, dogId }: DogDiscipline,
-  goals: AssignedGoal[],
-) =>
-  api.put(path("dogs", dogId, "disciplines", disciplineId, "selection"), {
-    json: { goals },
+export function useUpdateExercise() {
+  return useLibraryMutation(updateExercise, {
+    refreshesEvents: always,
+    alsoRefreshes: refreshDogProfiles,
+    patch: (detail, { id, values }) =>
+      mapExercises(detail, (exercises) =>
+        exercises.map((exercise) =>
+          exercise.id === id
+            ? { ...exercise, ...exerciseFields(values) }
+            : exercise,
+        ),
+      ),
   });
+}
+
+export type AssignedGoal = GoalSelection;
 
 /**
  * Gives a dog the picked goals and exercises of a discipline. The selection is
  * replaced, so it's only for dogs that don't train the discipline yet.
  */
 export function useAssignDiscipline() {
-  return useLibraryMutation(
-    ({ goals, ...target }: DogDiscipline & { goals: AssignedGoal[] }) =>
-      putSelection(target, goals),
-  );
+  return useLibraryMutation(saveDisciplineSelection);
 }
 
 /** Takes all goals and exercises of a discipline from a dog. */
 export function useRemoveDiscipline() {
   return useLibraryMutation(
-    (target: DogDiscipline) => putSelection(target, []),
+    (target: { dogId: string; disciplineId: string }) =>
+      saveDisciplineSelection({ ...target, goals: [] }),
     {
       // Clearing the selection cancels the dog's planned trainings.
       refreshesEvents: always,
@@ -307,7 +249,7 @@ export function useRemoveDiscipline() {
 }
 
 export function useDeleteExercise() {
-  return useLibraryMutation((id: string) => api.delete(path("exercises", id)), {
+  return useLibraryMutation(deleteExercise, {
     refreshesEvents: always,
     patch: (detail, id) =>
       mapExercises(detail, (exercises) =>
@@ -316,8 +258,6 @@ export function useDeleteExercise() {
   });
 }
 
-export type ExerciseOrder = { goalId: string; exerciseIds: string[] };
-
 /**
  * Saves the handler's order of a goal's exercises (#73). The list shows
  * `variables` while the request runs, so a failure falls back to the cached
@@ -325,25 +265,19 @@ export type ExerciseOrder = { goalId: string; exerciseIds: string[] };
  * this order too.
  */
 export function useReorderExercises() {
-  return useLibraryMutation(
-    ({ goalId, exerciseIds }: ExerciseOrder) =>
-      api.put(path("goals", goalId, "exercise-order"), {
-        json: { exerciseIds },
-      }),
-    {
-      patch: (detail, { goalId, exerciseIds }) =>
-        mapExercises(detail, (exercises, goal) =>
-          goal.id === goalId ? sortByIds(exercises, exerciseIds) : exercises,
-        ),
-      alsoRefreshes: (userId) => [
-        {
-          queryKey: dogProfileKey(userId),
-          predicate: ({ queryKey }) => queryKey.includes("selection"),
-        },
-        { queryKey: planningExercisesKey(userId) },
-      ],
-      // A 409 means the goal's exercises changed elsewhere; show the new list.
-      refetchOnError: true,
-    },
-  );
+  return useLibraryMutation(reorderExercises, {
+    patch: (detail, { goalId, exerciseIds }) =>
+      mapExercises(detail, (exercises, goal) =>
+        goal.id === goalId ? sortByIds(exercises, exerciseIds) : exercises,
+      ),
+    alsoRefreshes: (userId) => [
+      {
+        queryKey: dogProfileKey(userId),
+        predicate: ({ queryKey }) => queryKey.includes("selection"),
+      },
+      { queryKey: planningExercisesKey(userId) },
+    ],
+    // A 409 means the goal's exercises changed elsewhere; show the new list.
+    refetchOnError: true,
+  });
 }

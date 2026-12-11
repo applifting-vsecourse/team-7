@@ -1,4 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  render as renderComponent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +14,14 @@ import { authClient } from "@/features/auth/lib/auth-client";
 vi.mock("@/features/auth/lib/auth-client", () => ({
   authClient: { requestPasswordReset: vi.fn() },
 }));
+
+function render(element: ReactElement) {
+  return renderComponent(
+    <QueryClientProvider client={new QueryClient()}>
+      {element}
+    </QueryClientProvider>,
+  );
+}
 
 describe("forgot password form", () => {
   beforeEach(() => {

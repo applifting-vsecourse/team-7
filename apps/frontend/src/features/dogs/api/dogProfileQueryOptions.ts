@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { api } from "@/lib/api-client";
+import { dogDisciplinePath } from "@/lib/api/dogSelection";
 
 import {
   exerciseStatusSchema,
@@ -42,13 +43,9 @@ const dogGoalSchema = z.object({
 export type DogProfile = z.infer<typeof dogProfileSchema>;
 export type DogDiscipline = z.infer<typeof dogDisciplineSchema>;
 export type DogGoalAssignment = z.infer<typeof dogGoalSchema>;
-export type GoalSelection = { goalId: string; exerciseIds: string[] };
 
 export const dogProfileKey = (userId: string | undefined) =>
   ["dogProfiles", userId] as const;
-export const dogDisciplinePath = (dogId: string, disciplineId: string) =>
-  `dogs/${encodeURIComponent(dogId)}/disciplines/${encodeURIComponent(disciplineId)}`;
-
 export const dogProfileQueryOptions = (
   userId: string | undefined,
   dogId: string,

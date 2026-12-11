@@ -10,21 +10,18 @@ import {
   RadioGroup,
   Separator,
   Tabs,
-  toast,
 } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useSetAtom } from "jotai";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { api } from "@/lib/api-client";
 import { pluralForm } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { dogProfileKey } from "@/features/dogs/api/dogProfileQueryOptions";
 import { dogsQueryOptions } from "@/features/dogs/api/dogsQueryOptions";
 import { addDogDialogOpenAtom } from "@/features/dogs/atoms/addDogDialogOpenAtom";
 import { DogAvatar } from "@/features/dogs/components/DogAvatar";
@@ -34,10 +31,13 @@ import { isPlannable } from "@/features/dogs/lib/exerciseStatus";
 import { useTour } from "@/features/onboarding/hooks/useTour";
 
 import {
-  eventsKey,
   planningExercisesQueryOptions,
   type PlanningExercise,
 } from "../api/eventsQueryOptions";
+import {
+  useScheduleExercises,
+  useScheduleLesson,
+} from "../hooks/useScheduleEvents";
 import { recurrenceDates } from "../lib/recurrence";
 import {
   futureScheduleSchema,
@@ -62,7 +62,6 @@ export function ScheduleExerciseDialog({
 }) {
   const { t } = useTranslation();
   const { user } = useSession();
-  const queryClient = useQueryClient();
   const tour = useTour();
   const [today] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [step, setStep] = useState(initialDogId ? 2 : 1);
@@ -87,55 +86,16 @@ export function ScheduleExerciseDialog({
     resolver: zodResolver(futureScheduleSchema),
     defaultValues: { exercises: [] },
   });
-  const save = useMutation({
-    mutationFn: async (values: ScheduleValues) => {
-      await api.post("events", {
-        json: {
-          dogId,
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          exercises: values.exercises.map((item) => ({
-            exerciseId: item.exerciseId,
-            startsAt: new Date(`${item.date}T${item.time}`).toISOString(),
-            durationMinutes: item.durationMinutes,
-            ...(item.repeat ? { repeat: item.repeat } : {}),
-          })),
-        },
-      });
-    },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: eventsKey(user?.id) }),
-        queryClient.invalidateQueries({ queryKey: dogProfileKey(user?.id) }),
-      ]);
-      toast.success(t(($) => $.planning.success));
-      onClose();
-      tour.complete("schedule");
-    },
-  });
+  const onSaved = () => {
+    onClose();
+    tour.complete("schedule");
+  };
+  const save = useScheduleExercises(onSaved);
   const lessonForm = useForm<ScheduleValues>({
     resolver: zodResolver(futureScheduleSchema),
     defaultValues: { exercises: [] },
   });
-  const saveLesson = useMutation({
-    mutationFn: async (values: ScheduleValues) => {
-      const row = values.exercises[0]!;
-      await api.post("events/lessons", {
-        json: {
-          dogId,
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          startsAt: new Date(`${row.date}T${row.time}`).toISOString(),
-          durationMinutes: row.durationMinutes,
-          ...(row.repeat ? { repeat: row.repeat } : {}),
-        },
-      });
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: eventsKey(user?.id) });
-      toast.success(t(($) => $.planning.lessonSuccess));
-      onClose();
-      tour.complete("schedule");
-    },
-  });
+  const saveLesson = useScheduleLesson(onSaved);
   const planned = useWatch({ control: form.control, name: "exercises" });
   const lessonPlanned = useWatch({
     control: lessonForm.control,
@@ -263,10 +223,12 @@ export function ScheduleExerciseDialog({
                 next();
               } else if (lesson) {
                 void lessonForm.handleSubmit((values) =>
-                  saveLesson.mutate(values),
+                  saveLesson.mutate({ dogId, row: values.exercises[0]! }),
                 )(event);
               } else {
-                void form.handleSubmit((values) => save.mutate(values))(event);
+                void form.handleSubmit((values) =>
+                  save.mutate({ dogId, values }),
+                )(event);
               }
             }}
           >

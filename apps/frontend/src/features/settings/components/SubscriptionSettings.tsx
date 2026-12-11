@@ -10,19 +10,19 @@ import {
   RadioGroup,
   toast,
 } from "@heroui/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import {
   applySubscription,
   subscriptionQueryOptions,
-  updateSubscription,
   type SubscriptionAction,
 } from "@/features/settings/api/subscriptionQueryOptions";
 import {
   PlanOptions,
   type BillingPeriod,
 } from "@/features/subscription/components/PlanOptions";
+import { useUpdateSubscription } from "@/features/subscription/hooks/useSubscriptionMutations";
 
 import { SettingsSectionHeader } from "./SettingsSectionHeader";
 
@@ -37,22 +37,21 @@ export function SubscriptionSettings({ userId }: { userId: string }) {
   // A declined first payment charges nothing and changes nothing (Figma M11).
   const [declined, setDeclined] = useState(false);
   const [period, setPeriod] = useState<BillingPeriod>("yearly");
-  const mutation = useMutation({
-    mutationFn: (action: SubscriptionAction) =>
-      updateSubscription(
-        action,
-        ["pay", "trial"].includes(action) ? period : undefined,
-      ),
-    onSuccess: (saved) => {
-      void applySubscription(client, userId, saved);
-      setDialog(null);
-      if (saved.status !== "pastDue") {
-        toast.success(t(($) => $.subscription.saved));
-      }
-    },
+  const mutation = useUpdateSubscription((saved) => {
+    void applySubscription(client, userId, saved);
+    setDialog(null);
+    if (saved.status !== "pastDue") {
+      toast.success(t(($) => $.subscription.saved));
+    }
   });
   const act = (action: SubscriptionAction) => {
-    if (!mutation.isPending) mutation.mutate(action);
+    if (!mutation.isPending) {
+      mutation.mutate({
+        action,
+        billingPeriod:
+          action === "pay" || action === "trial" ? period : undefined,
+      });
+    }
   };
   const open = (next: typeof dialog) => {
     mutation.reset();

@@ -1,19 +1,13 @@
 import { useState } from "react";
+import type { DogPhoto } from "../api/dogPhotos";
+import type { Dog } from "../api/dogsQueryOptions";
 import { Button, Form, Modal } from "@heroui/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { api } from "@/lib/api-client";
-
-import { useSession } from "@/features/auth/hooks/useSession";
 import {
-  dogSchema,
-  dogsQueryOptions,
-  type Dog,
-} from "@/features/dogs/api/dogsQueryOptions";
-
-import { photoFormData, type DogPhoto } from "../api/dogPhotos";
-import { dogProfileKey } from "../api/dogProfileQueryOptions";
+  useRemoveDogPhoto,
+  useUpdateDogPhoto,
+} from "../hooks/useDogPhotoMutations";
 import { DogAvatar } from "./DogAvatar";
 import { DogPhotoPicker } from "./DogPhotoPicker";
 
@@ -26,43 +20,26 @@ export function EditDogPhotoDialog({
   avatarClassName?: string;
 }) {
   const { t } = useTranslation();
-  const { user } = useSession();
-  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [photo, setPhoto] = useState<DogPhoto | null>(null);
   const [photoError, setPhotoError] = useState(false);
-  const mutation = useMutation({
-    mutationFn: async (action: "save" | "remove") =>
-      dogSchema.parse(
-        action === "remove"
-          ? await api.delete(`dogs/${dog.id}/avatar`).json()
-          : await api
-              .put(`dogs/${dog.id}/avatar`, {
-                body: await photoFormData(photo!),
-              })
-              .json(),
-      ),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: dogsQueryOptions(user?.id).queryKey,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: dogProfileKey(user?.id),
-      });
-      setIsOpen(false);
-      setPhoto(null);
-    },
-  });
-
+  const close = () => {
+    setIsOpen(false);
+    setPhoto(null);
+  };
+  const save = useUpdateDogPhoto(dog.id, close);
+  const remove = useRemoveDogPhoto(dog.id, close);
+  const isPending = save.isPending || remove.isPending;
   return (
     <Modal
       isOpen={isOpen}
       onOpenChange={(open) => {
-        if (mutation.isPending) return;
+        if (isPending) return;
         setIsOpen(open);
         setPhoto(null);
         setPhotoError(false);
-        mutation.reset();
+        save.reset();
+        remove.reset();
       }}
     >
       <Button
@@ -74,8 +51,8 @@ export function EditDogPhotoDialog({
         <DogAvatar dog={dog} className={avatarClassName} />
       </Button>
       <Modal.Backdrop
-        isDismissable={!mutation.isPending}
-        isKeyboardDismissDisabled={mutation.isPending}
+        isDismissable={!isPending}
+        isKeyboardDismissDisabled={isPending}
       >
         <Modal.Container size="sm" scroll="outside">
           <Modal.Dialog>
@@ -88,8 +65,9 @@ export function EditDogPhotoDialog({
             <Form
               onSubmit={(event) => {
                 event.preventDefault();
-                if (photo && !photoError && !mutation.isPending) {
-                  mutation.mutate("save");
+                if (photo && !photoError && !isPending) {
+                  remove.reset();
+                  save.mutate(photo);
                 }
               }}
             >
@@ -103,9 +81,9 @@ export function EditDogPhotoDialog({
                   value={photo}
                   onChange={setPhoto}
                   onErrorChange={setPhotoError}
-                  isDisabled={mutation.isPending}
+                  isDisabled={isPending}
                 />
-                {mutation.isError ? (
+                {save.isError || remove.isError ? (
                   <p role="alert" className="text-sm text-danger">
                     {t(($) => $.dogs.photoSaveError)}
                   </p>
@@ -113,8 +91,11 @@ export function EditDogPhotoDialog({
                 {dog.avatarVersion ? (
                   <Button
                     variant="danger-soft"
-                    isDisabled={mutation.isPending}
-                    onPress={() => mutation.mutate("remove")}
+                    isDisabled={isPending}
+                    onPress={() => {
+                      save.reset();
+                      remove.mutate();
+                    }}
                   >
                     {t(($) => $.dogs.removePhoto)}
                   </Button>
@@ -124,7 +105,7 @@ export function EditDogPhotoDialog({
                 <Button
                   variant="secondary"
                   className="flex-auto sm:flex-none"
-                  isDisabled={mutation.isPending}
+                  isDisabled={isPending}
                   onPress={() => {
                     setIsOpen(false);
                     setPhoto(null);
@@ -135,8 +116,8 @@ export function EditDogPhotoDialog({
                 <Button
                   type="submit"
                   className="flex-auto sm:flex-none"
-                  isPending={mutation.isPending}
-                  isDisabled={!photo || photoError || mutation.isPending}
+                  isPending={isPending}
+                  isDisabled={!photo || photoError || isPending}
                 >
                   {t(($) => $.dogs.savePhoto)}
                 </Button>

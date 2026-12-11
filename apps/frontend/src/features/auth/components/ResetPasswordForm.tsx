@@ -18,9 +18,9 @@ import { type z } from "zod";
 import { PasswordInput } from "@/components/PasswordInput";
 import { messageSelectors, translateMessage } from "@/i18n/messages";
 
-import { authClient } from "@/features/auth/lib/auth-client";
-import { authErrorMessage } from "@/features/auth/lib/auth-error";
 import { passwordWithConfirmationSchema } from "@/features/auth/lib/password-schema";
+
+import { useResetPassword } from "../hooks/usePasswordResetMutations";
 
 const schema = passwordWithConfirmationSchema;
 
@@ -39,6 +39,7 @@ export function ResetPasswordForm({
     resolver: zodResolver(schema),
     defaultValues: { password: "", passwordConfirmation: "" },
   });
+  const reset = useResetPassword(token);
   const isPending = form.formState.isSubmitting;
 
   return (
@@ -48,15 +49,7 @@ export function ResetPasswordForm({
       onSubmit={form.handleSubmit(async ({ password }) => {
         setErrorMessage(null);
         try {
-          const { error } = await authClient.resetPassword({
-            newPassword: password,
-            token,
-          });
-          if (error) {
-            throw new Error(
-              authErrorMessage(error, messageSelectors.newPasswordFailed),
-            );
-          }
+          await reset.mutateAsync(password);
           await onSuccess();
         } catch (error) {
           setErrorMessage(

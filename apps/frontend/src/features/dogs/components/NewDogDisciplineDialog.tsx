@@ -3,17 +3,10 @@ import { Alert } from "@heroui/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { api } from "@/lib/api-client";
-
-import { savedItemSchema } from "@/features/disciplines/api/disciplinesQueryOptions";
 import { LibraryItemDialog } from "@/features/disciplines/components/LibraryItemDialog";
 import { useCatalog } from "@/features/disciplines/hooks/useCatalog";
-import {
-  categoryOf,
-  type LibraryItemValues,
-} from "@/features/disciplines/schemas/libraryItemSchema";
 
-import { useDogProfileMutation } from "../hooks/useDogProfileMutation";
+import { useCreateDogDiscipline } from "../hooks/useDogDisciplineMutations";
 
 export function NewDogDisciplineDialog({
   dog,
@@ -24,18 +17,7 @@ export function NewDogDisciplineDialog({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const save = useDogProfileMutation((values: LibraryItemValues) =>
-    api
-      .post(`dogs/${encodeURIComponent(dog.id)}/disciplines`, {
-        json: {
-          name: values.name,
-          description: values.text,
-          category: categoryOf(values),
-        },
-      })
-      .json()
-      .then((body) => savedItemSchema.parse(body)),
-  );
+  const save = useCreateDogDiscipline(dog.id);
   const catalog = useCatalog();
   return (
     <LibraryItemDialog
