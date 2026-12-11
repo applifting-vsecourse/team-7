@@ -9,6 +9,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { libraryExerciseSelect } from "@/core/prisma/library.select";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { DogSelectionService } from "@/modules/dogs/services/dog-selection.service";
 import { getSessionFromRequest } from "@/shared/auth/utils/get-session-from-request";
@@ -126,9 +127,9 @@ describe("dog discipline selections API", () => {
     expect(prisma.discipline.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "d1", userId: "user-a" } }),
     );
-    expect(prisma.dogDiscipline.create).toHaveBeenCalledWith({
-      data: { dogId: "dog-a", disciplineId: "d1" },
-    });
+    expect(prisma.dogDiscipline.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { dogId: "dog-a", disciplineId: "d1" } }),
+    );
     expect(prisma.analyticsEvent.createMany).toHaveBeenCalledWith({
       data: [{ type: "plan_created", actorHash: expect.any(String) }],
     });
@@ -412,7 +413,9 @@ describe("dog discipline selections API", () => {
       expect(prisma.dogExercise.update).toHaveBeenCalledWith({
         where: { dogId_exerciseId: { dogId: "dog-a", exerciseId: "e1" } },
         data: { status },
-        include: { exercise: true },
+        select: expect.objectContaining({
+          exercise: { select: libraryExerciseSelect },
+        }),
       });
       expect(prisma.dogGoal.update).not.toHaveBeenCalled();
       expect(prisma.scheduledExercise.updateMany).not.toHaveBeenCalled();
@@ -520,6 +523,7 @@ describe("dog discipline selections API", () => {
       _max: { position: true },
     });
     expect(prisma.exercise.create).toHaveBeenCalledWith({
+      select: libraryExerciseSelect,
       data: {
         goalId: "g1",
         position: 5,

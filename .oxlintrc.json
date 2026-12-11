@@ -131,6 +131,29 @@
           }
         ]
       }
+    },
+    {
+      "files": [
+        "apps/backend/src/**/*.controller.ts",
+        "apps/backend/src/**/*.dto.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "Use the @/ alias instead of parent-relative imports."
+              },
+              {
+                "group": ["@/core/prisma/*"],
+                "message": "Controllers call a service; Prisma belongs in services."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

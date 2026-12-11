@@ -9,7 +9,13 @@ import {
   it,
   vi,
 } from "vitest";
+import {
+  libraryDisciplineSelect,
+  libraryGoalSelect,
+  libraryExerciseSelect,
+} from "@/core/prisma/library.select";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import { DisciplinesService } from "@/modules/disciplines/services/disciplines.service";
 import { getSessionFromRequest } from "@/shared/auth/utils/get-session-from-request";
 import { DisciplinesController } from "./disciplines.controller";
 import { ExercisesController } from "./exercises.controller";
@@ -59,6 +65,7 @@ describe("discipline library API", () => {
         ExercisesController,
       ],
       providers: [
+        DisciplinesService,
         { provide: PrismaService, useValue: prisma },
         { provide: "BetterAuth", useValue: {} },
       ],
@@ -173,6 +180,7 @@ describe("discipline library API", () => {
 
     expect(response.status).toBe(201);
     expect(prisma.discipline.create).toHaveBeenCalledWith({
+      select: libraryDisciplineSelect,
       data: { name: "Agility", description: null, userId: "user-a" },
     });
   });
@@ -191,6 +199,7 @@ describe("discipline library API", () => {
     await request("PATCH", "/disciplines/d1", { name: "A" });
 
     expect(prisma.discipline.create).toHaveBeenCalledWith({
+      select: libraryDisciplineSelect,
       data: expect.objectContaining({ category: "agility-sports" }),
     });
     const updates = prisma.discipline.updateManyAndReturn.mock.calls;
@@ -339,6 +348,7 @@ describe("discipline library API", () => {
 
     expect(goal.status).toBe(404);
     expect(prisma.goal.updateManyAndReturn).toHaveBeenCalledWith({
+      select: libraryGoalSelect,
       where: { id: "g1", discipline: { userId: "user-a" } },
       data: { name: "Slalom", criterion: null },
     });
@@ -362,6 +372,7 @@ describe("discipline library API", () => {
 
     expect(response.status).toBe(201);
     expect(prisma.exercise.create).toHaveBeenCalledWith({
+      select: libraryExerciseSelect,
       data: {
         name: "Přivolání od hračky",
         procedure: "5 opakování",
@@ -396,6 +407,7 @@ describe("discipline library API", () => {
     });
     expect(response.status).toBe(201);
     expect(prisma.exercise.create).toHaveBeenCalledWith({
+      select: libraryExerciseSelect,
       data: expect.objectContaining({
         procedure: "Keep the original description.",
         steps: [step],
@@ -439,6 +451,7 @@ describe("discipline library API", () => {
     });
     expect(response.status).toBe(200);
     expect(prisma.exercise.updateManyAndReturn).toHaveBeenCalledWith({
+      select: libraryExerciseSelect,
       where: { id: "e1", goal: { discipline: { userId: "user-a" } } },
       data: { name: "Recall", procedure: null, steps },
     });
@@ -460,6 +473,7 @@ describe("discipline library API", () => {
     await request("POST", "/goals/g1/exercises", { name: "Z 5 m" });
 
     expect(prisma.exercise.create).toHaveBeenCalledWith({
+      select: libraryExerciseSelect,
       data: expect.objectContaining({ position: 0 }),
     });
   });
