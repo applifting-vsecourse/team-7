@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import type { MoveEvent } from "../hooks/useMoveEvent";
+import type { MoveEvent } from "../api/eventMutations";
 import { ScrollShadow } from "@heroui/react";
 import { useRouter } from "@tanstack/react-router";
 import {

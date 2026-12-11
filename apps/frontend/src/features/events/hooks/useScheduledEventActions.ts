@@ -1,0 +1,178 @@
+import { toast } from "@heroui/react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+
+import { useSession } from "@/features/auth/hooks/useSession";
+import { dogProfileKey } from "@/features/dogs/api/dogProfileQueryOptions";
+
+import {
+  deleteEvent,
+  reopenEvent,
+  rescheduleEvent,
+  saveEventResult,
+  undoEvent,
+  type EventScope,
+} from "../api/eventMutations";
+import { eventsKey } from "../api/eventsQueryOptions";
+
+function useRefreshEvents() {
+  const { user } = useSession();
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: eventsKey(user?.id) }),
+      queryClient.invalidateQueries({ queryKey: dogProfileKey(user?.id) }),
+    ]);
+}
+
+function useUndoEvent(id: string) {
+  const refresh = useRefreshEvents();
+  const { t } = useTranslation();
+  return useMutation({
+    mutationFn: (token: string) => undoEvent(id, token),
+    onSuccess: async () => {
+      await refresh();
+      toast.success(t(($) => $.training.restored));
+    },
+  });
+}
+
+function useEventUndoToast(id: string) {
+  const { t } = useTranslation();
+  const undo = useUndoEvent(id);
+  return (message: string, token: string) => {
+    const toastId = toast.success(message, {
+      timeout: 10000,
+      actionProps: {
+        children: t(($) => $.training.undo),
+        variant: "ghost",
+        onPress: () => {
+          // Updating immediately prevents duplicate requests while undo is pending.
+          toast.update(toastId, message, {
+            timeout: 0,
+            actionProps: {
+              children: t(($) => $.training.undo),
+              isPending: true,
+              isDisabled: true,
+            },
+          });
+          void undo
+            .mutateAsync(token)
+            .then(() => {
+              toast.close(toastId);
+            })
+            .catch(() => {
+              toast.close(toastId);
+              toast.danger(t(($) => $.training.undoError));
+            });
+        },
+      },
+    });
+  };
+}
+
+type EventFeedback = {
+  onSaved: () => Promise<void>;
+  showUndo: (message: string, token: string) => void;
+};
+
+function useEventMutation<Result, Variables>(
+  mutationFn: (variables: Variables) => Promise<Result>,
+  feedback: (result: Result) => void,
+  onSaved: EventFeedback["onSaved"],
+) {
+  return useMutation({
+    mutationFn,
+    onSuccess: async (result) => {
+      feedback(result);
+      await onSaved();
+    },
+  });
+}
+
+function useSaveEventResult(id: string, { onSaved, showUndo }: EventFeedback) {
+  const { t } = useTranslation();
+  return useEventMutation(
+    (values: Parameters<typeof saveEventResult>[1]) =>
+      saveEventResult(id, values),
+    (result) => {
+      if (result) {
+        showUndo(
+          t(($) => $.training.reopened),
+          result.token,
+        );
+      } else {
+        toast.success(t(($) => $.training.saved));
+      }
+    },
+    onSaved,
+  );
+}
+
+function useRescheduleEvent(id: string, { onSaved, showUndo }: EventFeedback) {
+  const { t } = useTranslation();
+  return useEventMutation(
+    (values: Parameters<typeof rescheduleEvent>[1]) =>
+      rescheduleEvent(id, values),
+    (result) => {
+      const message = t(($) => $.training.moved);
+      if (result) showUndo(message, result.token);
+      else toast.success(message);
+    },
+    onSaved,
+  );
+}
+
+function useDeleteEvent(id: string, { onSaved, showUndo }: EventFeedback) {
+  const { t } = useTranslation();
+  return useEventMutation(
+    (scope?: EventScope) => deleteEvent(id, scope),
+    (result) => {
+      const message =
+        result.count && result.count > 1
+          ? t(($) => $.recurrence.removed, { count: result.count })
+          : t(($) => $.training.deleted);
+      showUndo(message, result.token);
+    },
+    onSaved,
+  );
+}
+
+function useReopenEvent(id: string, { onSaved, showUndo }: EventFeedback) {
+  const { t } = useTranslation();
+  return useEventMutation(
+    () => reopenEvent(id),
+    (result) =>
+      showUndo(
+        t(($) => $.training.reopened),
+        result.token,
+      ),
+    onSaved,
+  );
+}
+
+export function useScheduledEventActions(id: string, onClose: () => void) {
+  const refresh = useRefreshEvents();
+  const showUndo = useEventUndoToast(id);
+  const feedback: EventFeedback = {
+    showUndo,
+    onSaved: async () => {
+      onClose();
+      await refresh();
+    },
+  };
+  const saveResult = useSaveEventResult(id, feedback);
+  const reschedule = useRescheduleEvent(id, feedback);
+  const remove = useDeleteEvent(id, feedback);
+  const reopen = useReopenEvent(id, feedback);
+  const mutations = [saveResult, reschedule, remove, reopen];
+  return {
+    saveResult,
+    reschedule,
+    remove,
+    reopen,
+    isPending: mutations.some((mutation) => mutation.isPending),
+    isError: mutations.some((mutation) => mutation.isError),
+    reset: () => mutations.forEach((mutation) => mutation.reset()),
+  };
+}

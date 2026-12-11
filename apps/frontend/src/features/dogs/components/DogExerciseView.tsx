@@ -9,28 +9,17 @@ import {
   Plus,
   TrashBin,
 } from "@gravity-ui/icons";
-import { Breadcrumbs, Button, Chip, toast } from "@heroui/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Breadcrumbs, Button, Chip } from "@heroui/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ExerciseSteps } from "@/components/ExerciseSteps";
-import { api } from "@/lib/api-client";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { disciplinesKey } from "@/features/disciplines/api/disciplinesQueryOptions";
 import { ContextLine } from "@/features/disciplines/components/ContextLine";
-import {
-  eventsKey,
-  planningExercisesKey,
-} from "@/features/events/api/eventsQueryOptions";
 import { ScheduleExerciseDialog } from "@/features/events/components/ScheduleExerciseDialog";
 
-import {
-  dogProfileKey,
-  dogDisciplinePath,
-} from "../api/dogProfileQueryOptions";
-import { useStatusMutation } from "../hooks/useStatusMutation";
+import { useRemoveExercise } from "../hooks/useRemoveExercise";
+import { useUpdateExerciseStatus } from "../hooks/useStatusMutation";
 import { isPlannable } from "../lib/exerciseStatus";
 import { ActionsMenu, type MenuAction } from "./ActionsMenu";
 import { ExerciseProgress } from "./ExerciseProgress";
@@ -44,16 +33,14 @@ export function DogExerciseView({
   updatedAt: number;
 }) {
   const { t } = useTranslation();
-  const { user } = useSession();
   const navigate = useNavigate();
-  const client = useQueryClient();
   const today = new Date(updatedAt);
   const [scheduling, setScheduling] = useState(false);
   const { dog, exercise } = detail;
   const { goal, status, goalStatus } = exercise;
   // An archived dog's history stays viewable, but nothing is changed or planned.
   const readOnly = Boolean(dog.archivedAt);
-  const setStatus = useStatusMutation(dog.id);
+  const setStatus = useUpdateExerciseStatus(dog.id);
   // Figma S4 608:15330 (in progress), S5b 619:25095 (paused); a mastered
   // exercise offers pausing instead of mastering.
   const pause: MenuAction = {
@@ -102,53 +89,12 @@ export function DogExerciseView({
                 goal: goal.name,
               })
             : null;
-  const refresh = () =>
-    Promise.all([
-      client.invalidateQueries({ queryKey: dogProfileKey(user?.id) }),
-      client.invalidateQueries({ queryKey: eventsKey(user?.id) }),
-      client.invalidateQueries({ queryKey: disciplinesKey(user?.id) }),
-      client.invalidateQueries({
-        queryKey: planningExercisesKey(user?.id, dog.id),
-      }),
-    ]);
-  const path = `${dogDisciplinePath(dog.id, goal.discipline.id)}/goals/${encodeURIComponent(goal.id)}/exercises`;
-  const remove = useMutation({
-    mutationFn: () => api.delete(`${path}/${encodeURIComponent(exercise.id)}`),
-    onSuccess: async () => {
-      const undo = { pending: false };
-      const toastId = toast.success(
-        t(($) => $.exerciseDetail.removed),
-        {
-          timeout: 10000,
-          actionProps: {
-            children: t(($) => $.training.undo),
-            variant: "ghost",
-            onPress: () => {
-              void (async () => {
-                if (undo.pending) return;
-                undo.pending = true;
-                try {
-                  await api.post(path, { json: { exerciseId: exercise.id } });
-                  await refresh();
-                  toast.close(toastId);
-                  toast.success(t(($) => $.exerciseDetail.restored));
-                } catch {
-                  toast.danger(t(($) => $.training.undoError));
-                } finally {
-                  undo.pending = false;
-                }
-              })();
-            },
-          },
-        },
-      );
-      await refresh();
-      await navigate({
-        to: "/dogs/$dogId/disciplines/$disciplineId",
-        params: { dogId: dog.id, disciplineId: goal.discipline.id },
-      });
-    },
-  });
+  const remove = useRemoveExercise(dog.id, goal.discipline.id, () =>
+    navigate({
+      to: "/dogs/$dogId/disciplines/$disciplineId",
+      params: { dogId: dog.id, disciplineId: goal.discipline.id },
+    }),
+  );
   return (
     <>
       <Breadcrumbs
@@ -218,7 +164,7 @@ export function DogExerciseView({
               isDisabled={remove.isPending || setStatus.isPending}
               onAction={(key) => {
                 if (key === "remove") {
-                  remove.mutate();
+                  remove.mutate({ goalId: goal.id, exerciseId: exercise.id });
                   return;
                 }
                 setStatus.mutate({

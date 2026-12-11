@@ -3,18 +3,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { HTTPError } from "ky";
 import { useTranslation } from "react-i18next";
 
-import { api } from "@/lib/api-client";
-
 import { useSession } from "@/features/auth/hooks/useSession";
 import { dogProfileKey } from "@/features/dogs/api/dogProfileQueryOptions";
 
+import { moveEvent } from "../api/eventMutations";
 import { eventsKey } from "../api/eventsQueryOptions";
-
-export type MoveEvent = {
-  id: string;
-  startsAt: Date;
-  durationMinutes: number;
-};
 
 /**
  * The API answers 409 when the target day already has the same exercise for
@@ -29,14 +22,7 @@ export function useMoveEvent() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, startsAt, durationMinutes }: MoveEvent) =>
-      api.patch(`events/${encodeURIComponent(id)}/schedule`, {
-        json: {
-          startsAt: startsAt.toISOString(),
-          durationMinutes,
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        },
-      }),
+    mutationFn: moveEvent,
     onSuccess: async () => {
       toast.success(t(($) => $.training.moved));
       await Promise.all([

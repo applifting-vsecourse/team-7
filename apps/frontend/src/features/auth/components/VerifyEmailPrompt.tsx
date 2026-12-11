@@ -1,17 +1,15 @@
 import { ArrowRotateRight } from "@gravity-ui/icons";
-import { Button, toast } from "@heroui/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { Button } from "@heroui/react";
+import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
 
 import { authSessionQueryOptions } from "@/features/auth/api/authSessionQueryOptions";
-import { authClient } from "@/features/auth/lib/auth-client";
-import {
-  toAbsoluteUrl,
-  toNavigationOptions,
-} from "@/features/auth/lib/redirect";
+import { toNavigationOptions } from "@/features/auth/lib/redirect";
+
+import { useSendVerificationEmail } from "../hooks/useRegistrationMutations";
 
 export function VerifyEmailPrompt({
   redirectTo = ROUTES.overview,
@@ -25,17 +23,7 @@ export function VerifyEmailPrompt({
     ...authSessionQueryOptions(),
     refetchOnWindowFocus: "always",
   });
-  const resend = useMutation({
-    mutationFn: async (email: string) => {
-      const { error } = await authClient.sendVerificationEmail({
-        email,
-        callbackURL: toAbsoluteUrl(redirectTo),
-      });
-      if (error) throw new Error(error.message);
-    },
-    onSuccess: () => toast.success(t(($) => $.auth.verifyEmail.sent)),
-    onError: () => toast.danger(t(($) => $.auth.verifyEmail.failed)),
-  });
+  const resend = useSendVerificationEmail(redirectTo);
 
   const user = data?.user;
   if (!user) return <Navigate to={ROUTES.login} />;

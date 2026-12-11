@@ -12,7 +12,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { api } from "@/lib/api-client";
 import { pluralForm } from "@/lib/plural";
 import { transitionName } from "@/lib/utils";
 
@@ -20,21 +19,26 @@ import { useSession } from "@/features/auth/hooks/useSession";
 import { disciplineQueryOptions } from "@/features/disciplines/api/disciplinesQueryOptions";
 import { DeleteDialog } from "@/features/disciplines/components/DeleteDialog";
 import { LibraryItemDialog } from "@/features/disciplines/components/LibraryItemDialog";
-import type { LibraryItemValues } from "@/features/disciplines/schemas/libraryItemSchema";
 import {
   useSubscription,
   usePlusOffer,
 } from "@/features/subscription/hooks/useSubscription";
 
 import {
-  dogDisciplinePath,
   dogSelectionQueryOptions,
   type DogProfile,
 } from "../api/dogProfileQueryOptions";
-import { useDogProfileMutation } from "../hooks/useDogProfileMutation";
-import { useStatusMutation } from "../hooks/useStatusMutation";
+import {
+  useAssignExercise,
+  useAssignGoal,
+  useCreateDogExercise,
+  useCreateDogGoal,
+  useRemoveDiscipline,
+  useRemoveGoal,
+} from "../hooks/useDogDisciplineMutations";
+import { useUpdateGoalStatus } from "../hooks/useStatusMutation";
 import { AverageRating } from "./AverageRating";
-import { DogGoal, type GoalAction } from "./DogGoal";
+import { DogGoal } from "./DogGoal";
 import { DogStat } from "./DogStat";
 import { DoneSection } from "./DoneSection";
 import { QueryFeedback } from "./QueryFeedback";
@@ -65,48 +69,26 @@ export function DogDisciplineView({
   const [removing, setRemoving] = useState<
     { type: "discipline" } | { type: "goal"; goalId: string } | null
   >(null);
-  const setStatus = useStatusMutation(dog.id);
-  const base = dogDisciplinePath(dog.id, disciplineId);
-  const mutate = useDogProfileMutation(
-    async (action: GoalAction | { type: "removeDiscipline" }) => {
-      if (action.type === "removeDiscipline") return api.delete(base);
-      const goalPath = `${base}/goals/${encodeURIComponent(action.goalId)}`;
-      if (action.type === "removeGoal") return api.delete(goalPath);
-      if (action.type === "assignGoal") {
-        return api.post(`${base}/goals`, {
-          json: {
-            goalId: action.goalId,
-            exerciseIds:
-              library.data?.goals
-                .find((goal) => goal.id === action.goalId)
-                ?.exercises.map((item) => item.id) ?? [],
-          },
-        });
-      }
-      if (action.type === "assignExercise") {
-        return api.post(`${goalPath}/exercises`, {
-          json: { exerciseId: action.exerciseId },
-        });
-      }
-    },
-  );
-  const create = useDogProfileMutation((values: LibraryItemValues) => {
-    if (creating?.type === "exercise") {
-      return api.post(
-        `${base}/goals/${encodeURIComponent(creating.goalId)}/library-exercises`,
-        {
-          json: {
-            name: values.name,
-            procedure: values.text,
-            steps: values.steps,
-          },
-        },
-      );
-    }
-    return api.post(`${base}/library-goals`, {
-      json: { name: values.name, criterion: values.text },
-    });
-  });
+  const setStatus = useUpdateGoalStatus(dog.id);
+  const assignGoal = useAssignGoal(dog.id, disciplineId);
+  const assignExercise = useAssignExercise(dog.id, disciplineId);
+  const removeDiscipline = useRemoveDiscipline(dog.id, disciplineId);
+  const removeGoal = useRemoveGoal(dog.id, disciplineId);
+  const createGoal = useCreateDogGoal(dog.id, disciplineId);
+  const createExercise = useCreateDogExercise(dog.id, disciplineId);
+  const removal =
+    removing?.type === "discipline" ? removeDiscipline : removeGoal;
+  const assignmentPending =
+    assignGoal.isPending ||
+    assignExercise.isPending ||
+    removeGoal.isPending ||
+    removeDiscipline.isPending;
+  const resetAssignments = () => {
+    assignGoal.reset();
+    assignExercise.reset();
+    removeGoal.reset();
+    removeDiscipline.reset();
+  };
   if (!library.data || !selection.data) {
     return (
       <>
@@ -153,11 +135,18 @@ export function DogDisciplineView({
       goal={goal}
       assignment={assignments.find((item) => item.goalId === goal.id)}
       lastTrainingByExercise={lastTrainingByExercise}
-      isPending={mutate.isPending || setStatus.isPending}
-      onAction={(action) => {
-        if (action.type === "assignGoal" && limited) {
-          offer({ reason: "goals", onSuccess: () => mutate.mutate(action) });
-        } else mutate.mutate(action);
+      isPending={assignmentPending || setStatus.isPending}
+      onAssignGoal={() => {
+        const assign = () => {
+          resetAssignments();
+          assignGoal.mutate({ goalId: goal.id });
+        };
+        if (limited) offer({ reason: "goals", onSuccess: assign });
+        else assign();
+      }}
+      onAssignExercise={(exerciseId) => {
+        resetAssignments();
+        assignExercise.mutate({ goalId: goal.id, exerciseId });
       }}
       onStatus={(status) =>
         setStatus.mutate({
@@ -170,7 +159,7 @@ export function DogDisciplineView({
       }
       onAddExercise={() => setCreating({ type: "exercise", goalId: goal.id })}
       onRemove={() => {
-        mutate.reset();
+        resetAssignments();
         setRemoving({ type: "goal", goalId: goal.id });
       }}
     />
@@ -218,7 +207,7 @@ export function DogDisciplineView({
               <Dropdown.Popover placement="bottom end" className="min-w-60">
                 <Dropdown.Menu
                   onAction={() => {
-                    mutate.reset();
+                    resetAssignments();
                     setRemoving({ type: "discipline" });
                   }}
                 >
@@ -278,7 +267,10 @@ export function DogDisciplineView({
           label={t(($) => $.dogProfile.assignedExercises)}
         />
       </div>
-      {mutate.isError && (
+      {(assignGoal.isError ||
+        assignExercise.isError ||
+        removeGoal.isError ||
+        removeDiscipline.isError) && (
         <p role="alert" className="text-sm text-danger">
           {t(($) => $.disciplines.saveError)}
         </p>
@@ -395,9 +387,16 @@ export function DogDisciplineView({
                 }
           }
           submitLabel={t(($) => $.disciplines.save)}
-          isPending={create.isPending}
+          isPending={createGoal.isPending || createExercise.isPending}
           onSubmit={async (values) => {
-            await create.mutateAsync(values);
+            if (creating.type === "exercise") {
+              await createExercise.mutateAsync({
+                goalId: creating.goalId,
+                values,
+              });
+            } else {
+              await createGoal.mutateAsync(values);
+            }
             setCreating(null);
           }}
         />
@@ -415,18 +414,17 @@ export function DogDisciplineView({
           }
           body={t(($) => $.dogProfile.removeAssignmentDescription)}
           affectedDogCount={0}
-          isPending={mutate.isPending}
-          isError={mutate.isError}
+          isPending={removal.isPending}
+          isError={removal.isError}
           confirmLabel={t(($) => $.dogProfile.remove)}
           onConfirm={async () => {
             try {
-              await mutate.mutateAsync(
-                removing.type === "discipline"
-                  ? { type: "removeDiscipline" }
-                  : { type: "removeGoal", goalId: removing.goalId },
-              );
-              setRemoving(null);
-              if (removing.type === "discipline") {
+              if (removing.type === "goal") {
+                await removeGoal.mutateAsync({ goalId: removing.goalId });
+                setRemoving(null);
+              } else {
+                await removeDiscipline.mutateAsync();
+                setRemoving(null);
                 await navigate({
                   to: "/dogs/$dogId",
                   params: { dogId: dog.id },

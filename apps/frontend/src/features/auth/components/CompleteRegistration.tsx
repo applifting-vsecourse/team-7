@@ -1,52 +1,37 @@
-import { useState } from "react";
 import { Alert, Button, Form } from "@heroui/react";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
 import { AuthLayout } from "@/components/AuthLayout";
-import { authKeys } from "@/lib/auth-keys";
 
-import {
-  cancelRegistration,
-  completeRegistration,
-  pendingConsentOptions,
-} from "@/features/auth/api/registrationConsent";
+import { pendingConsentOptions } from "@/features/auth/api/registrationConsent";
 import { RegistrationConsent } from "@/features/auth/components/RegistrationConsent";
 import { useRegistrationConsent } from "@/features/auth/hooks/useRegistrationConsent";
-import { toNavigationOptions } from "@/features/auth/lib/redirect";
+
+import {
+  useCancelRegistration,
+  useCompleteRegistration,
+} from "../hooks/useRegistrationMutations";
 
 export function CompleteRegistration() {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const consent = useRegistrationConsent();
   const pending = useQuery(pendingConsentOptions());
-  const [cancelError, setCancelError] = useState(false);
-  const complete = useMutation({
-    mutationFn: () => completeRegistration(consent.accepted),
-    onSuccess: async ({ callbackURL }) => {
-      queryClient.removeQueries({ queryKey: pendingConsentOptions().queryKey });
-      await queryClient.invalidateQueries({ queryKey: authKeys.session() });
-      await navigate(toNavigationOptions(callbackURL));
-    },
-  });
-  const cancel = async () => {
-    try {
-      await cancelRegistration();
-      queryClient.removeQueries({ queryKey: pendingConsentOptions().queryKey });
-      await navigate({ to: ROUTES.login });
-    } catch {
-      setCancelError(true);
-    }
-  };
+  const complete = useCompleteRegistration();
+  const cancel = useCancelRegistration();
   const expired = !pending.isPending && !pending.data;
   return (
     <AuthLayout
       title={t(($) => $.auth.consent.completeTitle)}
       backTo={ROUTES.login}
-      onBack={cancel}
+      onBack={async () => {
+        try {
+          await cancel.mutateAsync();
+        } catch {
+          // The alert below shows the error.
+        }
+      }}
       footer={null}
     >
       {pending.data ? (
@@ -57,7 +42,7 @@ export function CompleteRegistration() {
           })}
         </p>
       ) : null}
-      {expired || complete.isError || cancelError ? (
+      {expired || complete.isError || cancel.isError ? (
         <Alert status="danger" role="alert">
           <Alert.Indicator />
           <Alert.Content>
@@ -75,7 +60,7 @@ export function CompleteRegistration() {
         onSubmit={(event) => {
           event.preventDefault();
           if (consent.validate() && !complete.isPending && pending.data) {
-            complete.mutate();
+            complete.mutate(consent.accepted);
           }
         }}
       >

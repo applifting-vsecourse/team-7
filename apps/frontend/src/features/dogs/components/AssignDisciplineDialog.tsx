@@ -11,7 +11,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { api } from "@/lib/api-client";
+import type { GoalSelection } from "@/lib/api/dogSelection";
 import { pluralForm } from "@/lib/plural";
 
 import { useSession } from "@/features/auth/hooks/useSession";
@@ -27,12 +27,8 @@ import {
   usePlusOffer,
 } from "@/features/subscription/hooks/useSubscription";
 
-import {
-  dogDisciplinePath,
-  type DogProfile,
-  type GoalSelection,
-} from "../api/dogProfileQueryOptions";
-import { useDogProfileMutation } from "../hooks/useDogProfileMutation";
+import { type DogProfile } from "../api/dogProfileQueryOptions";
+import { useSaveDisciplineSelection } from "../hooks/useDogDisciplineMutations";
 import { GoalPicker } from "./GoalPicker";
 import { QueryFeedback } from "./QueryFeedback";
 
@@ -140,11 +136,7 @@ export function AssignDisciplineDialog({
         : disciplineId,
     ),
   );
-  const save = useDogProfileMutation(async () => {
-    await api.put(`${dogDisciplinePath(dog.id, disciplineId)}/selection`, {
-      json: { goals: selection },
-    });
-  });
+  const save = useSaveDisciplineSelection(dog.id);
   const isBusy = save.isPending || copy.isPending;
   const options = (items: Option[], label: string, withCustom = false) => (
     <RadioGroup
@@ -348,7 +340,7 @@ export function AssignDisciplineDialog({
                   return;
                 }
                 try {
-                  await save.mutateAsync();
+                  await save.mutateAsync({ disciplineId, goals: selection });
                   toast.success(t(($) => $.dogProfile.assignedToast));
                   onClose();
                   tour.complete("assignDiscipline");

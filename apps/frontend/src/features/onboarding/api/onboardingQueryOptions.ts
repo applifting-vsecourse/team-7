@@ -53,3 +53,11 @@ export const onboardingQueryOptions = (userId: string | undefined) =>
           .json(),
       ),
   });
+
+export type OnboardingPatch = Partial<
+  Pick<Onboarding, "status" | "step" | "cardHidden">
+>;
+
+export async function updateOnboarding(patch: OnboardingPatch) {
+  await api.patch("onboarding", { json: patch });
+}

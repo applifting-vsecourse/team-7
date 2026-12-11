@@ -7,21 +7,21 @@ import {
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { api } from "@/lib/api-client";
-
 import { useSession } from "@/features/auth/hooks/useSession";
+import { subscriptionQueryOptions } from "@/features/settings/api/subscriptionQueryOptions";
 import { subscriptionError } from "@/features/subscription/hooks/subscriptionError";
 import { usePlusOffer } from "@/features/subscription/hooks/useSubscription";
 
-import { dogExerciseQueryOptions } from "../api/dogExerciseQueryOptions";
 import {
-  dogDisciplinePath,
-  dogSelectionQueryOptions,
-} from "../api/dogProfileQueryOptions";
+  updateExerciseStatus,
+  updateGoalStatus,
+} from "../api/dogDisciplineMutations";
+import { dogExerciseQueryOptions } from "../api/dogExerciseQueryOptions";
+import { dogSelectionQueryOptions } from "../api/dogProfileQueryOptions";
 import { invalidateDog, invalidateDogListings } from "./useDogProfileMutation";
 
 type Target = { disciplineId: string; goalId: string; name: string };
-export type StatusChange =
+type StatusChange =
   | (Target & { kind: "goal"; status: GoalStatus })
   | (Target & { kind: "exercise"; exerciseId: string; status: ExerciseStatus });
 
@@ -30,7 +30,10 @@ export type StatusChange =
  * a failed save restores the previous one and offers a retry. The success
  * toast waits for the server.
  */
-export function useStatusMutation(dogId: string) {
+function useStatusMutation<Change extends StatusChange>(
+  dogId: string,
+  mutationFn: (change: Change) => Promise<void>,
+) {
   const { t } = useTranslation();
   const { user } = useSession();
   const client = useQueryClient();
@@ -41,14 +44,7 @@ export function useStatusMutation(dogId: string) {
     // optimistic status looking saved; fail at once instead, roll back and
     // offer the retry.
     networkMode: "always",
-    mutationFn: (change: StatusChange) => {
-      const goal = `${dogDisciplinePath(dogId, change.disciplineId)}/goals/${encodeURIComponent(change.goalId)}`;
-      const path =
-        change.kind === "goal"
-          ? goal
-          : `${goal}/exercises/${encodeURIComponent(change.exerciseId)}`;
-      return api.patch(path, { json: { status: change.status } });
-    },
+    mutationFn,
     onMutate: async (change) => {
       const selection = dogSelectionQueryOptions(
         user?.id,
@@ -161,10 +157,39 @@ export function useStatusMutation(dogId: string) {
     },
     onSettled: () =>
       Promise.all([
-        client.invalidateQueries({ queryKey: ["subscription", user?.id] }),
+        client.invalidateQueries({
+          queryKey: subscriptionQueryOptions(user?.id).queryKey,
+        }),
         invalidateDog(client, user?.id),
         invalidateDogListings(client, user?.id),
       ]),
   });
   return mutation;
+}
+
+export function useUpdateGoalStatus(dogId: string) {
+  return useStatusMutation(
+    dogId,
+    (change: Extract<StatusChange, { kind: "goal" }>) =>
+      updateGoalStatus(
+        dogId,
+        change.disciplineId,
+        change.goalId,
+        change.status,
+      ),
+  );
+}
+
+export function useUpdateExerciseStatus(dogId: string) {
+  return useStatusMutation(
+    dogId,
+    (change: Extract<StatusChange, { kind: "exercise" }>) =>
+      updateExerciseStatus(
+        dogId,
+        change.disciplineId,
+        change.goalId,
+        change.exerciseId,
+        change.status,
+      ),
+  );
 }

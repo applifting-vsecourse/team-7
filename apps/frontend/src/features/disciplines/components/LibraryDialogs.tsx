@@ -8,9 +8,12 @@ import { ROUTES } from "@/app/routes";
 
 import { useCatalog } from "../hooks/useCatalog";
 import {
-  useSaveDiscipline,
-  useSaveExercise,
-  useSaveGoal,
+  useCreateDiscipline,
+  useCreateExercise,
+  useCreateGoal,
+  useUpdateDiscipline,
+  useUpdateExercise,
+  useUpdateGoal,
 } from "../hooks/useLibraryMutations";
 import { ContextLine } from "./ContextLine";
 import { LibraryItemDialog } from "./LibraryItemDialog";
@@ -34,7 +37,8 @@ export function DisciplineDialog({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const save = useSaveDiscipline();
+  const create = useCreateDiscipline();
+  const update = useUpdateDiscipline();
   const catalog = useCatalog();
 
   return (
@@ -69,9 +73,11 @@ export function DisciplineDialog({
           category: discipline.category ?? "",
         }
       }
-      isPending={save.isPending}
+      isPending={create.isPending || update.isPending}
       onSubmit={async (values) => {
-        const saved = await save.mutateAsync({ id: discipline?.id, values });
+        const saved = discipline
+          ? await update.mutateAsync({ id: discipline.id, values })
+          : await create.mutateAsync(values);
         state.onOpenChange(false);
         if (!discipline) {
           // The dialog closes and the page changes, so confirm what happened.
@@ -97,7 +103,8 @@ export function GoalDialog({
   goal?: Pick<Goal, "id" | "name" | "criterion">;
 }) {
   const { t } = useTranslation();
-  const save = useSaveGoal();
+  const create = useCreateGoal();
+  const update = useUpdateGoal();
 
   return (
     <LibraryItemDialog
@@ -131,13 +138,10 @@ export function GoalDialog({
           : t(($) => $.disciplines.goalForm.submit)
       }
       defaultValues={goal && { name: goal.name, text: goal.criterion ?? "" }}
-      isPending={save.isPending}
+      isPending={create.isPending || update.isPending}
       onSubmit={async (values) => {
-        await save.mutateAsync({
-          disciplineId: discipline.id,
-          id: goal?.id,
-          values,
-        });
+        if (goal) await update.mutateAsync({ id: goal.id, values });
+        else await create.mutateAsync({ disciplineId: discipline.id, values });
         state.onOpenChange(false);
       }}
     />
@@ -160,7 +164,8 @@ export function ExerciseDialog({
   exercise?: Exercise;
 }) {
   const { t } = useTranslation();
-  const save = useSaveExercise();
+  const create = useCreateExercise();
+  const update = useUpdateExercise();
   const dogNames = useDogNames(goal.dogs);
   // Only new exercises: the dogs that have the goal won't get it on their own.
   const showNotice = !exercise && goal.dogs.length > 0;
@@ -224,9 +229,10 @@ export function ExerciseDialog({
           steps: exercise.steps ?? [],
         }
       }
-      isPending={save.isPending}
+      isPending={create.isPending || update.isPending}
       onSubmit={async (values) => {
-        await save.mutateAsync({ goalId: goal.id, id: exercise?.id, values });
+        if (exercise) await update.mutateAsync({ id: exercise.id, values });
+        else await create.mutateAsync({ goalId: goal.id, values });
         state.onOpenChange(false);
       }}
     />
