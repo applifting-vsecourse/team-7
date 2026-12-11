@@ -1,29 +1,18 @@
-import { useId, useRef, useState } from "react";
-import type { ScheduledEvent } from "../api/eventsQueryOptions";
-import type { DraggedEvent } from "../lib/calendarDrag";
-import {
-  ArrowsRotateRight,
-  CircleCheck,
-  CircleExclamation,
-  CirclePause,
-  Clock,
-  Comment,
-  GraduationCap,
-  Video,
-  Stopwatch,
-} from "@gravity-ui/icons";
+import { useId } from "react";
+import { GraduationCap } from "@gravity-ui/icons";
 import { Button, Separator } from "@heroui/react";
-import { useDrag } from "react-aria";
 import { useTranslation } from "react-i18next";
 
-import { withViewTransition } from "@/lib/motion";
-import { cn, transitionName } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
-import { scheduledEventDragType } from "../lib/calendarDrag";
-import { RatingStars } from "./RatingStars";
+import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
+import { useEventTile } from "@/features/events/hooks/useEventTile";
+
+import { EventTileResult } from "./EventTileResult";
+import { EventTileStatus } from "./EventTileStatus";
+import { EventTiming } from "./EventTiming";
 import { ScheduledExerciseDialog } from "./ScheduledExerciseDialog";
 import { TrainingHistoryDialog } from "./TrainingHistoryDialog";
-
 export type EventProps = {
   scheduledEvent?: ScheduledEvent;
   historyOnly?: boolean;
@@ -71,85 +60,16 @@ export function Event({
   headingLevel: Heading = "h3",
   isDraggable = false,
 }: EventProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const titleId = useId();
   const isLesson = kind === "lesson";
   const title = isLesson ? t(($) => $.lesson.title) : (exercise ?? "");
-  const [isOpen, setIsOpen] = useState(false);
-  // The tile grows into its dialog and shrinks back (view transition). It
-  // carries the shared name only during the morph; a permanent name would
-  // make it fly on every route change and break the calendar's period slide.
-  const tileRef = useRef<HTMLElement>(null);
-  const setTileName = (name: string) => {
-    if (tileRef.current) tileRef.current.style.viewTransitionName = name;
-  };
-  const morphName = transitionName(
-    "event",
-    scheduledEvent?.id ?? "",
-  ).viewTransitionName;
-  const open = () => {
-    setTileName(morphName);
-    void withViewTransition(() => {
-      setTileName("");
-      setIsOpen(true);
-    });
-  };
-  const close = () => {
-    void withViewTransition(() => {
-      setIsOpen(false);
-      setTileName(morphName);
-    }).finally(() => setTileName(""));
-  };
-  const isUpcoming = state === "upcoming";
+  const { isOpen, tileRef, open, close, justCompleted, dragProps, isDragging } =
+    useEventTile({ scheduledEvent, state, isDraggable, historyOnly });
   const isCompleted = state === "completed";
-  const StatusIcon = isCompleted ? CircleCheck : CircleExclamation;
-  // Celebrates only a change seen on screen, not tiles that load completed.
-  const [shownState, setShownState] = useState(state);
-  const [justCompleted, setJustCompleted] = useState(false);
-  if (state !== shownState) {
-    setShownState(state);
-    setJustCompleted(state === "completed");
-  }
-  // Pointer dragging only; keyboard and touch users move a training from its dialog.
-  const { dragProps, isDragging } = useDrag({
-    isDisabled: !isDraggable || !scheduledEvent || historyOnly || isCompleted,
-    hasDragButton: true,
-    getAllowedDropOperations: () => ["move"],
-    getItems: () => [
-      {
-        [scheduledEventDragType]: JSON.stringify({
-          id: scheduledEvent!.id,
-          startsAt: scheduledEvent!.startsAt,
-          durationMinutes: scheduledEvent!.durationMinutes,
-        } satisfies DraggedEvent),
-      },
-    ],
-  });
-
-  // Figma Event `Show rating` / `Show note` / `Show video`: what a done
-  // training holds, so a handler sees it without opening the tile.
   const result = isCompleted && scheduledEvent && (
-    <>
-      {scheduledEvent.rating != null && (
-        <div className="pt-1">
-          <RatingStars rating={scheduledEvent.rating} small />
-        </div>
-      )}
-      {scheduledEvent.note && (
-        <p className="flex items-center gap-1 pt-1 text-xs leading-5 text-muted">
-          <Comment className="size-3 shrink-0" aria-hidden="true" />
-          {t(($) => $.training.note)}
-        </p>
-      )}
-      {scheduledEvent.hasVideo && (
-        <p className="flex items-center gap-1 pt-1 text-xs leading-5 text-muted">
-          <Video className="size-3 shrink-0" aria-hidden="true" />
-          {t(($) => $.events.video)}
-        </p>
-      )}
-    </>
+    <EventTileResult scheduledEvent={scheduledEvent} />
   );
-
   return (
     <>
       <article
@@ -203,79 +123,18 @@ export function Event({
             </div>
           </>
         )}
-        <p
-          className={cn(
-            "flex items-center gap-1 text-xs leading-5",
-            isUpcoming ? "text-accent-soft-foreground" : "text-muted",
-          )}
-        >
-          <Clock className="size-3 shrink-0" aria-hidden="true" />
-          <span className="min-w-0">
-            {t(($) => $.events.timeAndDuration, {
-              time: date
-                ? t(($) => $.events.dateAndTime, {
-                    date: new Intl.DateTimeFormat(
-                      i18n.resolvedLanguage ?? "cs",
-                      {
-                        day: "numeric",
-                        month: "numeric",
-                      },
-                    ).format(new Date(`${date}T12:00:00`)),
-                    time,
-                  })
-                : time,
-              duration: new Intl.NumberFormat(
-                i18n.resolvedLanguage ?? "cs",
-              ).format(durationMinutes),
-            })}
-          </span>
-          {scheduledEvent?.seriesId && (
-            <ArrowsRotateRight
-              className="size-3 shrink-0"
-              role="img"
-              aria-label={t(($) => $.recurrence.repeating)}
-            />
-          )}
-        </p>
-        {isUpcoming ? (
-          <span className="sr-only">{t(($) => $.events.upcoming)}</span>
-        ) : (
-          <p
-            className={cn(
-              "flex items-center gap-1 text-xs leading-5",
-              isCompleted
-                ? "text-success-soft-foreground"
-                : "text-warning-soft-foreground",
-            )}
-          >
-            <StatusIcon
-              className={cn(
-                "size-3 shrink-0",
-                isCompleted ? "text-success" : "text-warning",
-                justCompleted && "animate-pop",
-              )}
-              aria-hidden="true"
-            />
-            {isCompleted
-              ? t(($) => $.events.completed)
-              : t(($) => $.events.unfinished)}
-          </p>
-        )}
-        {isUpcoming && scheduledEvent?.paused && (
-          // Figma Event "Paused" 605:7067, only on trainings still ahead (S9);
-          // history keeps just Completed / Unfinished (S5). A grey line, no
-          // new tile colour; the training can still be completed, moved or deleted.
-          <p className="flex items-center gap-1 text-xs leading-5 text-muted">
-            <CirclePause className="size-3 shrink-0" aria-hidden="true" />
-            {t(($) => $.status.paused)}
-          </p>
-        )}
-        {isCompleted && scheduledEvent?.elapsedSeconds != null && (
-          <p className="flex items-center gap-1 text-xs leading-5 text-muted">
-            <Stopwatch className="size-3 shrink-0" aria-hidden="true" />
-            {t(($) => $.clicker.measured)}
-          </p>
-        )}
+        <EventTiming
+          date={date}
+          time={time}
+          durationMinutes={durationMinutes}
+          isUpcoming={state === "upcoming"}
+          repeating={Boolean(scheduledEvent?.seriesId)}
+        />
+        <EventTileStatus
+          state={state}
+          justCompleted={justCompleted}
+          scheduledEvent={scheduledEvent}
+        />
         {historyOnly ? (
           result
         ) : (
