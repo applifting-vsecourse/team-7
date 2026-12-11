@@ -6,24 +6,21 @@ import {
   FieldError,
   Form,
   Label,
-  toast,
 } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { translateMessage } from "@/i18n/messages";
 
-import {
-  updateUserSettings,
-  userSettingsQueryOptions,
-} from "@/features/settings/api/userSettingsQueryOptions";
+import { userSettingsQueryOptions } from "@/features/settings/api/userSettingsQueryOptions";
 import {
   userSettingsSchema,
   type UserSettings,
 } from "@/features/settings/schemas/userSettingsSchema";
 
+import { useUpdateUserSettings } from "../hooks/useUpdateUserSettings";
 import { SettingsSectionHeader } from "./SettingsSectionHeader";
 
 export function SettingsContent({ userId }: { userId: string }) {
@@ -59,21 +56,12 @@ function SettingsForm({
   settings: UserSettings;
 }) {
   const { t } = useTranslation();
-  const client = useQueryClient();
   const form = useForm<UserSettings>({
     resolver: zodResolver(userSettingsSchema),
     values: settings,
     resetOptions: { keepDirtyValues: true },
   });
-  const mutation = useMutation({
-    mutationFn: updateUserSettings,
-    onSuccess: async (saved) => {
-      form.reset(saved);
-      const options = userSettingsQueryOptions(userId);
-      client.setQueryData(options.queryKey, saved);
-      toast.success(t(($) => $.settings.saved));
-    },
-  });
+  const mutation = useUpdateUserSettings(userId, form.reset);
   const isPending = mutation.isPending || form.formState.isSubmitting;
   return (
     <Form

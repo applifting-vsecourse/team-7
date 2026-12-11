@@ -1,14 +1,7 @@
-import { useState } from "react";
 import { Button, Separator } from "@heroui/react";
-import { keyFromSelector } from "i18next";
 import { useTranslation } from "react-i18next";
 
-import { ROUTES } from "@/app/routes";
-import { messageSelectors } from "@/i18n/messages";
-
-import { authClient } from "@/features/auth/lib/auth-client";
-import { authErrorMessage } from "@/features/auth/lib/auth-error";
-import { toAbsoluteUrl } from "@/features/auth/lib/redirect";
+import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 
 type GoogleSignInProps = {
   redirectTo: string;
@@ -25,26 +18,7 @@ export function GoogleSignIn({
   separator = "after",
 }: GoogleSignInProps) {
   const { t } = useTranslation();
-  const [isPending, setIsPending] = useState(false);
-
-  const signIn = async () => {
-    if (consent && !consent.validate()) return;
-    setIsPending(true);
-    try {
-      // On success the browser leaves for the provider, so pending stays on.
-      const { error } = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: toAbsoluteUrl(redirectTo),
-        errorCallbackURL: toAbsoluteUrl(ROUTES.login),
-        ...(consent ? { additionalData: { consent: consent.accepted } } : {}),
-      });
-      if (!error) return;
-      onError(authErrorMessage(error, messageSelectors.googleSignInFailed));
-    } catch {
-      onError(keyFromSelector(messageSelectors.googleSignInFailed));
-    }
-    setIsPending(false);
-  };
+  const { signIn, isPending } = useGoogleSignIn(redirectTo, onError);
 
   const divider = (
     <div className="flex items-center gap-4 text-sm text-muted">
@@ -63,7 +37,9 @@ export function GoogleSignIn({
         fullWidth
         isPending={isPending}
         isDisabled={isPending}
-        onPress={signIn}
+        onPress={() => {
+          if (!consent || consent.validate()) void signIn(consent?.accepted);
+        }}
       >
         <GoogleIcon />
         {t(($) => $.auth.continueWithGoogle)}

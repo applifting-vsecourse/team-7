@@ -2,11 +2,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Play, Video, Xmark } from "@gravity-ui/icons";
 import { Button, Modal, Spinner } from "@heroui/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { translateMessage } from "@/i18n/messages";
-import { api } from "@/lib/api-client";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { dogProfileKey } from "@/features/dogs/api/dogProfileQueryOptions";
@@ -17,10 +16,10 @@ import { useSubscription } from "@/features/subscription/hooks/useSubscription";
 import {
   type ExerciseVideo,
   playbackQueryOptions,
-  videosPath,
   videosQueryOptions,
 } from "../api/videosQueryOptions";
-import { validateVideo, VIDEO_ACCEPT, VIDEO_LIMIT } from "../lib/videoUpload";
+import { useRemoveVideo, useUploadVideo } from "../hooks/useVideoMutations";
+import { VIDEO_ACCEPT, VIDEO_LIMIT } from "../lib/videoUpload";
 
 type ExerciseVideosProps = {
   dogId: string;
@@ -85,33 +84,10 @@ function ExerciseVideoList({
   const client = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const [phase, setPhase] = useState<"validating" | "uploading">("validating");
   const [playing, setPlaying] = useState<string | null>(null);
-  const options = videosQueryOptions(user?.id, dogId, sessionId);
-  const videos = useQuery(options);
-  const refresh = () =>
-    client.invalidateQueries({ queryKey: options.queryKey });
-  const upload = useMutation({
-    mutationFn: async (file: File) => {
-      setPhase("validating");
-      await validateVideo(file);
-      setPhase("uploading");
-      const body = new FormData();
-      body.set("file", file);
-      // Upload progress in ky requires streaming requests, which fail on local
-      // HTTP/1.1 servers. Show an indeterminate state on every supported browser.
-      await api.post(videosPath(dogId, sessionId), { body, timeout: 120_000 });
-    },
-    onSettled: refresh,
-  });
-  const remove = useMutation({
-    mutationFn: async (videoId: string) => {
-      await api.delete(
-        `${videosPath(dogId, sessionId)}/${encodeURIComponent(videoId)}`,
-      );
-    },
-    onSuccess: refresh,
-  });
+  const videos = useQuery(videosQueryOptions(user?.id, dogId, sessionId));
+  const upload = useUploadVideo(dogId, sessionId);
+  const remove = useRemoveVideo(dogId, sessionId);
   // Tiles show whether a training has a video. Refresh them whenever this
   // list disagrees: after an upload or removal, when processing fails, or when
   // it failed while the dialog was closed.
@@ -199,7 +175,7 @@ function ExerciseVideoList({
             className="flex h-18 w-32 flex-col items-center justify-center gap-1 rounded-xl bg-default text-center text-xs"
           >
             <Spinner size="sm" />
-            {phase === "validating"
+            {upload.phase === "validating"
               ? t(($) => $.videos.validating)
               : t(($) => $.videos.uploading)}
           </div>

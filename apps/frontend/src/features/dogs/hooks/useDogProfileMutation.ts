@@ -4,8 +4,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-import { api } from "@/lib/api-client";
-
 import { useSession } from "@/features/auth/hooks/useSession";
 import { disciplinesKey } from "@/features/disciplines/api/disciplinesQueryOptions";
 import {
@@ -13,6 +11,7 @@ import {
   planningExercisesKey,
 } from "@/features/events/api/eventsQueryOptions";
 import { onboardingKey } from "@/features/onboarding/api/onboardingQueryOptions";
+import { subscriptionQueryOptions } from "@/features/settings/api/subscriptionQueryOptions";
 import { subscriptionError } from "@/features/subscription/hooks/subscriptionError";
 import { usePlusOffer } from "@/features/subscription/hooks/useSubscription";
 
@@ -60,7 +59,9 @@ export function useDogProfileMutation<T = void, TResult = unknown>(
     mutationFn: action,
     onSuccess: () =>
       Promise.all([
-        client.invalidateQueries({ queryKey: ["subscription", user?.id] }),
+        client.invalidateQueries({
+          queryKey: subscriptionQueryOptions(user?.id).queryKey,
+        }),
         invalidateDog(client, user?.id),
         invalidateDogListings(client, user?.id),
         changesArchive && invalidateArchivedDogs(client, user?.id),
@@ -89,17 +90,4 @@ export function useDogProfileMutation<T = void, TResult = unknown>(
     mutateAsync,
     mutate: (variables: T) => void mutateAsync(variables).catch(() => {}),
   };
-}
-
-/** Restoring goes through useRestoreDog, which an undo toast can call too. */
-export function useDogAction(dogId: string) {
-  return useDogProfileMutation(
-    (action: "archive" | "delete") => {
-      const path = `dogs/${encodeURIComponent(dogId)}`;
-      return action === "delete"
-        ? api.delete(path)
-        : api.post(`${path}/archive`);
-    },
-    { changesArchive: true },
-  );
 }

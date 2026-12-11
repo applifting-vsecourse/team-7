@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { keyFromSelector } from "i18next";
 
-import { messageSelectors } from "@/i18n/messages";
-
+import {
+  requestEmailChange,
+  updateAccountName,
+} from "@/features/auth/api/authMutations";
 import {
   authSessionQueryOptions,
   type Session,
 } from "@/features/auth/api/authSessionQueryOptions";
-import { authClient } from "@/features/auth/lib/auth-client";
 import { pendingEmailChangeQueryOptions } from "@/features/settings/api/pendingEmailChangeQueryOptions";
 
 type UpdateProfileInput = {
@@ -20,10 +20,7 @@ export function useUpdateProfile(userId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async ({ name, newEmail, callbackURL }: UpdateProfileInput) => {
-      const result = await authClient.updateUser({ name });
-      if (result.error) {
-        throw new Error(keyFromSelector(messageSelectors.profileUpdateFailed));
-      }
+      await updateAccountName(name);
       client.setQueryData<Session>(
         authSessionQueryOptions().queryKey,
         (previous) =>
@@ -33,10 +30,7 @@ export function useUpdateProfile(userId: string) {
       );
       if (newEmail) {
         try {
-          const changed = await authClient.changeEmail({
-            newEmail,
-            callbackURL,
-          });
+          const changed = await requestEmailChange(newEmail, callbackURL);
           if (changed.error) {
             return { emailChangeFailed: true, requestedEmail: null };
           }

@@ -24,17 +24,6 @@ import { displayedExerciseStatus } from "../lib/exerciseStatus";
 import { ActionsMenu, type MenuAction } from "./ActionsMenu";
 import { LastTraining } from "./LastTraining";
 
-export type GoalAction =
-  | {
-      type: "assignGoal" | "removeGoal";
-      goalId: string;
-    }
-  | {
-      type: "assignExercise";
-      goalId: string;
-      exerciseId: string;
-    };
-
 export function DogGoal({
   dogId,
   dogName,
@@ -42,7 +31,8 @@ export function DogGoal({
   assignment,
   lastTrainingByExercise,
   isPending,
-  onAction,
+  onAssignGoal,
+  onAssignExercise,
   onStatus,
   onAddExercise,
   onRemove,
@@ -54,7 +44,8 @@ export function DogGoal({
   assignment?: DogGoalAssignment;
   lastTrainingByExercise: ReadonlyMap<string, string>;
   isPending: boolean;
-  onAction: (action: GoalAction) => void;
+  onAssignGoal: () => void;
+  onAssignExercise: (exerciseId: string) => void;
   onStatus: (status: GoalStatus) => void;
   onAddExercise: () => void;
   onRemove: () => void;
@@ -200,9 +191,7 @@ export function DogGoal({
                   variant="outline"
                   size="sm"
                   isDisabled={isPending}
-                  onPress={() =>
-                    onAction({ type: "assignGoal", goalId: goal.id })
-                  }
+                  onPress={onAssignGoal}
                 >
                   <Plus className="size-4" aria-hidden="true" />
                   {t(($) => $.dogProfile.assignGoal)}
@@ -343,13 +332,7 @@ export function DogGoal({
                             variant="outline"
                             size="sm"
                             isDisabled={isPending}
-                            onPress={() =>
-                              onAction({
-                                type: "assignExercise",
-                                goalId: goal.id,
-                                exerciseId: item.id,
-                              })
-                            }
+                            onPress={() => onAssignExercise(item.id)}
                           >
                             <Plus className="size-4" aria-hidden="true" />
                             {t(($) => $.dogProfile.assign)}

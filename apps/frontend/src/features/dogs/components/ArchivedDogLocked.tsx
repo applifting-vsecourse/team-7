@@ -9,7 +9,7 @@ import { DeleteDialog } from "@/features/disciplines/components/DeleteDialog";
 import { LockedFeature } from "@/features/subscription/components/LockedFeature";
 
 import { archivedDogsQueryOptions } from "../api/dogsQueryOptions";
-import { useDogAction } from "../hooks/useDogProfileMutation";
+import { useDeleteDog } from "../hooks/useDogMutations";
 import { RestoreDogButton } from "./RestoreDogButton";
 
 /**
@@ -21,7 +21,7 @@ export function ArchivedDogLocked({ dogId }: { dogId: string }) {
   const { user } = useSession();
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
-  const remove = useDogAction(dogId);
+  const remove = useDeleteDog(dogId);
   // Always fresh: the dog may have been archived in another tab since the
   // list was cached.
   const archived = useQuery({
@@ -91,7 +91,7 @@ export function ArchivedDogLocked({ dogId }: { dogId: string }) {
           isDestructive
           onConfirm={async () => {
             try {
-              await remove.mutateAsync("delete");
+              await remove.mutateAsync();
               await navigate({ to: "/overview" });
             } catch {
               /* Shown in the dialog. */
