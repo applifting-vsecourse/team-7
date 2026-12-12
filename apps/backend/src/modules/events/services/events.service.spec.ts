@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import { PrismaService } from "@/core/prisma/prisma.service";
@@ -795,7 +799,16 @@ describe("recurring occurrences", () => {
       startsAt: anchor.startsAt,
       durationMinutes: 10,
     });
-    prisma.scheduledExercise.updateMany.mockResolvedValue({ count: 1 });
+    // Every row the update names still matches, unless a test says otherwise.
+    prisma.scheduledExercise.updateMany.mockImplementation(((args: {
+      where: { id?: string | { in?: string[] } };
+    }) =>
+      Promise.resolve({
+        count:
+          typeof args.where.id === "object"
+            ? (args.where.id.in?.length ?? 1)
+            : 1,
+      })) as never);
   });
   it("bulk deletion anchors the range at the selected occurrence and excludes completed/deleted rows", async () => {
     const result = await service.discard(
@@ -898,7 +911,11 @@ describe("recurring occurrences", () => {
     });
     const setAside = prisma.scheduledExercise.updateMany.mock;
     expect(setAside.calls[0]![0]).toEqual({
-      where: { id: { in: ["anchor", "next"] } },
+      where: {
+        id: { in: ["anchor", "next"] },
+        deletedAt: null,
+        completedAt: null,
+      },
       data: { deletedAt: expect.any(Date) },
     });
     expect(setAside.invocationCallOrder[0]).toBeLessThan(
@@ -914,6 +931,19 @@ describe("recurring occurrences", () => {
       ["anchor", new Date("2099-06-17T08:00:00Z"), null],
       ["next", new Date("2099-06-24T08:00:00Z"), null],
     ]);
+  });
+  it("rolls a move back when an occurrence was deleted after it was read", async () => {
+    // A single-occurrence delete committed between the read and the move.
+    prisma.scheduledExercise.updateMany.mockResolvedValue({ count: 1 });
+    await expect(
+      service.move("user", "anchor", {
+        startsAt: "2099-06-17T08:00:00Z",
+        durationMinutes: 10,
+        timeZone: "Europe/Prague",
+        scope: "following",
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.scheduledExercise.update).not.toHaveBeenCalled();
   });
   it("stopping recurrence retains the anchor and deletes only later incomplete rows with an undo token", async () => {
     const result = await service.move("user", "anchor", {

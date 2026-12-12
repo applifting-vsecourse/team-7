@@ -147,6 +147,8 @@ export function ScheduleExerciseDialog({
     0,
   );
   const isPending = save.isPending || saveLesson.isPending;
+  // An earlier exercise save error must not show while planning a lesson.
+  const activeSave = lesson ? saveLesson : save;
   const startDate =
     format(date, "yyyy-MM-dd") < today ? today : format(date, "yyyy-MM-dd");
   const next = () => {
@@ -586,9 +588,9 @@ export function ScheduleExerciseDialog({
                     : t(($) => $.planning.chooseExercises)}
                 </p>
               )}
-              {(save.isError || saveLesson.isError) && (
+              {activeSave.isError && (
                 <p role="alert" className="text-sm text-danger-soft-foreground">
-                  {isDuplicateTimeError(save.error)
+                  {isDuplicateTimeError(activeSave.error)
                     ? t(($) => $.training.duplicateTime)
                     : t(($) => $.planning.error)}
                 </p>

@@ -361,10 +361,9 @@ model ScheduledExercise {
   @@index([seriesId, startsAt])
   @@index([dogId, startsAt])
   @@index([exerciseId])
-  // Never the same exercise twice at the same time (#156). Lessons have no
-  // exercise and NULLs never collide; completed sessions are history and the
-  // service check covers them.
-  @@unique([dogId, exerciseId, startsAt], map: "scheduled_exercise_dog_exercise_starts_at_key", where: { deletedAt: null, completedAt: null })
+  // Never the same exercise twice at the same time (#156), planned or
+  // completed. Lessons have no exercise and NULLs never collide.
+  @@unique([dogId, exerciseId, startsAt], map: "scheduled_exercise_dog_exercise_starts_at_key", where: { deletedAt: null })
   @@map("scheduled_exercise")
 }
 
