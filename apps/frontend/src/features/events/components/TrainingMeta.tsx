@@ -1,12 +1,11 @@
-import type { ScheduledEvent } from "../api/eventsQueryOptions";
 import { ArrowsRotateRight, Calendar, Clock, Flag } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 import { cn } from "@/lib/utils";
-
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
 
 /** The exercise's shared context card, also used by schedule and scope forms. */
 export function TrainingMeta({

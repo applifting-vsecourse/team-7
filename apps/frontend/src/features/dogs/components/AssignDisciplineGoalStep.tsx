@@ -1,10 +1,11 @@
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import { QueryFeedback } from "@/components/QueryFeedback";
+
 import type { useAssignDisciplineDialog } from "@/features/dogs/hooks/useAssignDisciplineDialog";
 
 import { GoalPicker } from "./GoalPicker";
-import { QueryFeedback } from "./QueryFeedback";
 
 type Props = Pick<
   ReturnType<typeof useAssignDisciplineDialog>,

@@ -2,10 +2,10 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
+import { homeScreenBrowser } from "@/entities/onboarding/lib/install";
 import { cn, transitionName } from "@/lib/utils";
 
 import { useOnboardingTour } from "@/features/onboarding/hooks/useOnboardingTour";
-import { homeScreenBrowser } from "@/features/onboarding/lib/install";
 import {
   grow,
   place,

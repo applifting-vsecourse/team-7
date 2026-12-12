@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
 
-import { DoneSection } from "@/features/dogs/components/DoneSection";
+import { DoneSection } from "@/components/DoneSection";
 
-import { type SharedDiscipline } from "../api/shareQueryOptions";
+import { type SharedDiscipline } from "@/features/sharing/api/shareQueryOptions";
+
 import { SharedGoalCard } from "./SharedGoalCard";
 
 export function SharedDisciplineSection({

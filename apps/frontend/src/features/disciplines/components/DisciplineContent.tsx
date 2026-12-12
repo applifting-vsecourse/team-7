@@ -4,18 +4,18 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
+import { DeleteDialog } from "@/components/DeleteDialog";
+import { EmptyState } from "@/components/EmptyState";
 import { PresenceItem, PresenceList } from "@/components/PresenceList";
+import type { DisciplineDetail } from "@/entities/discipline/api/disciplinesQueryOptions";
+import { useDeleteDiscipline } from "@/entities/discipline/hooks/useLibraryMutations";
 import { pluralForm } from "@/lib/plural";
 import { transitionName } from "@/lib/utils";
 
-import type { DisciplineDetail } from "@/features/disciplines/api/disciplinesQueryOptions";
 import { useDialogState } from "@/features/disciplines/hooks/useDialogState";
-import { useDeleteDiscipline } from "@/features/disciplines/hooks/useLibraryMutations";
 
 import { AssignDogDialog } from "./AssignDogDialog";
-import { DeleteDialog } from "./DeleteDialog";
 import { DisciplineDogs } from "./DisciplineDogs";
-import { EmptyState } from "./EmptyState";
 import { GoalCard } from "./GoalCard";
 import { ItemMenu } from "./ItemMenu";
 import { DisciplineDialog, GoalDialog } from "./LibraryDialogs";

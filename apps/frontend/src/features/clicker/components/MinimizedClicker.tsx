@@ -6,7 +6,7 @@ import {
   formatTimer,
   type ClickerSession,
   type Measurement,
-} from "@/features/clicker/atoms/clickerAtom";
+} from "@/entities/clicker/atoms/clickerAtom";
 
 type Props = {
   session: ClickerSession;

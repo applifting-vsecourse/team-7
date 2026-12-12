@@ -1,11 +1,29 @@
-import { measure } from "@/features/clicker/atoms/clickerAtom";
+import type { ComponentType } from "react";
+
+import {
+  measure,
+  type ClickerSession,
+  type Measurement,
+} from "@/entities/clicker/atoms/clickerAtom";
+
 import { useClickerSession } from "@/features/clicker/hooks/useClickerSession";
-import { ScheduledExerciseDialog } from "@/features/events/components/ScheduledExerciseDialog";
 
 import { FullClicker } from "./FullClicker";
 import { MinimizedClicker } from "./MinimizedClicker";
 
-export function Clicker() {
+type ReviewProps = {
+  event: ClickerSession["event"];
+  initialMeasurement: Measurement;
+  onClose: () => void;
+  onSaved: () => void;
+  onStartClicker: () => void;
+};
+
+export function Clicker({
+  ScheduledExerciseDialog,
+}: {
+  ScheduledExerciseDialog: ComponentType<ReviewProps>;
+}) {
   const clicker = useClickerSession();
   const { session, resume, clear, now } = clicker;
   if (!session) return null;

@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { subscriptionQueryOptions } from "@/features/settings/api/subscriptionQueryOptions";
+import { dogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
+import { subscriptionQueryOptions } from "@/entities/subscription/api/subscriptionQueryOptions";
 
-import { addDog } from "../api/dogMutations";
-import { dogsQueryOptions } from "../api/dogsQueryOptions";
+import { addDog } from "@/features/dogs/api/dogMutations";
 
 export function useAddDog(userId: string | undefined) {
   const queryClient = useQueryClient();

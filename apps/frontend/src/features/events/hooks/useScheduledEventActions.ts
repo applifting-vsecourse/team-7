@@ -2,9 +2,10 @@ import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { dogProfileKey } from "@/features/dogs/api/dogProfileQueryOptions";
+import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
+import { eventsKey } from "@/entities/event/api/eventsQueryOptions";
 
+import { useSession } from "@/features/auth/hooks/useSession";
 import {
   deleteEvent,
   reopenEvent,
@@ -12,8 +13,7 @@ import {
   saveEventResult,
   undoEvent,
   type EventScope,
-} from "../api/eventMutations";
-import { eventsKey } from "../api/eventsQueryOptions";
+} from "@/features/events/api/eventMutations";
 
 function useRefreshEvents() {
   const { user } = useSession();

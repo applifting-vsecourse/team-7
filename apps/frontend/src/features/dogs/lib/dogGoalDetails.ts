@@ -7,12 +7,12 @@ import {
 } from "@gravity-ui/icons";
 import type { TFunction } from "i18next";
 
+import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
+import type { DogGoalAssignment } from "@/entities/dog/api/dogProfileQueryOptions";
+import type { GoalStatus } from "@/entities/dog/schemas/statusSchema";
 import { pluralForm } from "@/lib/plural";
 
-import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
-import type { DogGoalAssignment } from "@/features/dogs/api/dogProfileQueryOptions";
 import type { MenuAction } from "@/features/dogs/components/ActionsMenu";
-import type { GoalStatus } from "@/features/dogs/schemas/statusSchema";
 
 export function dogGoalSummary(
   goal: Goal,

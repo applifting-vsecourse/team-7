@@ -1,4 +1,3 @@
-import type { ExerciseStatus, GoalStatus } from "../schemas/statusSchema";
 import { toast } from "@heroui/react";
 import {
   type QueryKey,
@@ -7,17 +6,22 @@ import {
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { subscriptionQueryOptions } from "@/features/settings/api/subscriptionQueryOptions";
-import { subscriptionError } from "@/features/subscription/hooks/subscriptionError";
-import { usePlusOffer } from "@/features/subscription/hooks/useSubscription";
+import { dogExerciseQueryOptions } from "@/entities/dog/api/dogExerciseQueryOptions";
+import { dogSelectionQueryOptions } from "@/entities/dog/api/dogProfileQueryOptions";
+import type {
+  ExerciseStatus,
+  GoalStatus,
+} from "@/entities/dog/schemas/statusSchema";
+import { subscriptionQueryOptions } from "@/entities/subscription/api/subscriptionQueryOptions";
+import { subscriptionError } from "@/entities/subscription/hooks/subscriptionError";
+import { usePlusOffer } from "@/entities/subscription/hooks/useSubscription";
 
+import { useSession } from "@/features/auth/hooks/useSession";
 import {
   updateExerciseStatus,
   updateGoalStatus,
-} from "../api/dogDisciplineMutations";
-import { dogExerciseQueryOptions } from "../api/dogExerciseQueryOptions";
-import { dogSelectionQueryOptions } from "../api/dogProfileQueryOptions";
+} from "@/features/dogs/api/dogDisciplineMutations";
+
 import { invalidateDog, invalidateDogListings } from "./useDogProfileMutation";
 
 type Target = { disciplineId: string; goalId: string; name: string };

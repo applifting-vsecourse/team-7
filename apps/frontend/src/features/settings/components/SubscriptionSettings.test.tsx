@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Subscription } from "@/features/settings/api/subscriptionQueryOptions";
+import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
 
 import { SubscriptionSettings } from "./SubscriptionSettings";
 

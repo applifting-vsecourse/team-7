@@ -1,13 +1,13 @@
 import { Button, Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import type { DisciplineDetail } from "@/entities/discipline/api/disciplinesQueryOptions";
+import type { AssignedGoal } from "@/entities/discipline/hooks/useLibraryMutations";
+import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
 import { pluralForm } from "@/lib/plural";
 
-import type { DisciplineDetail } from "@/features/disciplines/api/disciplinesQueryOptions";
 import { useAssignDogGoals } from "@/features/disciplines/hooks/useAssignDogGoals";
-import type { AssignedGoal } from "@/features/disciplines/hooks/useLibraryMutations";
-import type { Dog } from "@/features/dogs/api/dogsQueryOptions";
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
 
 import { AssignDogGoalRow } from "./AssignDogGoalRow";
 import { AssignDogProgress } from "./AssignDogProgress";

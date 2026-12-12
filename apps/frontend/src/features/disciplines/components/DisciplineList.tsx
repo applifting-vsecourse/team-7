@@ -1,19 +1,19 @@
-import { useState } from "react";
+import { type ComponentType, useState } from "react";
 import { Accordion, Button, toast } from "@heroui/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
-
-import { useSession } from "@/features/auth/hooks/useSession";
-import { useDogs } from "@/features/dogs/hooks/useDogs";
-
 import {
   type DisciplineItem,
   useDisciplineGroups,
-} from "../hooks/useDisciplineGroups";
-import { useCopyCatalogDiscipline } from "../hooks/useLibraryMutations";
-import { AssignToDog, DogPickDialog } from "./AddToDogDialog";
+} from "@/entities/discipline/hooks/useDisciplineGroups";
+import { useCopyCatalogDiscipline } from "@/entities/discipline/hooks/useLibraryMutations";
+import { useDogs } from "@/entities/dog/hooks/useDogs";
+
+import { useSession } from "@/features/auth/hooks/useSession";
+
+import { DogPickDialog } from "./AddToDogDialog";
 import { DisciplineTile } from "./DisciplineTile";
 import { GroupTrigger } from "./GroupTrigger";
 
@@ -22,7 +22,15 @@ import { GroupTrigger } from "./GroupTrigger";
  * list by area (#14). Every area starts collapsed, so the page opens calm;
  * the header says what is trained in it.
  */
-export function DisciplineList() {
+export function DisciplineList({
+  AssignToDog,
+}: {
+  AssignToDog: ComponentType<{
+    dogId: string;
+    disciplineId: string;
+    onClose: () => void;
+  }>;
+}) {
   const { t } = useTranslation();
   const { user } = useSession();
   const navigate = useNavigate();

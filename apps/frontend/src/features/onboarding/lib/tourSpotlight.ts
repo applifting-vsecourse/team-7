@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { homeScreenBrowser } from "./install";
-import type { Step, StepId } from "./steps";
 import type { PopoverContentProps } from "@heroui/react";
+
+import type { homeScreenBrowser } from "@/entities/onboarding/lib/install";
+import type { Step, StepId } from "@/entities/onboarding/lib/steps";
 
 import type { Box } from "@/features/onboarding/hooks/useTargetBox";
 

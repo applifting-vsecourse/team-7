@@ -2,7 +2,7 @@ import { Xmark } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import type { Measurement } from "@/features/clicker/atoms/clickerAtom";
+import type { Measurement } from "@/entities/clicker/atoms/clickerAtom";
 
 type Props = {
   result: Measurement;

@@ -2,7 +2,8 @@ import { CrownDiamond } from "@gravity-ui/icons";
 import { Alert, Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import type { Subscription } from "@/features/settings/api/subscriptionQueryOptions";
+import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
+
 import { subscriptionDate } from "@/features/settings/lib/subscriptionSettings";
 
 type Props = {

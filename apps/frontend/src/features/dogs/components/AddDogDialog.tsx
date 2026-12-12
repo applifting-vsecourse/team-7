@@ -4,16 +4,16 @@ import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
-
-import { useSession } from "@/features/auth/hooks/useSession";
-import { addDogDialogOpenAtom } from "@/features/dogs/atoms/addDogDialogOpenAtom";
-import { useAddDog } from "@/features/dogs/hooks/useAddDog";
-import { useTour } from "@/features/onboarding/hooks/useTour";
-import { subscriptionError } from "@/features/subscription/hooks/subscriptionError";
+import { addDogDialogOpenAtom } from "@/entities/dog/atoms/addDogDialogOpenAtom";
+import { useTour } from "@/entities/onboarding/hooks/useTour";
+import { subscriptionError } from "@/entities/subscription/hooks/subscriptionError";
 import {
   usePlusOffer,
   useSubscription,
-} from "@/features/subscription/hooks/useSubscription";
+} from "@/entities/subscription/hooks/useSubscription";
+
+import { useSession } from "@/features/auth/hooks/useSession";
+import { useAddDog } from "@/features/dogs/hooks/useAddDog";
 
 import { AddDogForm, type AddDogValues } from "./AddDogForm";
 

@@ -2,13 +2,14 @@ import { Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
-import type { DogProfile } from "@/features/dogs/api/dogProfileQueryOptions";
+import { DoneSection } from "@/components/DoneSection";
+import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
+import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
+
 import type { useDogDisciplineActions } from "@/features/dogs/hooks/useDogDisciplineActions";
 import type { groupDogDisciplineGoals } from "@/features/dogs/lib/dogDisciplineGoals";
 
 import { DogGoal } from "./DogGoal";
-import { DoneSection } from "./DoneSection";
 
 type Props = {
   dog: DogProfile;

@@ -1,11 +1,13 @@
-import type { Goal } from "../api/disciplinesQueryOptions";
 import { Flag, Plus } from "@gravity-ui/icons";
 import { Button, Separator } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { useDialogState } from "../hooks/useDialogState";
-import { useDeleteGoal } from "../hooks/useLibraryMutations";
-import { DeleteDialog } from "./DeleteDialog";
+import { DeleteDialog } from "@/components/DeleteDialog";
+import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
+import { useDeleteGoal } from "@/entities/discipline/hooks/useLibraryMutations";
+
+import { useDialogState } from "@/features/disciplines/hooks/useDialogState";
+
 import { ExerciseList } from "./ExerciseList";
 import { ItemMenu } from "./ItemMenu";
 import { ExerciseDialog, GoalDialog } from "./LibraryDialogs";

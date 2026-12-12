@@ -1,7 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
+
 import {
   eventScheduleDefaults,
   eventScheduleDetails,

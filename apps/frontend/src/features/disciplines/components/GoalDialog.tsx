@@ -2,15 +2,14 @@ import { ChartLine } from "@gravity-ui/icons";
 import { useTranslation } from "react-i18next";
 
 import { ContextLine } from "@/components/ContextLine";
-
-import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
+import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
+import { LibraryItemDialog } from "@/entities/discipline/components/LibraryItemDialog";
 import {
   useCreateGoal,
   useUpdateGoal,
-} from "@/features/disciplines/hooks/useLibraryMutations";
+} from "@/entities/discipline/hooks/useLibraryMutations";
 
 import { type DialogState } from "./libraryDialogState";
-import { LibraryItemDialog } from "./LibraryItemDialog";
 
 export function GoalDialog({
   discipline,

@@ -1,14 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 
+import { disciplineQueryOptions } from "@/entities/discipline/api/disciplinesQueryOptions";
+import type { LibraryItemValues } from "@/entities/discipline/schemas/libraryItemSchema";
 import {
   saveDisciplineSelection,
   type GoalSelection,
 } from "@/lib/api/dogSelection";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { disciplineQueryOptions } from "@/features/disciplines/api/disciplinesQueryOptions";
-import type { LibraryItemValues } from "@/features/disciplines/schemas/libraryItemSchema";
-
 import {
   assignExercise,
   assignGoal,
@@ -18,7 +17,8 @@ import {
   removeDiscipline,
   removeGoal,
   type ExerciseAssignment,
-} from "../api/dogDisciplineMutations";
+} from "@/features/dogs/api/dogDisciplineMutations";
+
 import { useDogProfileMutation } from "./useDogProfileMutation";
 
 export function useCreateDogDiscipline(dogId: string) {

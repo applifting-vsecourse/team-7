@@ -1,12 +1,13 @@
-import type { Dog } from "../api/dogsQueryOptions";
 import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { subscriptionQueryOptions } from "@/features/settings/api/subscriptionQueryOptions";
+import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
+import { subscriptionQueryOptions } from "@/entities/subscription/api/subscriptionQueryOptions";
 
-import { restoreDog } from "../api/dogMutations";
+import { useSession } from "@/features/auth/hooks/useSession";
+import { restoreDog } from "@/features/dogs/api/dogMutations";
+
 import {
   invalidateArchivedDogs,
   invalidateDog,

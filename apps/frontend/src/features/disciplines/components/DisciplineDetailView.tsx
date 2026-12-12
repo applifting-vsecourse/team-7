@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import { ROUTES } from "@/app/routes";
 
 import { useSession } from "@/features/auth/hooks/useSession";
+import { useDiscipline } from "@/features/disciplines/hooks/useDiscipline";
 
-import { useDiscipline } from "../hooks/useDiscipline";
 import { DisciplineContent } from "./DisciplineContent";
 
 export function DisciplineDetailView({

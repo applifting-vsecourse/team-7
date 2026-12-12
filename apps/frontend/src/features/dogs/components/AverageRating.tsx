@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 
+import { RatingStars } from "@/components/RatingStars";
 import { cn } from "@/lib/utils";
-
-import { RatingStars } from "@/features/events/components/RatingStars";
 
 export function AverageRating({
   rating,

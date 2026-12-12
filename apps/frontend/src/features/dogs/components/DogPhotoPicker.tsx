@@ -7,14 +7,15 @@ import {
   type DragEvent,
   type Ref,
 } from "react";
-import type { DogPhoto } from "../api/dogPhotos";
 import { CloudArrowUpIn, Picture, Xmark } from "@gravity-ui/icons";
 import { Button, Label } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
-import { dogPhotoSchema } from "../schemas/dogPhotoSchema";
+import type { DogPhoto } from "@/features/dogs/api/dogPhotos";
+import { dogPhotoSchema } from "@/features/dogs/schemas/dogPhotoSchema";
+
 import { DogPhotoCanvas } from "./DogPhotoCanvas";
 
 const ACCEPTED_TYPES = "image/jpeg,image/png,image/webp";

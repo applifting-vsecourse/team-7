@@ -1,12 +1,11 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { api } from "@/lib/api-client";
-
 import {
   eventSchema,
   eventsKey,
-} from "@/features/events/api/eventsQueryOptions";
+} from "@/entities/event/api/eventsQueryOptions";
+import { api } from "@/lib/api-client";
 
 const weeklyStatsSchema = z.object({
   weekStart: z.string(),

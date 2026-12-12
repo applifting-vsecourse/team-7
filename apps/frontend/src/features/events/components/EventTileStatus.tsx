@@ -6,9 +6,8 @@ import {
 } from "@gravity-ui/icons";
 import { useTranslation } from "react-i18next";
 
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 import { cn } from "@/lib/utils";
-
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
 
 type Props = {
   state: "upcoming" | "completed" | "unfinished";

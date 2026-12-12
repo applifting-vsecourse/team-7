@@ -6,7 +6,8 @@ import {
 } from "@gravity-ui/icons";
 import type { TFunction } from "i18next";
 
-import type { DogExerciseDetail } from "@/features/dogs/api/dogExerciseQueryOptions";
+import type { DogExerciseDetail } from "@/entities/dog/api/dogExerciseQueryOptions";
+
 import type { MenuAction } from "@/features/dogs/components/ActionsMenu";
 
 export function dogExerciseActions(

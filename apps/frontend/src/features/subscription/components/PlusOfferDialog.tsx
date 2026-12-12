@@ -11,11 +11,13 @@ import {
 } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { type Subscription } from "@/features/settings/api/subscriptionQueryOptions";
-import { type PlusOffer } from "@/features/subscription/atoms/plusOfferAtom";
-import { useUpdateSubscription } from "@/features/subscription/hooks/useSubscriptionMutations";
-
-import { PlanOptions, type BillingPeriod } from "./PlanOptions";
+import { type Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
+import { type PlusOffer } from "@/entities/subscription/atoms/plusOfferAtom";
+import {
+  PlanOptions,
+  type BillingPeriod,
+} from "@/entities/subscription/components/PlanOptions";
+import { useUpdateSubscription } from "@/entities/subscription/hooks/useSubscriptionMutations";
 
 export function PlusOfferDialog({
   offer,

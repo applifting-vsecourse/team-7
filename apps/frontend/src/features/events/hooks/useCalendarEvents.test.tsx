@@ -5,9 +5,8 @@ import { addDays } from "date-fns";
 import { createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
 import { api } from "@/lib/api-client";
-
-import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
 
 import { useCalendarEvents } from "./useCalendarEvents";
 

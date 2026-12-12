@@ -1,8 +1,9 @@
 import { Alert, Description, Label, Radio, RadioGroup } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import { PlanOptions } from "@/entities/subscription/components/PlanOptions";
+
 import type { useSubscriptionSettings } from "@/features/settings/hooks/useSubscriptionSettings";
-import { PlanOptions } from "@/features/subscription/components/PlanOptions";
 
 type Props = Pick<
   ReturnType<typeof useSubscriptionSettings>,

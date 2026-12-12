@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { authKeys } from "@/lib/auth-keys";
 
-import { signIn } from "../api/authMutations";
+import { signIn } from "@/features/auth/api/authMutations";
 
 export function useSignIn() {
   const queryClient = useQueryClient();

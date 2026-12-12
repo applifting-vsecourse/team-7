@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 
-import type { DogExerciseDetail } from "@/features/dogs/api/dogExerciseQueryOptions";
-import type { ExerciseStatus } from "@/features/dogs/schemas/statusSchema";
+import type { DogExerciseDetail } from "@/entities/dog/api/dogExerciseQueryOptions";
+import type { ExerciseStatus } from "@/entities/dog/schemas/statusSchema";
 
 import { useRemoveExercise } from "./useRemoveExercise";
 import { useUpdateExerciseStatus } from "./useStatusMutation";

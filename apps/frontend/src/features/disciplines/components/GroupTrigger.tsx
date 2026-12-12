@@ -1,11 +1,10 @@
 import { Accordion } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import { type DisciplineGroup } from "@/entities/discipline/hooks/useDisciplineGroups";
+import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
 import { czechFrom, pluralForm } from "@/lib/plural";
-
-import { type DisciplineGroup } from "@/features/disciplines/hooks/useDisciplineGroups";
-import type { Dog } from "@/features/dogs/api/dogsQueryOptions";
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
 
 /** Area name, "training 2 of 5" (or the count) and who trains something. */
 export function GroupTrigger({

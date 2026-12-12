@@ -1,19 +1,23 @@
 import { useState } from "react";
-import type { Exercise, Goal } from "../api/disciplinesQueryOptions";
 import { Alert, Button } from "@heroui/react";
 import { HTTPError } from "ky";
 import { DropIndicator, GridList, useDragAndDrop } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 
-import { cn } from "@/lib/utils";
-
-import { useDialogState } from "../hooks/useDialogState";
+import { DeleteDialog } from "@/components/DeleteDialog";
+import type {
+  Exercise,
+  Goal,
+} from "@/entities/discipline/api/disciplinesQueryOptions";
 import {
   useDeleteExercise,
   useReorderExercises,
-} from "../hooks/useLibraryMutations";
-import { moveIds, sortByIds } from "../lib/exerciseOrder";
-import { DeleteDialog } from "./DeleteDialog";
+} from "@/entities/discipline/hooks/useLibraryMutations";
+import { moveIds, sortByIds } from "@/entities/discipline/lib/exerciseOrder";
+import { cn } from "@/lib/utils";
+
+import { useDialogState } from "@/features/disciplines/hooks/useDialogState";
+
 import { ExerciseRow } from "./ExerciseRow";
 import { ExerciseDialog } from "./LibraryDialogs";
 

@@ -3,19 +3,18 @@ import { Alert } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 import { ContextLine } from "@/components/ContextLine";
-
 import type {
   DogRef,
   Exercise,
   Goal,
-} from "@/features/disciplines/api/disciplinesQueryOptions";
+} from "@/entities/discipline/api/disciplinesQueryOptions";
+import { LibraryItemDialog } from "@/entities/discipline/components/LibraryItemDialog";
 import {
   useCreateExercise,
   useUpdateExercise,
-} from "@/features/disciplines/hooks/useLibraryMutations";
+} from "@/entities/discipline/hooks/useLibraryMutations";
 
 import { type DialogState } from "./libraryDialogState";
-import { LibraryItemDialog } from "./LibraryItemDialog";
 
 function useDogNames(dogs: DogRef[]) {
   const { i18n } = useTranslation();

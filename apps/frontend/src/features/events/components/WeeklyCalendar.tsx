@@ -19,13 +19,13 @@ import {
   PresenceItem,
   PresenceList,
 } from "@/components/PresenceList";
+import { QueryFeedback } from "@/components/QueryFeedback";
 import { withViewTransition } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { QueryFeedback } from "@/features/dogs/components/QueryFeedback";
+import { useCalendarEvents } from "@/features/events/hooks/useCalendarEvents";
+import { useMoveEvent } from "@/features/events/hooks/useMoveEvent";
 
-import { useCalendarEvents } from "../hooks/useCalendarEvents";
-import { useMoveEvent } from "../hooks/useMoveEvent";
 import { CalendarDay } from "./CalendarDay";
 import { CalendarHeading } from "./CalendarHeading";
 import { CalendarNavigation } from "./CalendarNavigation";

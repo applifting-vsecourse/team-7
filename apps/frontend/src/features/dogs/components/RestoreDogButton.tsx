@@ -1,18 +1,17 @@
 import { useId } from "react";
-import type { Dog } from "../api/dogsQueryOptions";
 import { Button, type ButtonProps, toast } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { cn } from "@/lib/utils";
-
-import { subscriptionError } from "@/features/subscription/hooks/subscriptionError";
+import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
+import { subscriptionError } from "@/entities/subscription/hooks/subscriptionError";
 import {
   useDogLimit,
   usePlusOffer,
   useSubscription,
-} from "@/features/subscription/hooks/useSubscription";
+} from "@/entities/subscription/hooks/useSubscription";
+import { cn } from "@/lib/utils";
 
-import { useRestoreDog } from "../hooks/useRestoreDog";
+import { useRestoreDog } from "@/features/dogs/hooks/useRestoreDog";
 
 export function RestoreDogButton({
   dog,

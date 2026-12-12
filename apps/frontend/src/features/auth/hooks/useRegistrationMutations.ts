@@ -6,13 +6,13 @@ import { useTranslation } from "react-i18next";
 import { ROUTES } from "@/app/routes";
 import { authKeys } from "@/lib/auth-keys";
 
-import { sendVerificationEmail } from "../api/authMutations";
+import { sendVerificationEmail } from "@/features/auth/api/authMutations";
 import {
   cancelRegistration,
   completeRegistration,
   pendingConsentOptions,
-} from "../api/registrationConsent";
-import { toNavigationOptions } from "../lib/redirect";
+} from "@/features/auth/api/registrationConsent";
+import { toNavigationOptions } from "@/features/auth/lib/redirect";
 
 export function useCompleteRegistration() {
   const client = useQueryClient();

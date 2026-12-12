@@ -1,23 +1,24 @@
 import { useState } from "react";
-import type { DogProfile } from "../api/dogProfileQueryOptions";
 import { Archive, Calendar, ChartLine, CircleCheck } from "@gravity-ui/icons";
 import { Alert } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { addWeeks, startOfWeek } from "date-fns";
 import { useTranslation } from "react-i18next";
 
+import { DoneSection } from "@/components/DoneSection";
+import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
+import { DogStat } from "@/entities/dog/components/DogStat";
+import type { DogShareSlots } from "@/entities/dog/DogShareSlots";
+import { eventsQueryOptions } from "@/entities/event/api/eventsQueryOptions";
+import { useTour } from "@/entities/onboarding/hooks/useTour";
 import { pluralForm } from "@/lib/plural";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { eventsQueryOptions } from "@/features/events/api/eventsQueryOptions";
-import { useTour } from "@/features/onboarding/hooks/useTour";
 
 import { AssignDisciplineButton } from "./AssignDisciplineButton";
 import { AssignDisciplineDialog } from "./AssignDisciplineDialog";
 import { DogDisciplineCard, isDisciplineDone } from "./DogDisciplineCard";
-import { DogHeader, type DogShareSlots } from "./DogHeader";
-import { DogStat } from "./DogStat";
-import { DoneSection } from "./DoneSection";
+import { DogHeader } from "./DogHeader";
 import { NewDogDisciplineDialog } from "./NewDogDisciplineDialog";
 import { RestoreDogButton } from "./RestoreDogButton";
 

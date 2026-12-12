@@ -5,16 +5,16 @@ import { useRouterState } from "@tanstack/react-router";
 import { useAtom } from "jotai";
 
 import { mobileSidebarOpenAtom } from "@/app/atoms/mobileSidebarOpenAtom";
+import { dogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
+import { useTour } from "@/entities/onboarding/hooks/useTour";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { dogsQueryOptions } from "@/features/dogs/api/dogsQueryOptions";
 import { installGuideOpenAtom } from "@/features/onboarding/atoms/installGuideOpenAtom";
 import {
   dogIdFromTourPath,
   tourTarget,
 } from "@/features/onboarding/lib/tourTarget";
 
-import { useTour } from "./useTour";
 import { useTourProgress } from "./useTourProgress";
 import { useTourSpotlight } from "./useTourSpotlight";
 

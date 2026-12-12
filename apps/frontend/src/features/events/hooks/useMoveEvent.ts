@@ -3,11 +3,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { HTTPError } from "ky";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { dogProfileKey } from "@/features/dogs/api/dogProfileQueryOptions";
+import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
+import { eventsKey } from "@/entities/event/api/eventsQueryOptions";
 
-import { moveEvent } from "../api/eventMutations";
-import { eventsKey } from "../api/eventsQueryOptions";
+import { useSession } from "@/features/auth/hooks/useSession";
+import { moveEvent } from "@/features/events/api/eventMutations";
 
 /**
  * The API answers 409 when the target day already has the same exercise for

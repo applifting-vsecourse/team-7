@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Button, Label, Modal, Radio, RadioGroup } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import type { Dog } from "@/features/dogs/api/dogsQueryOptions";
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
+import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
 
 /** "Add to a dog", step 0: which dog, when more than one can take it. */
 export function DogPickDialog({
@@ -80,5 +80,3 @@ export function DogPickDialog({
     </Modal.Backdrop>
   );
 }
-
-export { AssignToDog } from "./AssignToDog";

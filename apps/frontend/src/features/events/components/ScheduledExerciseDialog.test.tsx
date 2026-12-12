@@ -1,4 +1,3 @@
-import type { ScheduledEvent } from "../api/eventsQueryOptions";
 import { toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -15,15 +14,16 @@ import { createStore, Provider } from "jotai";
 import { HTTPError } from "ky";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createPlusSubscription } from "@/test/fixtures/subscription";
-
 import {
   clickerAtom,
   type ClickerSession,
-} from "@/features/clicker/atoms/clickerAtom";
-import type * as VideoUpload from "@/features/videos/lib/videoUpload";
+} from "@/entities/clicker/atoms/clickerAtom";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
+import { createPlusSubscription } from "@/test/fixtures/subscription";
 
-import { checkedExerciseStepsAtom } from "../atoms/checkedExerciseStepsAtom";
+import { checkedExerciseStepsAtom } from "@/features/events/atoms/checkedExerciseStepsAtom";
+import type * as VideoUpload from "@/features/events/videos/lib/videoUpload";
+
 import { ScheduledExerciseDialog } from "./ScheduledExerciseDialog";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -61,7 +61,7 @@ const state = vi.hoisted(() => ({
 vi.mock("@/features/auth/hooks/useSession", () => ({
   useSession: () => ({ user: state.user }),
 }));
-vi.mock("@/features/videos/lib/videoUpload", async (importOriginal) => ({
+vi.mock("@/features/events/videos/lib/videoUpload", async (importOriginal) => ({
   ...(await importOriginal<typeof VideoUpload>()),
   validateVideo: state.validateVideo,
 }));

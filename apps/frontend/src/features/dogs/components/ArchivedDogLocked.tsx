@@ -4,12 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { DeleteDialog } from "@/features/disciplines/components/DeleteDialog";
-import { LockedFeature } from "@/features/subscription/components/LockedFeature";
+import { DeleteDialog } from "@/components/DeleteDialog";
+import { archivedDogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
+import { LockedFeature } from "@/entities/subscription/components/LockedFeature";
 
-import { archivedDogsQueryOptions } from "../api/dogsQueryOptions";
-import { useDeleteDog } from "../hooks/useDogMutations";
+import { useSession } from "@/features/auth/hooks/useSession";
+import { useDeleteDog } from "@/features/dogs/hooks/useDogMutations";
+
 import { RestoreDogButton } from "./RestoreDogButton";
 
 /**
