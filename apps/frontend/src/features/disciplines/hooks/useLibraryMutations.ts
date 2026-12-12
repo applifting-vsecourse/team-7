@@ -233,7 +233,7 @@ export function useAssignDiscipline() {
 }
 
 /** Takes all goals and exercises of a discipline from a dog. */
-export function useRemoveDiscipline() {
+export function useClearDisciplineSelection() {
   return useLibraryMutation(
     (target: { dogId: string; disciplineId: string }) =>
       saveDisciplineSelection({ ...target, goals: [] }),
