@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+import type { DogShareSlots } from "@/components/DogShareSlots";
 import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
-import type { DogShareSlots } from "@/entities/dog/DogShareSlots";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { dogShareQueryOptions } from "@/features/sharing/api/shareQueryOptions";

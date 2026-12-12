@@ -3,9 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, isBefore, startOfDay, parseISO } from "date-fns";
 import { useAtomValue } from "jotai";
 
+import type { EventProps } from "@/components/events/EventProps";
 import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
 import { eventsQueryOptions } from "@/entities/event/api/eventsQueryOptions";
-import type { EventProps } from "@/entities/event/EventProps";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 

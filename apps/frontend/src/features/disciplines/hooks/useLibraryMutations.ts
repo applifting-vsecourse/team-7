@@ -9,20 +9,6 @@ import {
   disciplinesKey,
   type Goal,
 } from "@/entities/discipline/api/disciplinesQueryOptions";
-import {
-  copyCatalogDiscipline,
-  createDiscipline,
-  createExercise,
-  createGoal,
-  deleteDiscipline,
-  deleteExercise,
-  deleteGoal,
-  reorderExercises,
-  updateDiscipline,
-  updateExercise,
-  updateGoal,
-} from "@/entities/discipline/api/libraryMutations";
-import { sortByIds } from "@/entities/discipline/lib/exerciseOrder";
 import type { LibraryItemValues } from "@/entities/discipline/schemas/libraryItemSchema";
 import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
 import {
@@ -35,6 +21,19 @@ import {
 } from "@/lib/api/dogSelection";
 
 import { useSession } from "@/features/auth/hooks/useSession";
+import {
+  createDiscipline,
+  createExercise,
+  createGoal,
+  deleteDiscipline,
+  deleteExercise,
+  deleteGoal,
+  reorderExercises,
+  updateDiscipline,
+  updateExercise,
+  updateGoal,
+} from "@/features/disciplines/api/libraryMutations";
+import { sortByIds } from "@/features/disciplines/lib/exerciseOrder";
 
 /** Applies a confirmed change to a cached discipline detail. */
 type Patch<TVariables, TResult> = (
@@ -125,11 +124,6 @@ export function useCreateDiscipline() {
 
 export function useUpdateDiscipline() {
   return useLibraryMutation(updateDiscipline, { refreshesEvents: always });
-}
-
-/** Copies a catalog discipline into the library and returns the existing copy if present. */
-export function useCopyCatalogDiscipline() {
-  return useLibraryMutation(copyCatalogDiscipline);
 }
 
 export function useDeleteDiscipline() {

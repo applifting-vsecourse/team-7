@@ -4,16 +4,16 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
-import { PresenceItem } from "@/components/PresenceItem";
-import { PresenceList } from "@/components/PresenceList";
 import { DeleteDialog } from "@/components/DeleteDialog";
 import { EmptyState } from "@/components/EmptyState";
+import { PresenceItem } from "@/components/PresenceItem";
+import { PresenceList } from "@/components/PresenceList";
 import type { DisciplineDetail } from "@/entities/discipline/api/disciplinesQueryOptions";
-import { useDeleteDiscipline } from "@/entities/discipline/hooks/useLibraryMutations";
 import { pluralForm } from "@/lib/plural";
 import { transitionName } from "@/lib/utils";
 
 import { useDialogState } from "@/features/disciplines/hooks/useDialogState";
+import { useDeleteDiscipline } from "@/features/disciplines/hooks/useLibraryMutations";
 
 import { AssignDogDialog } from "./AssignDogDialog";
 import { DisciplineDialog } from "./DisciplineDialog";

@@ -8,8 +8,10 @@ import {
   subscriptionQueryOptions,
   type SubscriptionAction,
 } from "@/entities/subscription/api/subscriptionQueryOptions";
-import { type BillingPeriod } from "@/entities/subscription/components/PlanOptions";
-import { useUpdateSubscription } from "@/entities/subscription/hooks/useSubscriptionMutations";
+
+import { type BillingPeriod } from "@/features/subscription/components/PlanOptions";
+
+import { useUpdateSubscription } from "./useSubscriptionMutations";
 
 export function useSubscriptionSettings(userId: string) {
   const { t } = useTranslation();

@@ -2,7 +2,7 @@ import { Alert } from "@heroui/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { LibraryItemDialog } from "@/entities/discipline/components/LibraryItemDialog";
+import { LibraryItemDialog } from "@/components/library/LibraryItemDialog";
 import { useCatalog } from "@/entities/discipline/hooks/useCatalog";
 import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
 

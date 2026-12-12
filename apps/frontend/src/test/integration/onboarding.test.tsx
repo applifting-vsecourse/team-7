@@ -12,15 +12,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mobileSidebarOpenAtom } from "@/app/atoms/mobileSidebarOpenAtom";
 import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
 import type { Onboarding } from "@/entities/onboarding/api/onboardingQueryOptions";
-import { useTour } from "@/entities/onboarding/hooks/useTour";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
 
 import { AssignDisciplineDialog } from "@/features/dogs/components/AssignDisciplineDialog";
 import { GettingStartedCard } from "@/features/onboarding/components/GettingStartedCard";
 import { OnboardingTour } from "@/features/onboarding/components/OnboardingTour";
+import { TourActionsProvider } from "@/features/onboarding/components/TourActionsProvider";
+import { useTour } from "@/features/onboarding/hooks/useTour";
 
 const state = vi.hoisted(() => ({
-  onboarding: null as unknown,
+  onboarding: null as Onboarding | null,
   pathname: "/overview",
   search: {} as Record<string, string>,
   navigate: vi.fn(),
@@ -116,9 +117,13 @@ vi.mock("@/lib/api-client", () => ({
     post: (path: string, options: unknown) => ({
       json: () => state.copy(path, options),
     }),
-    patch: (path: string, options: unknown) => {
+    patch: async (path: string, options: { json: Partial<Onboarding> }) => {
       state.patch(path, options);
-      return state.patchResult ?? Promise.resolve();
+      await state.patchResult;
+      // Refetches after the save must see the new step, including automatic advances.
+      if (state.onboarding) {
+        state.onboarding = { ...state.onboarding, ...options.json };
+      }
     },
     put: (path: string, options: unknown) => {
       state.put(path, options);
@@ -149,7 +154,9 @@ function renderUi(ui: React.ReactNode, store = createStore()) {
   });
   render(
     <Provider store={store}>
-      <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+      <QueryClientProvider client={client}>
+        <TourActionsProvider>{ui}</TourActionsProvider>
+      </QueryClientProvider>
     </Provider>,
   );
   return userEvent.setup();

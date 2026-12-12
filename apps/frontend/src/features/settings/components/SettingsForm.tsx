@@ -11,6 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
+import { SettingsSectionHeader } from "@/components/SettingsSectionHeader";
 import { translateMessage } from "@/i18n/messages";
 
 import { useUpdateUserSettings } from "@/features/settings/hooks/useUpdateUserSettings";
@@ -18,8 +19,6 @@ import {
   userSettingsSchema,
   type UserSettings,
 } from "@/features/settings/schemas/userSettingsSchema";
-
-import { SettingsSectionHeader } from "./SettingsSectionHeader";
 
 export function SettingsForm({
   userId,

@@ -3,7 +3,7 @@ import { GraduationCap } from "@gravity-ui/icons";
 import { Button, Separator } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import type { EventProps } from "@/entities/event/EventProps";
+import type { EventProps } from "@/components/events/EventProps";
 import { cn } from "@/lib/utils";
 
 import { useEventTile } from "@/features/events/hooks/useEventTile";

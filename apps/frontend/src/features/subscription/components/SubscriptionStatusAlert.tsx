@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
 
-import { subscriptionDate } from "@/features/settings/lib/subscriptionSettings";
+import { subscriptionDate } from "@/features/subscription/lib/subscriptionSettings";
 
 type Props = {
   subscription: Subscription;

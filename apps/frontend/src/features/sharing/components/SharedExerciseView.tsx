@@ -5,9 +5,9 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ContextLine } from "@/components/ContextLine";
+import type { ExerciseProgressProps } from "@/components/events/ExerciseProgressProps";
 import { ExerciseSteps } from "@/components/ExerciseSteps";
 import type { DogExerciseDetail } from "@/entities/dog/api/dogExerciseQueryOptions";
-import type { ExerciseProgressProps } from "@/entities/event/ExerciseProgressProps";
 
 import type { SharedDog } from "@/features/sharing/api/shareQueryOptions";
 

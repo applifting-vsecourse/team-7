@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import type { ScheduledEvent } from "./api/eventsQueryOptions";
+
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 export type ExerciseProgressProps = {
   events: ScheduledEvent[];
   today: Date;

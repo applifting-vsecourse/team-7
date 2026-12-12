@@ -3,16 +3,17 @@ import { Alert } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 import { ContextLine } from "@/components/ContextLine";
+import { LibraryItemDialog } from "@/components/library/LibraryItemDialog";
 import type {
   DogRef,
   Exercise,
   Goal,
 } from "@/entities/discipline/api/disciplinesQueryOptions";
-import { LibraryItemDialog } from "@/entities/discipline/components/LibraryItemDialog";
+
 import {
   useCreateExercise,
   useUpdateExercise,
-} from "@/entities/discipline/hooks/useLibraryMutations";
+} from "@/features/disciplines/hooks/useLibraryMutations";
 
 import { type DialogState } from "./libraryDialogState";
 
