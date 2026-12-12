@@ -7,7 +7,7 @@ import {
   IsString,
   MaxLength,
 } from "class-validator";
-import { OnboardingStatus } from "@/generated/prisma/client";
+import { OnboardingStatus } from "@/modules/onboarding/domain/onboarding-status";
 
 export class OnboardingQueryDto {
   @ApiProperty({ description: "Start of the handler's current week (ISO)" })
