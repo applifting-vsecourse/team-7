@@ -1,198 +1,43 @@
-import { useState } from "react";
-import type { DogExerciseDetail } from "../api/dogExerciseQueryOptions";
-import type { ExerciseStatus } from "../schemas/statusSchema";
-import {
-  ArrowRotateLeft,
-  CircleCheck,
-  CirclePause,
-  Flag,
-  Plus,
-  TrashBin,
-} from "@gravity-ui/icons";
-import { Breadcrumbs, Button, Chip } from "@heroui/react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
+import { Plus } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 import { ExerciseSteps } from "@/components/ExerciseSteps";
 
-import { ContextLine } from "@/features/disciplines/components/ContextLine";
-import { ScheduleExerciseDialog } from "@/features/events/components/ScheduleExerciseDialog";
+import type { DogExerciseDetail } from "@/features/dogs/api/dogExerciseQueryOptions";
+import { useDogExerciseActions } from "@/features/dogs/hooks/useDogExerciseActions";
+import { exerciseSchedulingHint } from "@/features/dogs/lib/dogExerciseDetail";
+import { isPlannable } from "@/features/dogs/lib/exerciseStatus";
 
-import { useRemoveExercise } from "../hooks/useRemoveExercise";
-import { useUpdateExerciseStatus } from "../hooks/useStatusMutation";
-import { isPlannable } from "../lib/exerciseStatus";
-import { ActionsMenu, type MenuAction } from "./ActionsMenu";
+import { DogExerciseBreadcrumbs } from "./DogExerciseBreadcrumbs";
+import { DogExerciseHeading } from "./DogExerciseHeading";
 import { ExerciseProgress } from "./ExerciseProgress";
 
-export function DogExerciseView({
-  detail,
-  updatedAt,
-}: {
+type Props = {
   detail: DogExerciseDetail;
   // When the data was fetched: the 30-day window moves with each refetch.
   updatedAt: number;
-}) {
+  renderSchedule: (date: Date, close: () => void) => ReactNode;
+};
+
+export function DogExerciseView({ detail, updatedAt, renderSchedule }: Props) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const today = new Date(updatedAt);
   const [scheduling, setScheduling] = useState(false);
   const { dog, exercise } = detail;
   const { goal, status, goalStatus } = exercise;
-  // An archived dog's history stays viewable, but nothing is changed or planned.
   const readOnly = Boolean(dog.archivedAt);
-  const setStatus = useUpdateExerciseStatus(dog.id);
-  // Figma S4 608:15330 (in progress), S5b 619:25095 (paused); a mastered
-  // exercise offers pausing instead of mastering.
-  const pause: MenuAction = {
-    id: "paused",
-    icon: CirclePause,
-    label: t(($) => $.status.pauseExercise),
-    hint: t(($) => $.status.pauseHint),
-  };
-  const resume: MenuAction = {
-    id: "in_progress",
-    icon: ArrowRotateLeft,
-    label: t(($) => $.status.resume),
-    hint: t(($) => $.status.resumeExerciseHint),
-  };
-  const master: MenuAction = {
-    id: "mastered",
-    icon: CircleCheck,
-    label: t(($) => $.status.markMastered),
-    hint: t(($) => $.status.markMasteredHint, { name: dog.name }),
-  };
-  const menu: MenuAction[] = [
-    ...(status === "paused"
-      ? [resume, master]
-      : status === "mastered"
-        ? [resume, pause]
-        : [pause, master]),
-    {
-      id: "remove",
-      icon: TrashBin,
-      label: t(($) => $.dogProfile.removeExercise),
-      hint: t(($) => $.exerciseDetail.removeDescription, { name: dog.name }),
-      danger: true,
-    },
-  ];
-  // Why the exercise can't be scheduled now; the own status first, because
-  // it is changed right here.
-  const notPlannable =
-    status === "paused"
-      ? t(($) => $.status.notPlannable.exercisePaused)
-      : status === "mastered"
-        ? t(($) => $.status.notPlannable.exerciseMastered)
-        : goalStatus === "paused"
-          ? t(($) => $.status.notPlannable.goalPaused, { goal: goal.name })
-          : goalStatus === "completed"
-            ? t(($) => $.status.notPlannable.goalCompleted, {
-                goal: goal.name,
-              })
-            : null;
-  const remove = useRemoveExercise(dog.id, goal.discipline.id, () =>
-    navigate({
-      to: "/dogs/$dogId/disciplines/$disciplineId",
-      params: { dogId: dog.id, disciplineId: goal.discipline.id },
-    }),
-  );
+  const { onAction, pending, removeError } = useDogExerciseActions(detail);
   return (
     <>
-      <Breadcrumbs
-        aria-label={t(($) => $.disciplines.breadcrumbs)}
-        className="max-w-full min-w-0 [&_.breadcrumbs__link]:min-w-0 [&_.breadcrumbs__separator]:shrink-0"
-      >
-        <Breadcrumbs.Item className="min-w-0 shrink">
-          <Link
-            to="/dogs/$dogId"
-            params={{ dogId: dog.id }}
-            className="block max-w-breadcrumb-item truncate"
-            title={dog.name}
-          >
-            {dog.name}
-          </Link>
-        </Breadcrumbs.Item>
-        <Breadcrumbs.Item className="min-w-0 shrink">
-          <Link
-            to="/dogs/$dogId/disciplines/$disciplineId"
-            params={{ dogId: dog.id, disciplineId: goal.discipline.id }}
-            className="block max-w-breadcrumb-item truncate"
-            title={goal.discipline.name}
-          >
-            {goal.discipline.name}
-          </Link>
-        </Breadcrumbs.Item>
-        <Breadcrumbs.Item className="min-w-0 shrink">
-          <span
-            className="block max-w-breadcrumb-item truncate"
-            title={exercise.name}
-          >
-            {exercise.name}
-          </span>
-        </Breadcrumbs.Item>
-      </Breadcrumbs>
-      <div className="flex flex-col gap-2">
-        <div className="flex items-start gap-4">
-          {/* Figma S5 608:26695 "Title + status": the chip wraps under a long name. */}
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="min-w-0 text-3xl leading-9 font-semibold tracking-tight">
-              {exercise.name}
-            </h1>
-            {status === "mastered" ? (
-              <Chip color="success" size="sm">
-                <CircleCheck className="size-3" aria-hidden="true" />
-                <Chip.Label>{t(($) => $.status.mastered)}</Chip.Label>
-              </Chip>
-            ) : status === "paused" || goalStatus === "paused" ? (
-              // Says why: its own pause, or only its goal's.
-              <Chip size="sm">
-                <CirclePause className="size-3" aria-hidden="true" />
-                <Chip.Label>
-                  {status === "paused"
-                    ? t(($) => $.status.paused)
-                    : t(($) => $.status.goalPausedChip)}
-                </Chip.Label>
-              </Chip>
-            ) : null}
-          </div>
-          {status && !readOnly && (
-            <ActionsMenu
-              variant="secondary"
-              label={t(($) => $.disciplines.exerciseActions, {
-                name: exercise.name,
-              })}
-              actions={menu}
-              isDisabled={remove.isPending || setStatus.isPending}
-              onAction={(key) => {
-                if (key === "remove") {
-                  remove.mutate({ goalId: goal.id, exerciseId: exercise.id });
-                  return;
-                }
-                setStatus.mutate({
-                  kind: "exercise",
-                  disciplineId: goal.discipline.id,
-                  goalId: goal.id,
-                  exerciseId: exercise.id,
-                  name: exercise.name,
-                  status: key as ExerciseStatus,
-                });
-              }}
-            />
-          )}
-        </div>
-        {/* Same context line as the exercise dialogs: "🏳 Cíl: name". */}
-        <ContextLine
-          icon={
-            <Flag className="size-4 shrink-0 text-warning" aria-hidden="true" />
-          }
-          label={t(($) => $.disciplines.exerciseForm.context)}
-          value={goal.name}
-        />
-      </div>
+      <DogExerciseBreadcrumbs {...detail} />
+      <DogExerciseHeading {...{ detail, readOnly, pending, onAction }} />
       <p className="text-base leading-7 whitespace-pre-wrap">
         {exercise.procedure || t(($) => $.training.noProcedure)}
       </p>
       <ExerciseSteps steps={exercise.steps} headingLevel="h2" />
-      {remove.isError && (
+      {removeError && (
         <p role="alert" className="text-sm text-danger">
           {t(($) => $.disciplines.saveError)}
         </p>
@@ -204,7 +49,7 @@ export function DogExerciseView({
         disciplineName={goal.discipline.name}
         exerciseName={exercise.name}
         emptyDescription={
-          (exercise.assigned && notPlannable) ||
+          (exercise.assigned && exerciseSchedulingHint(exercise, t)) ||
           t(($) => $.exerciseDetail.emptyDescription)
         }
         emptyAction={
@@ -220,14 +65,7 @@ export function DogExerciseView({
         }
         successHint={t(($) => $.exerciseDetail.successChartHint)}
       />
-      {scheduling && (
-        <ScheduleExerciseDialog
-          date={today}
-          initialDogId={dog.id}
-          initialExerciseId={exercise.id}
-          onClose={() => setScheduling(false)}
-        />
-      )}
+      {scheduling && renderSchedule(today, () => setScheduling(false))}
     </>
   );
 }
