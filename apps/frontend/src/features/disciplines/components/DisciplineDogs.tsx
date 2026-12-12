@@ -13,7 +13,7 @@ import { DogAvatar } from "@/features/dogs/components/DogAvatar";
 import { useDogs } from "@/features/dogs/hooks/useDogs";
 
 import { useDialogState } from "../hooks/useDialogState";
-import { useRemoveDiscipline } from "../hooks/useLibraryMutations";
+import { useClearDisciplineSelection } from "../hooks/useLibraryMutations";
 import { DeleteDialog } from "./DeleteDialog";
 import { ItemMenu } from "./ItemMenu";
 
@@ -79,7 +79,7 @@ function DogRow({
 }) {
   const { t } = useTranslation();
   const { dialog, open, close, onOpenChange } = useDialogState<"remove">();
-  const remove = useRemoveDiscipline();
+  const clearSelection = useClearDisciplineSelection();
   const names = { discipline: discipline.name, dog: dog.name };
 
   return (
@@ -93,7 +93,7 @@ function DogRow({
         label={t(($) => $.disciplines.dogActions, { name: dog.name })}
         deleteLabel={t(($) => $.disciplines.removeFromDog)}
         onDelete={() => {
-          remove.reset();
+          clearSelection.reset();
           open("remove");
         }}
       />
@@ -104,10 +104,10 @@ function DogRow({
         body={t(($) => $.disciplines.removeDialog.body, names)}
         affectedDogCount={0}
         confirmLabel={t(($) => $.disciplines.removeDialog.confirm)}
-        isPending={remove.isPending}
-        isError={remove.isError}
+        isPending={clearSelection.isPending}
+        isError={clearSelection.isError}
         onConfirm={() =>
-          remove.mutate(
+          clearSelection.mutate(
             { disciplineId: discipline.id, dogId: dog.id },
             {
               onSuccess: () => {
