@@ -2,7 +2,8 @@ import { type ReactNode, useId } from "react";
 import { addDays, startOfDay, format, isSameDay } from "date-fns";
 import { useTranslation } from "react-i18next";
 
-import { PresenceItem, PresenceList } from "@/components/PresenceList";
+import { PresenceItem } from "@/components/PresenceItem";
+import { PresenceList } from "@/components/PresenceList";
 import { pluralForm } from "@/lib/plural";
 import { capitalizeFirst } from "@/lib/utils";
 

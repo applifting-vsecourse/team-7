@@ -32,9 +32,3 @@ export function PresenceList({
     </>
   );
 }
-
-export { PresenceHeight } from "./PresenceHeight";
-
-export { PresenceSection } from "./PresenceSection";
-
-export { PresenceItem } from "./PresenceItem";

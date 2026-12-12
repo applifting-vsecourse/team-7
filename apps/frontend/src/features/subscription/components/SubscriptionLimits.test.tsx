@@ -6,7 +6,7 @@ import { Provider, useAtomValue } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addDogDialogOpenAtom } from "@/features/dogs/atoms/addDogDialogOpenAtom";
-import { AddDogButton } from "@/features/dogs/components/AddDogDialog";
+import { AddDogButton } from "@/features/dogs/components/AddDogButton";
 import type { Subscription } from "@/features/settings/api/subscriptionQueryOptions";
 import { subscriptionQueryOptions } from "@/features/settings/api/subscriptionQueryOptions";
 import { usePlusOffer } from "@/features/subscription/hooks/useSubscription";
