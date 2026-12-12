@@ -7,6 +7,12 @@ import { ProductAnalyticsService } from "./product-analytics.service";
 describe("product analytics service", () => {
   const prisma = mockDeep<PrismaService>();
   const service = new ProductAnalyticsService(prisma);
+  // groupBy's overloads hide the mock helpers from the deep mock's type.
+  const groupBy = vi.mocked(
+    prisma.analyticsEvent.groupBy as unknown as (
+      ...args: unknown[]
+    ) => Promise<unknown>,
+  );
   const range = {
     from: "2026-11-02",
     to: "2026-11-15",
@@ -55,41 +61,43 @@ describe("product analytics service", () => {
     });
     // No trial and no registration in the period: nothing later to read.
     expect(prisma.analyticsEvent.findMany).toHaveBeenCalledTimes(1);
+    expect(groupBy).not.toHaveBeenCalled();
   });
 
   it("reads later payments and funnel steps only for the period's trials and registrations", async () => {
     const at = (iso: string) => new Date(iso);
-    prisma.analyticsEvent.findMany
-      .mockResolvedValueOnce([
-        {
-          type: "trial_started",
-          actorHash: "a",
-          occurredAt: at("2026-11-03T10:00:00Z"),
-        },
-        {
-          type: "user_registered",
-          actorHash: "b",
-          occurredAt: at("2026-11-04T10:00:00Z"),
-        },
-        // After the period: neither starts a trial nor registers in it.
-        {
-          type: "trial_started",
-          actorHash: "c",
-          occurredAt: at("2026-11-17T10:00:00Z"),
-        },
-      ] as never)
+    prisma.analyticsEvent.findMany.mockResolvedValueOnce([
+      {
+        type: "trial_started",
+        actorHash: "a",
+        occurredAt: at("2026-11-03T10:00:00Z"),
+      },
+      {
+        type: "user_registered",
+        actorHash: "b",
+        occurredAt: at("2026-11-04T10:00:00Z"),
+      },
+      // After the period: neither starts a trial nor registers in it.
+      {
+        type: "trial_started",
+        actorHash: "c",
+        occurredAt: at("2026-11-17T10:00:00Z"),
+      },
+    ] as never);
+    // The database answers one row per actor and type, with the latest time.
+    groupBy
       .mockResolvedValueOnce([
         {
           type: "subscription_paid",
           actorHash: "a",
-          occurredAt: at("2027-01-10T10:00:00Z"),
+          _max: { occurredAt: at("2027-01-10T10:00:00Z") },
         },
       ] as never)
       .mockResolvedValueOnce([
         {
           type: "dog_created",
           actorHash: "b",
-          occurredAt: at("2027-02-01T10:00:00Z"),
+          _max: { occurredAt: at("2027-02-01T10:00:00Z") },
         },
       ] as never);
 
@@ -101,21 +109,23 @@ describe("product analytics service", () => {
       funnel: { registered: 1, addedDog: 1 },
     });
     const since = { gte: new Date("2026-11-24T00:00:00Z") };
-    expect(prisma.analyticsEvent.findMany).toHaveBeenCalledWith({
+    expect(groupBy).toHaveBeenCalledWith({
+      by: ["actorHash", "type"],
       where: {
         occurredAt: since,
         type: { in: ["subscription_paid"] },
         actorHash: { in: ["a"] },
       },
-      select,
+      _max: { occurredAt: true },
     });
-    expect(prisma.analyticsEvent.findMany).toHaveBeenCalledWith({
+    expect(groupBy).toHaveBeenCalledWith({
+      by: ["actorHash", "type"],
       where: {
         occurredAt: since,
         type: { in: ["dog_created", "exercise_scheduled", "result_saved"] },
         actorHash: { in: ["b"] },
       },
-      select,
+      _max: { occurredAt: true },
     });
   });
 
