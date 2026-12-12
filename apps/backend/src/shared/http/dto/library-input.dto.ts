@@ -15,13 +15,17 @@ import {
   ValidateNested,
 } from "class-validator";
 import { CATEGORY_KEYS } from "@/shared/domain/discipline-catalog";
-
-export const NAME_MAX_LENGTH = 100;
-export const TEXT_MAX_LENGTH = 1000;
+import {
+  type DisciplineInput,
+  type ExerciseInput,
+  type GoalInput,
+  NAME_MAX_LENGTH,
+  TEXT_MAX_LENGTH,
+} from "@/shared/domain/library";
 
 const nonblank = { message: "name must contain a non-whitespace character" };
 
-export class DisciplineInputDto {
+export class DisciplineInputDto implements DisciplineInput {
   @ApiProperty({ example: "Agility", maxLength: NAME_MAX_LENGTH })
   @IsString()
   @Matches(/\S/, nonblank)
@@ -48,7 +52,7 @@ export class DisciplineInputDto {
   category?: string | null;
 }
 
-export class GoalInputDto {
+export class GoalInputDto implements GoalInput {
   @ApiProperty({
     example: "Slalom 12 tyček bez chyby",
     maxLength: NAME_MAX_LENGTH,
@@ -80,7 +84,7 @@ export class ExerciseStepDto {
   text!: string;
 }
 
-export class ExerciseInputDto {
+export class ExerciseInputDto implements ExerciseInput {
   @ApiProperty({ example: "Přivolání od hračky", maxLength: NAME_MAX_LENGTH })
   @IsString()
   @Matches(/\S/, nonblank)

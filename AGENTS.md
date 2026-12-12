@@ -7,7 +7,7 @@ pnpm monorepo with two apps.
 - `apps/backend` — NestJS + Prisma + Postgres. Auth: BetterAuth (mounted at `/api/auth/*`, treat as a black box). API docs: Swagger at `/api/docs`. Layout: `src/core` (infrastructure), `src/shared` (cross-module), `src/modules/<feature>` (controllers, DTOs, domain).
 - `apps/frontend` — React 19 + Vite + TanStack Router/Query, Tailwind 4 + HeroUI v3, `ky` + `zod` API client. Feature folders under `src/features/`.
 
-New features copy the pattern of an existing one (e.g. events): Prisma model → seed → service → DTO-validated controller (owner taken from the session) → zod schema → TanStack Query options → components.
+New features follow the `events` pattern: Prisma model → seed → service → DTO-validated controller (owner taken from the session) → zod schema → TanStack Query options → components.
 
 **Before writing or changing any UI, read [`DESIGN.md`](DESIGN.md).** It is a contract, not a suggestion — it exists to stop generated screens drifting into generic nested cards.
 
@@ -62,7 +62,7 @@ TanStack Query for server state (fetching, caching, mutations, refetching). Jota
 
 ### Backend layers
 
-- A controller validates the input, calls one service method and returns its result. It never imports Prisma or opens a transaction. Business rules and calculations live in `domain/` as pure functions with their own spec. Copy `events` or `overview`, not `dogs` (being refactored, #157).
+- A controller validates the input, calls one service method and returns its result. It never imports Prisma or opens a transaction. Business rules and calculations live in `domain/` as pure functions with their own spec. Use `apps/backend/src/modules/events` as the reference.
 - Never return a Prisma model. Select the fields explicitly or map to a response DTO. Every endpoint declares `@ApiOkResponse({ type })` and a return type.
 - An error the client must tell apart carries a `code`, like `subscriptionRequired`. Don't make the frontend guess from the status.
 - A GET never writes.

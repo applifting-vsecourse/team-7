@@ -1,5 +1,4 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { DogExerciseStatus, DogGoalStatus } from "@/generated/prisma/client";
 import type {
   DogShare,
   DogShareState,
@@ -12,6 +11,10 @@ import type {
   SharedLastTraining,
   SharedTraining,
 } from "@/modules/sharing/domain/shared-dog";
+import {
+  DogExerciseStatus,
+  DogGoalStatus,
+} from "@/shared/domain/dog-training-status";
 
 // Swagger for the shapes in domain/shared-dog.ts; `implements` keeps the two
 // in step.

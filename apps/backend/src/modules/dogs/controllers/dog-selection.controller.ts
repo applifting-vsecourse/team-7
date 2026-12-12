@@ -19,21 +19,37 @@ import {
   ApiCookieAuth,
   ApiNoContentResponse,
   ApiNotFoundResponse,
+  ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import {
-  ExerciseInputDto,
-  GoalInputDto,
-} from "@/modules/disciplines/controllers/dto/library-input.dto";
+import type {
+  DogDisciplineAssignment,
+  DogDisciplineSelection,
+  DogExerciseAssignment,
+  DogGoalAssignment,
+} from "@/modules/dogs/domain/dog-selection";
 import { DogSelectionService } from "@/modules/dogs/services/dog-selection.service";
 import { User } from "@/shared/auth/decorators/user.decorator";
 import { Identity } from "@/shared/auth/domain/identity";
 import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.guard";
-import { nextExercisePosition } from "@/shared/domain/exercise-order";
-import { exerciseSteps } from "@/shared/domain/exercise-steps";
-import { optionalText } from "@/shared/utils/optional-text";
+import type { LibraryExercise, LibraryGoal } from "@/shared/domain/library";
+import {
+  ExerciseInputDto,
+  GoalInputDto,
+} from "@/shared/http/dto/library-input.dto";
+import {
+  LibraryExerciseDto,
+  LibraryGoalDto,
+} from "@/shared/http/dto/library-response.dto";
+import {
+  DogDisciplineAssignmentDto,
+  DogDisciplineSelectionResponseDto,
+  DogExerciseAssignmentDto,
+  DogGoalAssignmentDto,
+} from "./dto/dog-selection-response.dto";
 import {
   DogDisciplineSelectionDto,
   DogExerciseInputDto,
@@ -74,7 +90,11 @@ export class DogSelectionController {
 
   @Post()
   @ApiOperation({ summary: "Assign a discipline, including one without goals" })
-  assignDiscipline(@User() user: Identity, @Param() params: SelectionParams) {
+  @ApiCreatedResponse({ type: DogDisciplineAssignmentDto })
+  assignDiscipline(
+    @User() user: Identity,
+    @Param() params: SelectionParams,
+  ): Promise<DogDisciplineAssignment> {
     const scope = { ...params, userId: user.id };
     return this.selections.assignDiscipline(scope);
   }
@@ -84,83 +104,52 @@ export class DogSelectionController {
   @ApiOperation({
     summary: "Unassign a discipline and its goals, keeping the library",
   })
-  removeDiscipline(@User() user: Identity, @Param() params: SelectionParams) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, async (tx) => {
-      await tx.dogGoal.deleteMany({
-        where: {
-          dogId: params.dogId,
-          goal: { disciplineId: params.disciplineId },
-        },
-      });
-      await tx.dogDiscipline.deleteMany({
-        where: { dogId: params.dogId, disciplineId: params.disciplineId },
-      });
-      await this.selections.clearUnassignedSessions(tx, scope);
-    });
+  @ApiNoContentResponse({ description: "Discipline assignment removed" })
+  removeDiscipline(
+    @User() user: Identity,
+    @Param() params: SelectionParams,
+  ): Promise<void> {
+    return this.selections.removeDiscipline({ ...params, userId: user.id });
   }
 
   @Post("library-goals")
   @ApiOperation({ summary: "Create a library goal and select it for this dog" })
+  @ApiCreatedResponse({ type: LibraryGoalDto })
   createGoal(
     @User() user: Identity,
     @Param() params: SelectionParams,
     @Body() body: GoalInputDto,
-  ) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, async (tx) => {
-      const goal = await tx.goal.create({
-        data: {
-          disciplineId: params.disciplineId,
-          name: body.name.trim(),
-          criterion: optionalText(body.criterion),
-        },
-      });
-      await this.selections.replaceGoal(tx, scope, {
-        goalId: goal.id,
-        exerciseIds: [],
-      });
-      return goal;
-    });
+  ): Promise<LibraryGoal> {
+    return this.selections.createGoal({ ...params, userId: user.id }, body);
   }
 
   @Post("goals/:goalId/library-exercises")
   @ApiOperation({
     summary: "Create a library exercise and select it for this dog",
   })
+  @ApiCreatedResponse({ type: LibraryExerciseDto })
   createExercise(
     @User() user: Identity,
     @Param() params: SelectionParams,
     @Body() body: ExerciseInputDto,
-  ) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, async (tx) => {
-      await this.selections.getGoal(tx, scope, params.goalId);
-      const exercise = await tx.exercise.create({
-        data: {
-          goalId: params.goalId,
-          position: await nextExercisePosition(tx, params.goalId),
-          name: body.name.trim(),
-          procedure: optionalText(body.procedure),
-          ...(body.steps !== undefined
-            ? { steps: exerciseSteps(body.steps) }
-            : {}),
-        },
-      });
-      await this.selections.addExercise(tx, scope, params.goalId, exercise.id);
-      return exercise;
-    });
+  ): Promise<LibraryExercise> {
+    return this.selections.createExercise(
+      { ...params, userId: user.id },
+      params.goalId,
+      body,
+    );
   }
 
   @Get("selection")
   @ApiOperation({
     summary: "Get the dog's selected goals and exercises in a discipline",
   })
-  getSelection(@User() user: Identity, @Param() params: SelectionParams) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.read(scope, async (tx) => ({
-      goals: await this.selections.list(tx, scope),
-    }));
+  @ApiOkResponse({ type: DogDisciplineSelectionResponseDto })
+  getSelection(
+    @User() user: Identity,
+    @Param() params: SelectionParams,
+  ): Promise<DogDisciplineSelection> {
+    return this.selections.getSelection({ ...params, userId: user.id });
   }
 
   @Put("selection")
@@ -168,22 +157,26 @@ export class DogSelectionController {
     summary:
       "Replace the complete selection in this discipline; empty goals clears it",
   })
+  @ApiOkResponse({ type: DogDisciplineSelectionResponseDto })
   replaceSelection(
     @User() user: Identity,
     @Param() params: SelectionParams,
     @Body() body: DogDisciplineSelectionDto,
-  ) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, (tx) =>
-      this.selections.replace(tx, scope, body.goals),
+  ): Promise<DogDisciplineSelection> {
+    return this.selections.replaceSelection(
+      { ...params, userId: user.id },
+      body.goals,
     );
   }
 
   @Get("goals")
   @ApiOperation({ summary: "List this dog's goals in the discipline" })
-  getGoals(@User() user: Identity, @Param() params: SelectionParams) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.read(scope, (tx) => this.selections.list(tx, scope));
+  @ApiOkResponse({ type: [DogGoalAssignmentDto] })
+  getGoals(
+    @User() user: Identity,
+    @Param() params: SelectionParams,
+  ): Promise<DogGoalAssignment[]> {
+    return this.selections.getGoals({ ...params, userId: user.id });
   }
 
   @Post("goals")
@@ -191,25 +184,27 @@ export class DogSelectionController {
     summary:
       "Assign an existing library goal and selected exercises to this dog",
   })
+  @ApiCreatedResponse({ type: DogGoalAssignmentDto })
   addGoal(
     @User() user: Identity,
     @Param() params: SelectionParams,
     @Body() body: DogGoalSelectionDto,
-  ) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, (tx) =>
-      this.selections.addGoal(tx, scope, body),
-    );
+  ): Promise<DogGoalAssignment> {
+    return this.selections.addGoal({ ...params, userId: user.id }, body);
   }
 
   @Get("goals/:goalId")
   @ApiOperation({
     summary: "Get a dog goal assignment with its selected exercises",
   })
-  getGoal(@User() user: Identity, @Param() params: SelectionParams) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.read(scope, (tx) =>
-      this.selections.getGoal(tx, scope, params.goalId),
+  @ApiOkResponse({ type: DogGoalAssignmentDto })
+  getGoal(
+    @User() user: Identity,
+    @Param() params: SelectionParams,
+  ): Promise<DogGoalAssignment> {
+    return this.selections.getGoal(
+      { ...params, userId: user.id },
+      params.goalId,
     );
   }
 
@@ -218,17 +213,15 @@ export class DogSelectionController {
     summary:
       "Assign a goal or replace its selected exercises, preserving completion",
   })
+  @ApiOkResponse({ type: DogGoalAssignmentDto })
   replaceGoal(
     @User() user: Identity,
     @Param() params: SelectionParams,
     @Body() body: DogExerciseSelectionDto,
-  ) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, (tx) =>
-      this.selections.replaceGoal(tx, scope, {
-        goalId: params.goalId,
-        exerciseIds: body.exerciseIds,
-      }),
+  ): Promise<DogGoalAssignment> {
+    return this.selections.replaceGoal(
+      { ...params, userId: user.id },
+      { goalId: params.goalId, exerciseIds: body.exerciseIds },
     );
   }
 
@@ -237,14 +230,16 @@ export class DogSelectionController {
     summary:
       "Set the dog's goal in progress, paused or completed; its exercises keep their status",
   })
+  @ApiOkResponse({ type: DogGoalAssignmentDto })
   setGoalStatus(
     @User() user: Identity,
     @Param() params: SelectionParams,
     @Body() body: DogGoalStatusDto,
-  ) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, (tx) =>
-      this.selections.setGoalStatus(tx, scope, params.goalId, body.status),
+  ): Promise<DogGoalAssignment> {
+    return this.selections.setGoalStatus(
+      { ...params, userId: user.id },
+      params.goalId,
+      body.status,
     );
   }
 
@@ -254,21 +249,26 @@ export class DogSelectionController {
     summary: "Remove the dog's goal and its exercise assignments",
   })
   @ApiNoContentResponse({ description: "Goal assignment removed" })
-  removeGoal(@User() user: Identity, @Param() params: SelectionParams) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, (tx) =>
-      this.selections.removeGoal(tx, scope, params.goalId),
+  removeGoal(
+    @User() user: Identity,
+    @Param() params: SelectionParams,
+  ): Promise<void> {
+    return this.selections.removeGoal(
+      { ...params, userId: user.id },
+      params.goalId,
     );
   }
 
   @Get("goals/:goalId/exercises")
   @ApiOperation({ summary: "List the dog's selected exercises for a goal" })
-  getExercises(@User() user: Identity, @Param() params: SelectionParams) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.read(
-      scope,
-      async (tx) =>
-        (await this.selections.getGoal(tx, scope, params.goalId)).exercises,
+  @ApiOkResponse({ type: [DogExerciseAssignmentDto] })
+  getExercises(
+    @User() user: Identity,
+    @Param() params: SelectionParams,
+  ): Promise<DogExerciseAssignment[]> {
+    return this.selections.getExercises(
+      { ...params, userId: user.id },
+      params.goalId,
     );
   }
 
@@ -277,23 +277,30 @@ export class DogSelectionController {
     summary:
       "Assign an existing library exercise; repeated assignments have no effect",
   })
+  @ApiCreatedResponse({ type: DogExerciseAssignmentDto })
   addExercise(
     @User() user: Identity,
     @Param() params: SelectionParams,
     @Body() body: DogExerciseInputDto,
-  ) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, (tx) =>
-      this.selections.addExercise(tx, scope, params.goalId, body.exerciseId),
+  ): Promise<DogExerciseAssignment> {
+    return this.selections.addExercise(
+      { ...params, userId: user.id },
+      params.goalId,
+      body.exerciseId,
     );
   }
 
   @Get("goals/:goalId/exercises/:exerciseId")
   @ApiOperation({ summary: "Get a dog exercise assignment" })
-  getExercise(@User() user: Identity, @Param() params: SelectionParams) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.read(scope, (tx) =>
-      this.selections.getExercise(tx, scope, params.goalId, params.exerciseId),
+  @ApiOkResponse({ type: DogExerciseAssignmentDto })
+  getExercise(
+    @User() user: Identity,
+    @Param() params: SelectionParams,
+  ): Promise<DogExerciseAssignment> {
+    return this.selections.getExercise(
+      { ...params, userId: user.id },
+      params.goalId,
+      params.exerciseId,
     );
   }
 
@@ -302,20 +309,17 @@ export class DogSelectionController {
     summary:
       "Set the dog's exercise in progress, paused or mastered; the goal keeps its status",
   })
+  @ApiOkResponse({ type: DogExerciseAssignmentDto })
   setExerciseStatus(
     @User() user: Identity,
     @Param() params: SelectionParams,
     @Body() body: DogExerciseStatusDto,
-  ) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, (tx) =>
-      this.selections.setExerciseStatus(
-        tx,
-        scope,
-        params.goalId,
-        params.exerciseId,
-        body.status,
-      ),
+  ): Promise<DogExerciseAssignment> {
+    return this.selections.setExerciseStatus(
+      { ...params, userId: user.id },
+      params.goalId,
+      params.exerciseId,
+      body.status,
     );
   }
 
@@ -325,15 +329,14 @@ export class DogSelectionController {
     summary: "Remove the exercise assignment, keeping the dog's goal",
   })
   @ApiNoContentResponse({ description: "Exercise assignment removed" })
-  removeExercise(@User() user: Identity, @Param() params: SelectionParams) {
-    const scope = { ...params, userId: user.id };
-    return this.selections.run(scope, (tx) =>
-      this.selections.removeExercise(
-        tx,
-        scope,
-        params.goalId,
-        params.exerciseId,
-      ),
+  removeExercise(
+    @User() user: Identity,
+    @Param() params: SelectionParams,
+  ): Promise<void> {
+    return this.selections.removeExercise(
+      { ...params, userId: user.id },
+      params.goalId,
+      params.exerciseId,
     );
   }
 }

@@ -14,6 +14,7 @@ import {
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { DogAvatarsController } from "@/modules/dogs/avatars/avatars.controller";
 import { DogAvatarsService } from "@/modules/dogs/avatars/avatars.service";
+import { DogsService } from "@/modules/dogs/services/dogs.service";
 import { getSessionFromRequest } from "@/shared/auth/utils/get-session-from-request";
 import { DogsController } from "./dogs.controller";
 
@@ -24,6 +25,18 @@ vi.mock("@/shared/auth/providers/better-auth.provider", async () => {
 vi.mock("@/shared/auth/utils/get-session-from-request", () => ({
   getSessionFromRequest: vi.fn(),
 }));
+
+const expectedDogFields = {
+  id: true,
+  name: true,
+  breed: true,
+  birthDate: true,
+  avatarVersion: true,
+  userId: true,
+  archivedAt: true,
+  createdAt: true,
+  updatedAt: true,
+};
 
 describe("/api/dogs", () => {
   let app: INestApplication;
@@ -56,6 +69,7 @@ describe("/api/dogs", () => {
     const module = await Test.createTestingModule({
       controllers: [DogsController, DogAvatarsController],
       providers: [
+        DogsService,
         DogAvatarsService,
         {
           provide: PrismaService,
@@ -209,7 +223,7 @@ describe("/api/dogs", () => {
       );
       expect(findMany).toHaveBeenCalledWith({
         where: { userId, archivedAt: null },
-        omit: { avatar: true },
+        select: expectedDogFields,
       });
     },
   );
@@ -254,7 +268,7 @@ describe("/api/dogs", () => {
     });
     expect(create).toHaveBeenCalledWith({
       data: { name: "Buddy", userId: "user-a" },
-      omit: { avatar: true },
+      select: expectedDogFields,
     });
     expect(recordEvents).toHaveBeenCalledWith({
       data: [{ type: "dog_created", actorHash: expect.any(String) }],
@@ -275,7 +289,7 @@ describe("/api/dogs", () => {
     expect(updateManyAndReturn).toHaveBeenCalledWith({
       where: { id: "dog-a", userId: "user-a", archivedAt: null },
       data: { name: "Buddy" },
-      omit: { avatar: true },
+      select: expectedDogFields,
     });
     expect(dogs[1]).toEqual(initialDogs[1]);
   });
@@ -297,11 +311,11 @@ describe("/api/dogs", () => {
         birthDate: new Date("2022-05-03"),
         userId: "user-a",
       },
-      omit: { avatar: true },
+      select: expectedDogFields,
     });
     expect(create).toHaveBeenNthCalledWith(2, {
       data: { name: "Rex", breed: null, userId: "user-a" },
-      omit: { avatar: true },
+      select: expectedDogFields,
     });
   });
 
@@ -322,7 +336,7 @@ describe("/api/dogs", () => {
         birthDate: new Date("2022-05-03"),
         userId: "user-a",
       },
-      omit: { avatar: true },
+      select: expectedDogFields,
     });
   });
 
@@ -412,7 +426,7 @@ describe("/api/dogs", () => {
     expect(findMany).toHaveBeenLastCalledWith({
       where: { userId: "user-a", archivedAt: { not: null } },
       orderBy: { archivedAt: "desc" },
-      omit: { avatar: true },
+      select: expectedDogFields,
     });
 
     expect((await request("POST", "/dog-b/restore")).status).toBe(404);
@@ -442,9 +456,13 @@ describe("/api/dogs", () => {
         {
           goal: { disciplineId: "d1" },
           status: "completed",
-          exercises: [{ exerciseId: "e1" }],
+          _count: { exercises: 1 },
         },
-        { goal: { disciplineId: "d1" }, status: "paused", exercises: [] },
+        {
+          goal: { disciplineId: "d1" },
+          status: "paused",
+          _count: { exercises: 0 },
+        },
       ],
     });
     groupBy
@@ -513,7 +531,7 @@ describe("/api/dogs", () => {
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "dog-a", userId: "user-a" } }),
     );
-    expect(findFirst.mock.calls[0][0].include).not.toHaveProperty(
+    expect(findFirst.mock.calls[0][0].select).not.toHaveProperty(
       "scheduledExercises",
     );
     const range = groupBy.mock.calls[0][0].where.completedAt;
