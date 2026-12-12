@@ -323,6 +323,38 @@ describe("lesson with a trainer (Figma L1–L3)", () => {
     expect(screen.getByText("Step 1 of 3 · Dog")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Mája/ })).toBeChecked();
   });
+  it("does not show an earlier exercise conflict while planning a lesson", async () => {
+    const { HTTPError } = await import("ky");
+    state.post.mockRejectedValueOnce(
+      Object.assign(
+        new HTTPError(
+          new Response(null, { status: 409 }),
+          new Request("http://localhost/api/events"),
+          {} as never,
+        ),
+        { subscriptionCode: "duplicateTime" },
+      ),
+    );
+    const { user } = setup();
+    await user.click(await screen.findByRole("radio", { name: /Mája/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Recall" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(
+      screen.getByRole("button", { name: "Schedule 1 exercises" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "already has this exercise",
+    );
+    const back = () =>
+      user.click(screen.getByRole("button", { name: "Back to previous step" }));
+    await back();
+    await back();
+    await user.click(screen.getByRole("tab", { name: "With a trainer" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByText("Step 2 of 2 · Time")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
   it("offers to add a dog when there is none", async () => {
     state.dogs = [];
     const { user, close, store } = setup();

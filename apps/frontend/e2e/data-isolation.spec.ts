@@ -1,31 +1,13 @@
-import { type APIRequestContext, request } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
+import { create, signIn } from "./api";
 import { credentials, expect, test } from "./fixtures";
 import { ensurePlus } from "./subscription";
 
-// API-only: the backend runs on the same port locally and in CI.
-const api = "http://localhost:4050/api/";
 const other = {
   email: "deepduckthoughts@example.com",
   password: "password2",
 };
-
-async function signIn(user: { email: string; password: string }) {
-  const context = await request.newContext({
-    baseURL: api,
-    extraHTTPHeaders: { Origin: "http://localhost:3050" },
-  });
-  const response = await context.post("auth/sign-in/email", { data: user });
-  expect(response.ok(), `Sign-in failed for ${user.email}`).toBeTruthy();
-  return context;
-}
-
-async function create(context: APIRequestContext, path: string, data: object) {
-  const response = await context.post(path, { data });
-  expect(response.ok(), `POST ${path} (${response.status()})`).toBeTruthy();
-  return ((await response.json()) as { id: string }).id;
-}
 
 test("another user can neither see nor change my dogs, disciplines and trainings", async () => {
   const owner = await signIn(credentials);

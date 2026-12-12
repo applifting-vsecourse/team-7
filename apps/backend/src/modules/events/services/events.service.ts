@@ -277,6 +277,20 @@ export class EventsService {
       });
   }
 
+  /** setAside for a move: the rows were read earlier in the transaction, so
+   * one deleted or completed since must not come back with the move. Only
+   * live planned rows are set aside; any missing row rolls the move back. */
+  private async setAsideLive(tx: Prisma.TransactionClient, ids: string[]) {
+    const { count } = await tx.scheduledExercise.updateMany({
+      where: { id: { in: ids }, deletedAt: null, completedAt: null },
+      data: { deletedAt: new Date() },
+    });
+    if (count !== ids.length)
+      throw new ConflictException(
+        "The exercise changed in the meantime, try again",
+      );
+  }
+
   /** Undo brings rows back to their earlier times; a time taken since then,
    * by a planned or a completed session, blocks it like any other write. */
   private async assertRestorable(
@@ -583,7 +597,7 @@ export class EventsService {
       const seriesUndo = series
         ? await this.truncateSeries(tx, series, event.startsAt)
         : undefined;
-      await this.setAside(tx, undoIds);
+      await this.setAsideLive(tx, undoIds);
       for (const item of events)
         await tx.scheduledExercise.update({
           where: { id: item.id },
@@ -636,7 +650,7 @@ export class EventsService {
         },
       });
       const seriesUndo = await this.truncateSeries(tx, series, event.startsAt);
-      await this.setAside(tx, undoIds);
+      await this.setAsideLive(tx, undoIds);
       for (const [index, item] of events.entries())
         await tx.scheduledExercise.update({
           where: { id: item.id },
@@ -708,7 +722,7 @@ export class EventsService {
         availableByDay.delete(day);
       } else additions.push({ id: randomUUID(), date });
     }
-    await this.setAside(
+    await this.setAsideLive(
       tx,
       events.map(({ id }) => id),
     );
