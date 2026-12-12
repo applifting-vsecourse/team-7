@@ -1,7 +1,7 @@
 import { toast } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { PresenceItem } from "@/components/PresenceList";
+import { PresenceItem } from "@/components/PresenceItem";
 
 import type { DisciplineDog } from "@/features/disciplines/api/disciplinesQueryOptions";
 import { useDialogState } from "@/features/disciplines/hooks/useDialogState";

@@ -2,7 +2,8 @@ import { Archive } from "@gravity-ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { PresenceItem, PresenceList } from "@/components/PresenceList";
+import { PresenceItem } from "@/components/PresenceItem";
+import { PresenceList } from "@/components/PresenceList";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { EmptyState } from "@/features/disciplines/components/EmptyState";

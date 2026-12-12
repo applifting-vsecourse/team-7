@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { PresenceItem, PresenceList } from "./PresenceList";
+import { PresenceItem } from "./PresenceItem";
+import { PresenceList } from "./PresenceList";
 
 const list = (ids: string[]) => (
   <PresenceList className="stagger">

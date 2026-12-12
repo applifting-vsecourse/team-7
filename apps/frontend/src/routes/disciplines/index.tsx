@@ -8,8 +8,8 @@ import Layout from "@/components/Layout";
 import { Sidebar } from "@/components/Sidebar";
 
 import { requireVerifiedSession } from "@/features/auth/lib/require-session";
+import { DisciplineDialog } from "@/features/disciplines/components/DisciplineDialog";
 import { DisciplineList } from "@/features/disciplines/components/DisciplineList";
-import { DisciplineDialog } from "@/features/disciplines/components/LibraryDialogs";
 
 export const Route = createFileRoute("/disciplines/")({
   beforeLoad: requireVerifiedSession,

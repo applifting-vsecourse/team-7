@@ -6,9 +6,10 @@ import { useTranslation } from "react-i18next";
 import { useDialogState } from "../hooks/useDialogState";
 import { useDeleteGoal } from "../hooks/useLibraryMutations";
 import { DeleteDialog } from "./DeleteDialog";
+import { ExerciseDialog } from "./ExerciseDialog";
 import { ExerciseList } from "./ExerciseList";
+import { GoalDialog } from "./GoalDialog";
 import { ItemMenu } from "./ItemMenu";
-import { ExerciseDialog, GoalDialog } from "./LibraryDialogs";
 
 export function GoalCard({
   discipline,

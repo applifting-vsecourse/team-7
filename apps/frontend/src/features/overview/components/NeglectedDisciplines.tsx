@@ -5,7 +5,8 @@ import { Alert, Button, CloseButton } from "@heroui/react";
 import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
-import { PresenceItem, PresenceList } from "@/components/PresenceList";
+import { PresenceItem } from "@/components/PresenceItem";
+import { PresenceList } from "@/components/PresenceList";
 import { pluralForm } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 

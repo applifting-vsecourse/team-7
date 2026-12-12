@@ -14,11 +14,9 @@ import {
 } from "date-fns";
 import { useTranslation } from "react-i18next";
 
-import {
-  PresenceHeight,
-  PresenceItem,
-  PresenceList,
-} from "@/components/PresenceList";
+import { PresenceHeight } from "@/components/PresenceHeight";
+import { PresenceItem } from "@/components/PresenceItem";
+import { PresenceList } from "@/components/PresenceList";
 import { withViewTransition } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 

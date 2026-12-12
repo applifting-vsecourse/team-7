@@ -22,7 +22,8 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
-import { PresenceItem, PresenceList } from "@/components/PresenceList";
+import { PresenceItem } from "@/components/PresenceItem";
+import { PresenceList } from "@/components/PresenceList";
 import { pluralForm } from "@/lib/plural";
 import { capitalizeFirst, cn } from "@/lib/utils";
 

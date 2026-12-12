@@ -14,8 +14,8 @@ import {
 } from "../hooks/useLibraryMutations";
 import { moveIds, sortByIds } from "../lib/exerciseOrder";
 import { DeleteDialog } from "./DeleteDialog";
+import { ExerciseDialog } from "./ExerciseDialog";
 import { ExerciseRow } from "./ExerciseRow";
-import { ExerciseDialog } from "./LibraryDialogs";
 
 const isStaleOrder = (error: unknown) =>
   error instanceof HTTPError && error.response.status === 409;

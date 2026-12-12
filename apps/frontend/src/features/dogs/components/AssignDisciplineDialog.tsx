@@ -109,5 +109,3 @@ export function AssignDisciplineDialog(props: AssignDisciplineDialogProps) {
     </Modal.Backdrop>
   );
 }
-
-export { DisciplineRadio } from "./DisciplineRadio";

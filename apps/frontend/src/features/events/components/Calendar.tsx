@@ -1,11 +1,9 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-  PresenceItem,
-  PresenceList,
-  PresenceSection,
-} from "@/components/PresenceList";
+import { PresenceItem } from "@/components/PresenceItem";
+import { PresenceList } from "@/components/PresenceList";
+import { PresenceSection } from "@/components/PresenceSection";
 import { cn } from "@/lib/utils";
 
 import { Event, type EventProps } from "./Event";

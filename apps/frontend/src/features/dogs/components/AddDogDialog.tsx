@@ -89,5 +89,3 @@ export function AddDogDialog() {
     </Modal.Backdrop>
   );
 }
-
-export { AddDogButton } from "./AddDogButton";

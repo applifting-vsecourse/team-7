@@ -6,6 +6,7 @@ import { cn, transitionName } from "@/lib/utils";
 
 import { useOnboardingTour } from "@/features/onboarding/hooks/useOnboardingTour";
 import { homeScreenBrowser } from "@/features/onboarding/lib/install";
+import { tourBubble } from "@/features/onboarding/lib/tourBubble";
 import {
   grow,
   place,
@@ -14,7 +15,6 @@ import {
   type TourView,
 } from "@/features/onboarding/lib/tourSpotlight";
 
-import { tourBubble } from "./tourBubble";
 import { TourLayer } from "./TourLayer";
 
 /**

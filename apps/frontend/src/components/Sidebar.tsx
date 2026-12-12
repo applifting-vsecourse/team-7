@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { ROUTES } from "@/app/routes";
 import { NavLink } from "@/components/NavLink";
 
-import { AddDogButton } from "@/features/dogs/components/AddDogDialog";
+import { AddDogButton } from "@/features/dogs/components/AddDogButton";
 import { SidebarArchiveLink } from "@/features/dogs/components/SidebarArchiveLink";
 import { SidebarDogs } from "@/features/dogs/components/SidebarDogs";
 
