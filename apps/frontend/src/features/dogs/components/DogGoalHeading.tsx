@@ -2,15 +2,15 @@ import { CircleCheck, CirclePause, Flag, Plus } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
+import type { DogGoalAssignment } from "@/entities/dog/api/dogProfileQueryOptions";
+import type { GoalStatus } from "@/entities/dog/schemas/statusSchema";
 import { cn } from "@/lib/utils";
 
-import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
-import type { DogGoalAssignment } from "@/features/dogs/api/dogProfileQueryOptions";
 import {
   dogGoalActions,
   dogGoalSummary,
 } from "@/features/dogs/lib/dogGoalDetails";
-import type { GoalStatus } from "@/features/dogs/schemas/statusSchema";
 
 import { ActionsMenu } from "./ActionsMenu";
 

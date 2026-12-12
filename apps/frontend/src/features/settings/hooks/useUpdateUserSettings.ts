@@ -1,4 +1,3 @@
-import type { UserSettings } from "../schemas/userSettingsSchema";
 import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -6,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import {
   updateUserSettings,
   userSettingsQueryOptions,
-} from "../api/userSettingsQueryOptions";
+} from "@/features/settings/api/userSettingsQueryOptions";
+import type { UserSettings } from "@/features/settings/schemas/userSettingsSchema";
 
 export function useUpdateUserSettings(
   userId: string,

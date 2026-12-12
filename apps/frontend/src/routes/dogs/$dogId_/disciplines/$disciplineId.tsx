@@ -3,17 +3,17 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import Layout from "@/components/Layout";
 import { Sidebar } from "@/components/Sidebar";
+import { disciplineQueryOptions } from "@/entities/discipline/api/disciplinesQueryOptions";
+import {
+  dogProfileQueryOptions,
+  dogSelectionQueryOptions,
+} from "@/entities/dog/api/dogProfileQueryOptions";
 import { loadBeforeTransition } from "@/lib/motion";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { requireVerifiedSession } from "@/features/auth/lib/require-session";
-import { disciplineQueryOptions } from "@/features/disciplines/api/disciplinesQueryOptions";
-import {
-  dogProfileQueryOptions,
-  dogSelectionQueryOptions,
-} from "@/features/dogs/api/dogProfileQueryOptions";
 import { DogDisciplineView } from "@/features/dogs/components/DogDisciplineView";
-import { QueryFeedback } from "@/features/dogs/components/QueryFeedback";
+import { DogQueryFeedback } from "@/features/dogs/components/DogQueryFeedback";
 
 export const Route = createFileRoute("/dogs/$dogId_/disciplines/$disciplineId")(
   {
@@ -54,7 +54,7 @@ function DogDisciplinePage() {
       sidebar={<Sidebar />}
     >
       <section className="flex min-w-0 flex-1 flex-col gap-8 rounded-3xl bg-surface px-5 pt-4 pb-5 md:px-6 md:pt-5 md:pb-6">
-        <QueryFeedback query={query} dogId={dogId} />
+        <DogQueryFeedback query={query} dogId={dogId} />
         {query.data && (
           <DogDisciplineView
             key={`${dogId}/${disciplineId}`}

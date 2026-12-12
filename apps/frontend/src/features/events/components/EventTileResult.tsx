@@ -1,9 +1,8 @@
 import { Comment, Video } from "@gravity-ui/icons";
 import { useTranslation } from "react-i18next";
 
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
-
-import { RatingStars } from "./RatingStars";
+import { RatingStars } from "@/components/RatingStars";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 
 export function EventTileResult({
   scheduledEvent,

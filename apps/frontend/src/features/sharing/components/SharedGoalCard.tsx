@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { pluralForm } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 
-import { type SharedGoal } from "../api/shareQueryOptions";
+import { type SharedGoal } from "@/features/sharing/api/shareQueryOptions";
+
 import { SharedExerciseRow } from "./SharedExerciseRow";
 
 /** Figma "Shared Goal": a goal card with the dog's exercises, read-only. */

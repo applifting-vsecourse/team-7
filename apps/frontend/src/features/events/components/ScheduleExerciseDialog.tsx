@@ -1,7 +1,8 @@
 import { Form, Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
+
 import {
   useScheduleExerciseDialog,
   type ScheduleExerciseDialogProps,

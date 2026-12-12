@@ -1,7 +1,8 @@
-import type { RepeatRule } from "../schemas/scheduleSchema";
 import { z } from "zod";
 
 import { api } from "@/lib/api-client";
+
+import type { RepeatRule } from "@/features/events/schemas/scheduleSchema";
 
 export type EventScope = "single" | "following";
 

@@ -1,6 +1,6 @@
-import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
-import type { DogGoalAssignment } from "@/features/dogs/api/dogProfileQueryOptions";
-import type { GoalStatus } from "@/features/dogs/schemas/statusSchema";
+import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
+import type { DogGoalAssignment } from "@/entities/dog/api/dogProfileQueryOptions";
+import type { GoalStatus } from "@/entities/dog/schemas/statusSchema";
 
 export function groupDogDisciplineGoals(
   goals: Goal[],

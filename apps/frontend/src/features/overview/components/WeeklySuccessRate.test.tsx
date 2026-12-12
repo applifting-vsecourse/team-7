@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { overviewSchema } from "../api/overviewQueryOptions";
+import { overviewSchema } from "@/features/overview/api/overviewQueryOptions";
+
 import { WeeklySuccessRate } from "./WeeklySuccessRate";
 
 const stats = overviewSchema.shape.stats.parse({

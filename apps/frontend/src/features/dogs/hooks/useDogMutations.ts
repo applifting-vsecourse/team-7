@@ -3,7 +3,8 @@ import {
   deleteDog,
   updateDog,
   type AddDogInput,
-} from "../api/dogMutations";
+} from "@/features/dogs/api/dogMutations";
+
 import { useDogProfileMutation } from "./useDogProfileMutation";
 
 export function useUpdateDog(dogId: string) {

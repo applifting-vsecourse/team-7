@@ -1,8 +1,9 @@
 import { CircleCheck, ListUl, Star } from "@gravity-ui/icons";
 import { useTranslation } from "react-i18next";
 
+import { DogStat } from "@/entities/dog/components/DogStat";
+
 import { AverageRating } from "./AverageRating";
-import { DogStat } from "./DogStat";
 
 type Props = {
   averageRating: number | null;

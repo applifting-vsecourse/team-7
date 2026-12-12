@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 
-import type { Subscription } from "@/features/settings/api/subscriptionQueryOptions";
+import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
 
 export function subscriptionDate(value: string | null, language: string) {
   return value

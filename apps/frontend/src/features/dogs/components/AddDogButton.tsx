@@ -4,12 +4,13 @@ import { Button } from "@heroui/react";
 import { useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { addDogDialogOpenAtom } from "@/features/dogs/atoms/addDogDialogOpenAtom";
+import { addDogDialogOpenAtom } from "@/entities/dog/atoms/addDogDialogOpenAtom";
 import {
   useDogLimit,
   usePlusOffer,
-} from "@/features/subscription/hooks/useSubscription";
+} from "@/entities/subscription/hooks/useSubscription";
+
+import { useSession } from "@/features/auth/hooks/useSession";
 
 /** Sidebar trigger; the dialog itself is rendered once by the layout. */
 export function AddDogButton() {

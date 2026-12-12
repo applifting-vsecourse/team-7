@@ -10,8 +10,7 @@ import Layout from "@/components/Layout";
 import { cn } from "@/lib/utils";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-
-import { type SharedDog } from "../api/shareQueryOptions";
+import { type SharedDog } from "@/features/sharing/api/shareQueryOptions";
 
 /**
  * Figma SH4 "Layout": the app chrome without navigation. A signed-in visitor

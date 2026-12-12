@@ -1,11 +1,12 @@
 import { type CSSProperties, useId } from "react";
-import type { WeeklyStatsData } from "../api/overviewQueryOptions";
 import { Target } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { addWeeks, format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
+
+import type { WeeklyStatsData } from "@/features/overview/api/overviewQueryOptions";
 
 export function WeeklySuccessRate({ data }: { data: WeeklyStatsData }) {
   const { t, i18n } = useTranslation();

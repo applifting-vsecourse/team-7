@@ -23,11 +23,10 @@ import {
   vi,
 } from "vitest";
 
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 import { ThemeController } from "@/hooks/useTheme";
 import { routeTree } from "@/routeTree.gen";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
-
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
 
 const state = vi.hoisted(() => ({
   events: [] as unknown[],

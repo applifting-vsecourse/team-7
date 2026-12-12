@@ -1,8 +1,9 @@
 import { Alert, Button, Label, Modal, Radio, RadioGroup } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
+
 import type { EventScope } from "@/features/events/api/eventMutations";
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
 
 import { TrainingMeta } from "./TrainingMeta";
 export function EventScopeDialog({

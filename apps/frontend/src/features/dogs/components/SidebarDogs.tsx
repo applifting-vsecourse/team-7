@@ -6,11 +6,10 @@ import { useTranslation } from "react-i18next";
 
 import { mobileSidebarOpenAtom } from "@/app/atoms/mobileSidebarOpenAtom";
 import { ROUTES } from "@/app/routes";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
+import { useDogs } from "@/entities/dog/hooks/useDogs";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { useDogs } from "@/features/dogs/hooks/useDogs";
-
-import { DogAvatar } from "./DogAvatar";
 
 export function SidebarDogs() {
   const { t } = useTranslation();

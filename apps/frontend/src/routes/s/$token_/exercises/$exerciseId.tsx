@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { useSession } from "@/features/auth/hooks/useSession";
+import { ExerciseProgress } from "@/features/events/components/ExerciseProgress";
 import {
   sharedDogQueryOptions,
   sharedExerciseQueryOptions,
@@ -42,6 +43,7 @@ function SharedExercisePage() {
   return (
     <SharedLayout title={detail.data.exercise.name} viewer={shared.data.viewer}>
       <SharedExerciseView
+        ExerciseProgress={ExerciseProgress}
         token={token}
         shared={shared.data}
         detail={detail.data}

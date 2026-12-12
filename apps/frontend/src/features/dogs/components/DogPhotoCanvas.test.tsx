@@ -3,7 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { photoFormData, type DogPhoto } from "../api/dogPhotos";
+import { photoFormData, type DogPhoto } from "@/features/dogs/api/dogPhotos";
+
 import { DogPhotoCanvas } from "./DogPhotoCanvas";
 
 describe("dragging the avatar canvas", () => {

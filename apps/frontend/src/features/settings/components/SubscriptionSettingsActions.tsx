@@ -2,7 +2,8 @@ import { CircleXmark, CrownDiamond } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import type { Subscription } from "@/features/settings/api/subscriptionQueryOptions";
+import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
+
 import type { useSubscriptionSettings } from "@/features/settings/hooks/useSubscriptionSettings";
 
 type Props = Pick<

@@ -11,10 +11,10 @@ import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { addDogDialogOpenAtom } from "@/features/dogs/atoms/addDogDialogOpenAtom";
-import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
+import { addDogDialogOpenAtom } from "@/entities/dog/atoms/addDogDialogOpenAtom";
+import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
+import { eventsKey } from "@/entities/event/api/eventsQueryOptions";
 
-import { eventsKey } from "../api/eventsQueryOptions";
 import { ScheduleExerciseDialog } from "./ScheduleExerciseDialog";
 
 const state = vi.hoisted(() => ({

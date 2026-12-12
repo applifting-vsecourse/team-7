@@ -3,11 +3,13 @@ import { Avatar, buttonVariants } from "@heroui/react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
 import { initials } from "@/lib/initials";
 
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
-
-import { type SharedDog, sharedAvatarUrl } from "../api/shareQueryOptions";
+import {
+  type SharedDog,
+  sharedAvatarUrl,
+} from "@/features/sharing/api/shareQueryOptions";
 
 /**
  * Figma "Identity ribbon": says the page is a read-only record and who shares

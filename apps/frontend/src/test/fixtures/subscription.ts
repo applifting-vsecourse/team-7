@@ -1,4 +1,4 @@
-import type { Subscription } from "@/features/settings/api/subscriptionQueryOptions";
+import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
 
 export function createPlusSubscription(
   overrides: Partial<Subscription> = {},

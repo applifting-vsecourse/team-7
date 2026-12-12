@@ -4,11 +4,10 @@ import { parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
+import { type Dog } from "@/entities/dog/api/dogsQueryOptions";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
+import { useDogMeta } from "@/entities/dog/hooks/useDogMeta";
 
-import { type Dog } from "@/features/dogs/api/dogsQueryOptions";
-import { useDogMeta } from "@/features/dogs/hooks/useDogMeta";
-
-import { DogAvatar } from "./DogAvatar";
 import { RestoreDogButton } from "./RestoreDogButton";
 
 export function ArchivedDogCard({ dog }: { dog: Dog }) {

@@ -1,12 +1,11 @@
 import type { TFunction } from "i18next";
 
-import { pluralForm } from "@/lib/plural";
-
 import type {
   DisciplineGroup,
   DisciplineItem,
-} from "@/features/disciplines/hooks/useDisciplineGroups";
-import type { DogProfile } from "@/features/dogs/api/dogProfileQueryOptions";
+} from "@/entities/discipline/hooks/useDisciplineGroups";
+import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
+import { pluralForm } from "@/lib/plural";
 
 export const CUSTOM = "custom";
 

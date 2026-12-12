@@ -1,14 +1,14 @@
 import { useRef } from "react";
-import type { DogDiscipline } from "../api/dogProfileQueryOptions";
 import { ChevronRight, CircleCheck, Clock } from "@gravity-ui/icons";
 import { Chip, Separator } from "@heroui/react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+import type { DogDiscipline } from "@/entities/dog/api/dogProfileQueryOptions";
+import { displayRate } from "@/entities/dog/lib/displayRate";
 import { openMorph, reopenedMorph } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { displayRate } from "../lib/displayRate";
 import { AverageRating } from "./AverageRating";
 import { LastTraining } from "./LastTraining";
 

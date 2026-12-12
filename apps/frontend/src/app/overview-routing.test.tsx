@@ -10,12 +10,11 @@ import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
 import { ThemeController } from "@/hooks/useTheme";
 import { api } from "@/lib/api-client";
 import { routeTree } from "@/routeTree.gen";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
-
-import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
 
 const state = vi.hoisted(() => ({
   signedIn: false,

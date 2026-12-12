@@ -8,11 +8,10 @@ import { AuthLayout } from "@/components/AuthLayout";
 import { pendingConsentOptions } from "@/features/auth/api/registrationConsent";
 import { RegistrationConsent } from "@/features/auth/components/RegistrationConsent";
 import { useRegistrationConsent } from "@/features/auth/hooks/useRegistrationConsent";
-
 import {
   useCancelRegistration,
   useCompleteRegistration,
-} from "../hooks/useRegistrationMutations";
+} from "@/features/auth/hooks/useRegistrationMutations";
 
 export function CompleteRegistration() {
   const { t } = useTranslation();

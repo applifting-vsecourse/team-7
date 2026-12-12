@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
-import { signOut } from "../api/authMutations";
+import { signOut } from "@/features/auth/api/authMutations";
 
 export function useSignOutToReauthenticate() {
   const client = useQueryClient();

@@ -1,13 +1,14 @@
-import type { ExerciseStatus, GoalStatus } from "../schemas/statusSchema";
-
-import { api } from "@/lib/api-client";
-import { dogDisciplinePath, type GoalSelection } from "@/lib/api/dogSelection";
-
-import { savedItemSchema } from "@/features/disciplines/api/disciplinesQueryOptions";
+import { savedItemSchema } from "@/entities/discipline/api/disciplinesQueryOptions";
 import {
   categoryOf,
   type LibraryItemValues,
-} from "@/features/disciplines/schemas/libraryItemSchema";
+} from "@/entities/discipline/schemas/libraryItemSchema";
+import type {
+  ExerciseStatus,
+  GoalStatus,
+} from "@/entities/dog/schemas/statusSchema";
+import { api } from "@/lib/api-client";
+import { dogDisciplinePath, type GoalSelection } from "@/lib/api/dogSelection";
 
 const goalPath = (dogId: string, disciplineId: string, goalId: string) =>
   `${dogDisciplinePath(dogId, disciplineId)}/goals/${encodeURIComponent(goalId)}`;

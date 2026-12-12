@@ -7,9 +7,8 @@ import { useTranslation } from "react-i18next";
 import { ROUTES } from "@/app/routes";
 
 import { authSessionQueryOptions } from "@/features/auth/api/authSessionQueryOptions";
+import { useSendVerificationEmail } from "@/features/auth/hooks/useRegistrationMutations";
 import { toNavigationOptions } from "@/features/auth/lib/redirect";
-
-import { useSendVerificationEmail } from "../hooks/useRegistrationMutations";
 
 export function VerifyEmailPrompt({
   redirectTo = ROUTES.overview,

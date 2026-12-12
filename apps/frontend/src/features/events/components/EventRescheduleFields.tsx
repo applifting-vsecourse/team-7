@@ -2,7 +2,8 @@ import { Alert } from "@heroui/react";
 import { format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
+
 import type { useEventRescheduleForm } from "@/features/events/hooks/useEventRescheduleForm";
 
 import { RepeatFields } from "./RepeatFields";

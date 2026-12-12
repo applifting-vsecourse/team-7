@@ -1,16 +1,15 @@
 import { useRef } from "react";
-import type { DisciplineItem } from "../hooks/useDisciplineGroups";
 import { ChevronRight, Flag, ListUl, Plus } from "@gravity-ui/icons";
 import { Alert, Button, Separator } from "@heroui/react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
+import type { DisciplineItem } from "@/entities/discipline/hooks/useDisciplineGroups";
+import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
 import { openMorph, reopenedMorph } from "@/lib/motion";
 import { pluralForm } from "@/lib/plural";
-
-import type { Dog } from "@/features/dogs/api/dogsQueryOptions";
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
 
 // Stretches the title over the card so the whole card opens the detail;
 // the "Add to a dog" button sits above it.

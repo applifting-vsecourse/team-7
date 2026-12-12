@@ -3,13 +3,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-
 import {
   dogShareQueryOptions,
   revokeDogShare,
   type DogShare,
   sharedKey,
-} from "../api/shareQueryOptions";
+} from "@/features/sharing/api/shareQueryOptions";
 
 /** Stops sharing the dog: the link dies at once and a later share gets a new one. */
 export function useRevokeDogShare(dogId: string) {

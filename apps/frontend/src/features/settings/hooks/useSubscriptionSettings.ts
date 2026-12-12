@@ -7,9 +7,9 @@ import {
   applySubscription,
   subscriptionQueryOptions,
   type SubscriptionAction,
-} from "@/features/settings/api/subscriptionQueryOptions";
-import { type BillingPeriod } from "@/features/subscription/components/PlanOptions";
-import { useUpdateSubscription } from "@/features/subscription/hooks/useSubscriptionMutations";
+} from "@/entities/subscription/api/subscriptionQueryOptions";
+import { type BillingPeriod } from "@/entities/subscription/components/PlanOptions";
+import { useUpdateSubscription } from "@/entities/subscription/hooks/useSubscriptionMutations";
 
 export function useSubscriptionSettings(userId: string) {
   const { t } = useTranslation();

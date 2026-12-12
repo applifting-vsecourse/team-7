@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { subscriptionError } from "@/features/subscription/hooks/subscriptionError";
+import { subscriptionError } from "@/entities/subscription/hooks/subscriptionError";
 
 import { api } from "./api-client";
 
