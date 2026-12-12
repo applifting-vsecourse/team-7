@@ -1,5 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
-import { ApiPropertyOptional } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import type {
   DogDetails,
   DogDisciplineProgress,

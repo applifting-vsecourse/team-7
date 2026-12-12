@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
-import { OnboardingStatus } from "@/generated/prisma/client";
+import type { OnboardingStatus } from "@/modules/onboarding/domain/onboarding-status";
 import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import { subscriptionAccess } from "@/shared/subscription/subscription-access";
 

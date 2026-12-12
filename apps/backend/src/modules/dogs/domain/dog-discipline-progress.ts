@@ -1,6 +1,6 @@
 import type { DogDisciplineProgress } from "@/modules/dogs/domain/dog-details";
-import { successRate } from "@/modules/overview/domain/training-stats";
 import type { DogGoalStatus } from "@/shared/domain/dog-training-status";
+import { successRate } from "@/shared/domain/success-rate";
 
 type ProgressInput = {
   disciplines: {

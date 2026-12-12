@@ -185,27 +185,28 @@ export default defineConfig({
       },
     },
     {
-      "files": [
+      files: [
         "apps/backend/src/**/*.controller.ts",
-        "apps/backend/src/**/*.dto.ts"
+        "apps/backend/src/**/*.dto.ts",
       ],
-      "rules": {
+      rules: {
         "no-restricted-imports": [
           "error",
           {
-            "patterns": [
+            patterns: [
               {
-                "regex": "^\\.\\./",
-                "message": "Use the @/ alias instead of parent-relative imports."
+                regex: "^\\.\\./",
+                message: "Use the @/ alias instead of parent-relative imports.",
               },
               {
-                "group": ["@/core/prisma/*"],
-                "message": "Controllers call a service; Prisma belongs in services."
-              }
-            ]
-          }
-        ]
-      }
-    }
+                group: ["@/core/prisma/*"],
+                message:
+                  "Controllers call a service; Prisma belongs in services.",
+              },
+            ],
+          },
+        ],
+      },
+    },
   ],
 });
