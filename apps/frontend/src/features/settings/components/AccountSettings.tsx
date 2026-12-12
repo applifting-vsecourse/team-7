@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -9,9 +10,14 @@ import { DeleteAccountSettings } from "./DeleteAccountSettings";
 import { PasswordSettings } from "./PasswordSettings";
 import { ProfileSettings } from "./ProfileSettings";
 import { SettingsContent } from "./SettingsContent";
-import { SubscriptionSettings } from "./SubscriptionSettings";
 
-export function AccountSettings({ userId }: { userId: string }) {
+export function AccountSettings({
+  userId,
+  subscription,
+}: {
+  userId: string;
+  subscription: ReactNode;
+}) {
   const { t } = useTranslation();
   const session = useQuery(authSessionQueryOptions());
   const accounts = useQuery(userAccountsQueryOptions(userId));
@@ -46,7 +52,7 @@ export function AccountSettings({ userId }: { userId: string }) {
   return (
     <div className="flex w-full max-w-settings flex-col gap-12">
       <ProfileSettings user={session.data.user} hasPassword={hasPassword} />
-      <SubscriptionSettings userId={userId} />
+      {subscription}
       {hasPassword && <PasswordSettings />}
       <SettingsContent userId={userId} />
       <DeleteAccountSettings

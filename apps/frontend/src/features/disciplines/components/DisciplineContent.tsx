@@ -8,11 +8,11 @@ import { DeleteDialog } from "@/components/DeleteDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { PresenceItem, PresenceList } from "@/components/PresenceList";
 import type { DisciplineDetail } from "@/entities/discipline/api/disciplinesQueryOptions";
-import { useDeleteDiscipline } from "@/entities/discipline/hooks/useLibraryMutations";
 import { pluralForm } from "@/lib/plural";
 import { transitionName } from "@/lib/utils";
 
 import { useDialogState } from "@/features/disciplines/hooks/useDialogState";
+import { useDeleteDiscipline } from "@/features/disciplines/hooks/useLibraryMutations";
 
 import { AssignDogDialog } from "./AssignDogDialog";
 import { DisciplineDogs } from "./DisciplineDogs";

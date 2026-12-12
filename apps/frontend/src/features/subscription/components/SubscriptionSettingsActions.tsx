@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
 
-import type { useSubscriptionSettings } from "@/features/settings/hooks/useSubscriptionSettings";
+import type { useSubscriptionSettings } from "@/features/subscription/hooks/useSubscriptionSettings";
 
 type Props = Pick<
   ReturnType<typeof useSubscriptionSettings>,

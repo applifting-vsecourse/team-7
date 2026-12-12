@@ -9,14 +9,14 @@ import type {
   Exercise,
   Goal,
 } from "@/entities/discipline/api/disciplinesQueryOptions";
-import {
-  useDeleteExercise,
-  useReorderExercises,
-} from "@/entities/discipline/hooks/useLibraryMutations";
-import { moveIds, sortByIds } from "@/entities/discipline/lib/exerciseOrder";
 import { cn } from "@/lib/utils";
 
 import { useDialogState } from "@/features/disciplines/hooks/useDialogState";
+import {
+  useDeleteExercise,
+  useReorderExercises,
+} from "@/features/disciplines/hooks/useLibraryMutations";
+import { moveIds, sortByIds } from "@/features/disciplines/lib/exerciseOrder";
 
 import { ExerciseRow } from "./ExerciseRow";
 import { ExerciseDialog } from "./LibraryDialogs";

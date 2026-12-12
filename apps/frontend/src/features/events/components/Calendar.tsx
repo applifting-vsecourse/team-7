@@ -1,12 +1,12 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { CalendarProps } from "@/components/events/CalendarProps";
 import {
   PresenceItem,
   PresenceList,
   PresenceSection,
 } from "@/components/PresenceList";
-import type { CalendarProps } from "@/entities/event/CalendarProps";
 import { cn } from "@/lib/utils";
 
 import { Event } from "./Event";

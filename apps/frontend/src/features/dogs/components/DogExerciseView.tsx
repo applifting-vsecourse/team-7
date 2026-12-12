@@ -3,10 +3,10 @@ import { Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import type { ExerciseProgressProps } from "@/components/events/ExerciseProgressProps";
 import { ExerciseSteps } from "@/components/ExerciseSteps";
 import type { DogExerciseDetail } from "@/entities/dog/api/dogExerciseQueryOptions";
 import { isPlannable } from "@/entities/dog/lib/exerciseStatus";
-import type { ExerciseProgressProps } from "@/entities/event/ExerciseProgressProps";
 
 import { useDogExerciseActions } from "@/features/dogs/hooks/useDogExerciseActions";
 import { exerciseSchedulingHint } from "@/features/dogs/lib/dogExerciseDetail";

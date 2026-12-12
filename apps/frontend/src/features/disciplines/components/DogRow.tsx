@@ -4,11 +4,11 @@ import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "@/components/DeleteDialog";
 import { PresenceItem } from "@/components/PresenceList";
 import type { DisciplineDog } from "@/entities/discipline/api/disciplinesQueryOptions";
-import { useRemoveDiscipline } from "@/entities/discipline/hooks/useLibraryMutations";
 import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
 import { DogAvatar } from "@/entities/dog/components/DogAvatar";
 
 import { useDialogState } from "@/features/disciplines/hooks/useDialogState";
+import { useRemoveDiscipline } from "@/features/disciplines/hooks/useLibraryMutations";
 
 import { type Totals, DogProgress } from "./DogProgress";
 import { ItemMenu } from "./ItemMenu";

@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 
 import { DeleteDialog } from "@/components/DeleteDialog";
 import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
-import { useDeleteGoal } from "@/entities/discipline/hooks/useLibraryMutations";
 
 import { useDialogState } from "@/features/disciplines/hooks/useDialogState";
+import { useDeleteGoal } from "@/features/disciplines/hooks/useLibraryMutations";
 
 import { ExerciseList } from "./ExerciseList";
 import { ItemMenu } from "./ItemMenu";

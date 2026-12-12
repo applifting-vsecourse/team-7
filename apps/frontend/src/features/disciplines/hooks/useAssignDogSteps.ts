@@ -1,14 +1,11 @@
 import { useState } from "react";
+import type { useAssignDiscipline, AssignedGoal } from "./useLibraryMutations";
 import { toast } from "@heroui/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
 import type { DisciplineDetail } from "@/entities/discipline/api/disciplinesQueryOptions";
-import type {
-  useAssignDiscipline,
-  AssignedGoal,
-} from "@/entities/discipline/hooks/useLibraryMutations";
 import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
 import { useDogs } from "@/entities/dog/hooks/useDogs";
 import {

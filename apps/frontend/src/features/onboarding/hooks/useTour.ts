@@ -10,14 +10,14 @@ import {
   onboardingKey,
   onboardingQueryOptions,
 } from "@/entities/onboarding/api/onboardingQueryOptions";
-import { canAddToHomeScreen } from "@/entities/onboarding/lib/install";
+
+import { useSession } from "@/features/auth/hooks/useSession";
+import { canAddToHomeScreen } from "@/features/onboarding/lib/install";
 import {
   STEP_IDS,
   type StepId,
   tourSteps,
-} from "@/entities/onboarding/lib/steps";
-
-import { useSession } from "@/features/auth/hooks/useSession";
+} from "@/features/onboarding/lib/steps";
 
 import {
   onboardingUpdateKey,

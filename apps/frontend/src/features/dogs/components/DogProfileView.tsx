@@ -5,12 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { addWeeks, startOfWeek } from "date-fns";
 import { useTranslation } from "react-i18next";
 
+import type { DogShareSlots } from "@/components/DogShareSlots";
 import { DoneSection } from "@/components/DoneSection";
 import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
 import { DogStat } from "@/entities/dog/components/DogStat";
-import type { DogShareSlots } from "@/entities/dog/DogShareSlots";
 import { eventsQueryOptions } from "@/entities/event/api/eventsQueryOptions";
-import { useTour } from "@/entities/onboarding/hooks/useTour";
+import { useTourActions } from "@/hooks/useTourActions";
 import { pluralForm } from "@/lib/plural";
 
 import { useSession } from "@/features/auth/hooks/useSession";
@@ -41,7 +41,7 @@ export function DogProfileView({
   const [dialog, setDialog] = useState<"library" | "create" | "tour" | null>(
     null,
   );
-  const tour = useTour();
+  const tour = useTourActions();
   const active = dog.disciplines.filter((item) => !isDisciplineDone(item));
   const done = dog.disciplines.filter(isDisciplineDone);
   const total = dog.disciplines.reduce(
@@ -61,7 +61,7 @@ export function DogProfileView({
         onLibrary={() => setDialog("library")}
         onCreate={() => setDialog("create")}
         onPress={
-          tour.step === "assignDiscipline" ? () => setDialog("tour") : undefined
+          tour.isAssigningDiscipline ? () => setDialog("tour") : undefined
         }
       />
     );

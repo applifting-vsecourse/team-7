@@ -8,7 +8,6 @@ import { z } from "zod";
 
 import Layout from "@/components/Layout";
 import { Sidebar } from "@/components/Sidebar";
-import { useTour } from "@/entities/onboarding/hooks/useTour";
 
 import { requireVerifiedSession } from "@/features/auth/lib/require-session";
 import { DogFilter } from "@/features/dogs/components/DogFilter";
@@ -22,6 +21,7 @@ import { MonthlyCalendar } from "@/features/events/components/MonthlyCalendar";
 import { ScheduleExerciseDialog } from "@/features/events/components/ScheduleExerciseDialog";
 import { WeeklyCalendar } from "@/features/events/components/WeeklyCalendar";
 import { periodTransition } from "@/features/events/lib/periodTransition";
+import { useTour } from "@/features/onboarding/hooks/useTour";
 
 // Invalid values fall back to the defaults instead of an error page.
 const calendarSearchSchema = z.object({

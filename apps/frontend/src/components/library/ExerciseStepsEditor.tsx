@@ -5,13 +5,13 @@ import { DropIndicator, GridList, useDragAndDrop } from "react-aria-components";
 import { type Control, useFieldArray, useFormState } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { stepDropIndex } from "@/entities/discipline/lib/stepOrder";
 import type { LibraryItemValues } from "@/entities/discipline/schemas/libraryItemSchema";
 import { translateMessage } from "@/i18n/messages";
 import { MAX_STEPS, newStepId } from "@/lib/exerciseSteps";
 import { cn } from "@/lib/utils";
 
 import { ExerciseStepRow } from "./ExerciseStepRow";
+import { stepDropIndex } from "./stepOrder";
 
 export function ExerciseStepsEditor({
   control,

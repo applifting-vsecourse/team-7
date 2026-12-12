@@ -2,8 +2,8 @@ import { CircleXmark } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import type { useSubscriptionSettings } from "@/features/settings/hooks/useSubscriptionSettings";
-import { subscriptionDate } from "@/features/settings/lib/subscriptionSettings";
+import type { useSubscriptionSettings } from "@/features/subscription/hooks/useSubscriptionSettings";
+import { subscriptionDate } from "@/features/subscription/lib/subscriptionSettings";
 
 import { SubscriptionPaymentFields } from "./SubscriptionPaymentFields";
 import { SubscriptionSaveError } from "./SubscriptionSaveError";

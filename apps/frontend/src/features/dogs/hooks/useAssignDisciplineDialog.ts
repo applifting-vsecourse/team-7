@@ -4,14 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { disciplineQueryOptions } from "@/entities/discipline/api/disciplinesQueryOptions";
+import { useCopyCatalogDiscipline } from "@/entities/discipline/hooks/useCopyCatalogDiscipline";
 import { useDisciplineGroups } from "@/entities/discipline/hooks/useDisciplineGroups";
-import { useCopyCatalogDiscipline } from "@/entities/discipline/hooks/useLibraryMutations";
 import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
-import { useTour } from "@/entities/onboarding/hooks/useTour";
 import {
   useSubscription,
   usePlusOffer,
 } from "@/entities/subscription/hooks/useSubscription";
+import { useTourActions } from "@/hooks/useTourActions";
 import type { GoalSelection } from "@/lib/api/dogSelection";
 
 import { useSession } from "@/features/auth/hooks/useSession";
@@ -56,7 +56,7 @@ export function useAssignDisciplineDialog({
     } else setSelection(next);
   };
   const [step, setStep] = useState(initialDisciplineId ? 2 : 1);
-  const tour = useTour();
+  const tour = useTourActions();
   const [picked, setPicked] = useState(initialDisciplineId ?? "");
   const [selection, setSelection] = useState<GoalSelection[]>([]);
   const disciplines = useDisciplineGroups();

@@ -11,13 +11,13 @@ import { useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes.ts";
-import { useTour } from "@/entities/onboarding/hooks/useTour";
-import { canAddToHomeScreen } from "@/entities/onboarding/lib/install";
 import { initials } from "@/lib/initials";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { installGuideOpenAtom } from "@/features/onboarding/atoms/installGuideOpenAtom";
+import { useTour } from "@/features/onboarding/hooks/useTour";
+import { canAddToHomeScreen } from "@/features/onboarding/lib/install";
 
 const DropdownLink = createLink(Dropdown.Item);
 

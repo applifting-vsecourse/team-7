@@ -2,8 +2,9 @@ import { Circle, CircleCheck, Compass } from "@gravity-ui/icons";
 import { Alert, Button, CloseButton } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { useTour } from "@/entities/onboarding/hooks/useTour";
 import { cn } from "@/lib/utils";
+
+import { useTour } from "@/features/onboarding/hooks/useTour";
 
 /**
  * Figma O12 "Karta Začínáme": shown on the overview after the tour was left

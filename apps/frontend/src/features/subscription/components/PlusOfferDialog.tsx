@@ -13,11 +13,10 @@ import { useTranslation } from "react-i18next";
 
 import { type Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
 import { type PlusOffer } from "@/entities/subscription/atoms/plusOfferAtom";
-import {
-  PlanOptions,
-  type BillingPeriod,
-} from "@/entities/subscription/components/PlanOptions";
-import { useUpdateSubscription } from "@/entities/subscription/hooks/useSubscriptionMutations";
+
+import { useUpdateSubscription } from "@/features/subscription/hooks/useSubscriptionMutations";
+
+import { PlanOptions, type BillingPeriod } from "./PlanOptions";
 
 export function PlusOfferDialog({
   offer,

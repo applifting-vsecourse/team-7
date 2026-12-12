@@ -15,13 +15,13 @@ import { useTranslation } from "react-i18next";
 import type { z } from "zod";
 
 import { PasswordInput } from "@/components/PasswordInput";
+import { SettingsSectionHeader } from "@/components/SettingsSectionHeader";
 import { messageSelectors, translateMessage } from "@/i18n/messages";
 
 import { useChangePassword } from "@/features/auth/hooks/useChangePassword";
 import { changePasswordSchema } from "@/features/settings/schemas/accountSettingsSchema";
 
 import { SettingsError } from "./SettingsError";
-import { SettingsSectionHeader } from "./SettingsSectionHeader";
 
 export function PasswordSettings() {
   const { t } = useTranslation();

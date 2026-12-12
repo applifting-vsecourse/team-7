@@ -3,12 +3,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
-import { LibraryItemDialog } from "@/entities/discipline/components/LibraryItemDialog";
+import { LibraryItemDialog } from "@/components/library/LibraryItemDialog";
 import { useCatalog } from "@/entities/discipline/hooks/useCatalog";
+
 import {
   useCreateDiscipline,
   useUpdateDiscipline,
-} from "@/entities/discipline/hooks/useLibraryMutations";
+} from "@/features/disciplines/hooks/useLibraryMutations";
 
 import { type DialogState } from "./libraryDialogState";
 

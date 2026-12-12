@@ -9,7 +9,7 @@ import { dogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
 import { addDogDialogOpenAtom } from "@/entities/dog/atoms/addDogDialogOpenAtom";
 import { isPlannable } from "@/entities/dog/lib/exerciseStatus";
 import { planningExercisesQueryOptions } from "@/entities/event/api/eventsQueryOptions";
-import { useTour } from "@/entities/onboarding/hooks/useTour";
+import { useTourActions } from "@/hooks/useTourActions";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import {
@@ -41,7 +41,7 @@ export function useScheduleExerciseDialog({
   initialExerciseId,
 }: ScheduleExerciseDialogProps) {
   const { user } = useSession();
-  const tour = useTour();
+  const tour = useTourActions();
   const [today] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [step, setStep] = useState(initialDogId ? 2 : 1);
   // Figma L1/L2: an own exercise (3 steps) or a lesson with a trainer (2 steps).

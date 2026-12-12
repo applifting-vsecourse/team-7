@@ -1,5 +1,6 @@
-import type { useTour } from "@/entities/onboarding/hooks/useTour";
-import { STEPS } from "@/entities/onboarding/lib/steps";
+import type { useTour } from "@/features/onboarding/hooks/useTour";
+
+import { STEPS } from "./steps";
 
 export function tourTarget(
   tour: ReturnType<typeof useTour>,

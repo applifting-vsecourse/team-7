@@ -2,10 +2,9 @@ import type { ReactNode } from "react";
 import { Button } from "@heroui/react";
 import type { TFunction } from "i18next";
 
-import type { homeScreenBrowser } from "@/entities/onboarding/lib/install";
-import type { Step, StepId } from "@/entities/onboarding/lib/steps";
-
 import type { useOnboardingTour } from "@/features/onboarding/hooks/useOnboardingTour";
+import type { homeScreenBrowser } from "@/features/onboarding/lib/install";
+import type { Step, StepId } from "@/features/onboarding/lib/steps";
 import type { TourBubble } from "@/features/onboarding/lib/tourSpotlight";
 
 type Options = Pick<
