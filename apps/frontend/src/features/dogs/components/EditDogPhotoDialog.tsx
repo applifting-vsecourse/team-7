@@ -1,14 +1,16 @@
 import { useState } from "react";
-import type { DogPhoto } from "../api/dogPhotos";
-import type { Dog } from "../api/dogsQueryOptions";
 import { Button, Form, Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
+
+import type { DogPhoto } from "@/features/dogs/api/dogPhotos";
 import {
   useRemoveDogPhoto,
   useUpdateDogPhoto,
-} from "../hooks/useDogPhotoMutations";
-import { DogAvatar } from "./DogAvatar";
+} from "@/features/dogs/hooks/useDogPhotoMutations";
+
 import { DogPhotoPicker } from "./DogPhotoPicker";
 
 export function EditDogPhotoDialog({

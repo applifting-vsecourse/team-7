@@ -1,8 +1,8 @@
-import type { ScheduledEvent } from "../api/eventsQueryOptions";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
 
 import { TrainingHistoryDialog } from "./TrainingHistoryDialog";

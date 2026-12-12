@@ -1,7 +1,8 @@
 import { Button, Separator } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
+import { useGoogleSignIn } from "@/features/auth/hooks/useGoogleSignIn";
+
 import { GoogleIcon } from "./GoogleIcon";
 
 type GoogleSignInProps = {

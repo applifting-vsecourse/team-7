@@ -1,5 +1,6 @@
-import { isPlannable } from "@/features/dogs/lib/exerciseStatus";
-import type { PlanningExercise } from "@/features/events/api/eventsQueryOptions";
+import { isPlannable } from "@/entities/dog/lib/exerciseStatus";
+import type { PlanningExercise } from "@/entities/event/api/eventsQueryOptions";
+
 import type { ScheduleValues } from "@/features/events/schemas/scheduleSchema";
 
 import { recurrenceDates } from "./recurrence";

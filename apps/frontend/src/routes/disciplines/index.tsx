@@ -10,6 +10,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { requireVerifiedSession } from "@/features/auth/lib/require-session";
 import { DisciplineList } from "@/features/disciplines/components/DisciplineList";
 import { DisciplineDialog } from "@/features/disciplines/components/LibraryDialogs";
+import { AssignToDog } from "@/features/dogs/components/AssignToDog";
 
 export const Route = createFileRoute("/disciplines/")({
   beforeLoad: requireVerifiedSession,
@@ -52,7 +53,7 @@ function DisciplinesPage() {
             {t(($) => $.disciplines.newDiscipline)}
           </Button>
         </div>
-        <DisciplineList />
+        <DisciplineList AssignToDog={AssignToDog} />
       </section>
       <DisciplineDialog isOpen={isCreating} onOpenChange={setIsCreating} />
     </Layout>

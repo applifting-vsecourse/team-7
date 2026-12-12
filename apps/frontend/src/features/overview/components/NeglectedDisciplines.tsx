@@ -1,27 +1,34 @@
-import { useState } from "react";
-import type { NeglectedDiscipline } from "../api/overviewQueryOptions";
+import { type ComponentType, useState } from "react";
 import { ChevronDown } from "@gravity-ui/icons";
 import { Alert, Button, CloseButton } from "@heroui/react";
 import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
 import { PresenceItem, PresenceList } from "@/components/PresenceList";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
 import { pluralForm } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
-import { ScheduleExerciseDialog } from "@/features/events/components/ScheduleExerciseDialog";
+import type { NeglectedDiscipline } from "@/features/overview/api/overviewQueryOptions";
+import { dismissedNeglectedWeekAtom } from "@/features/overview/atoms/dismissedNeglectedWeekAtom";
 
-import { dismissedNeglectedWeekAtom } from "../atoms/dismissedNeglectedWeekAtom";
+export type ScheduleDialog = ComponentType<{
+  date: Date;
+  initialDogId: string;
+  initialDisciplineId: string;
+  onClose: () => void;
+}>;
 
 const visibleRows = 3;
 
 // Figma "Upozornění · Disciplíny bez cvičení" (648:8653), spec 667:20329.
 export function NeglectedDisciplines({
+  ScheduleExerciseDialog,
   items,
   weekStart,
 }: {
+  ScheduleExerciseDialog: ScheduleDialog;
   items: NeglectedDiscipline[];
   weekStart: string;
 }) {

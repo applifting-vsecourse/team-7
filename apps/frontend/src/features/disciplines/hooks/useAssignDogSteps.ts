@@ -1,23 +1,20 @@
 import { useState } from "react";
+import type { useAssignDiscipline, AssignedGoal } from "./useLibraryMutations";
 import { toast } from "@heroui/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
-import { pluralForm } from "@/lib/plural";
-
-import { useSession } from "@/features/auth/hooks/useSession";
-import type { DisciplineDetail } from "@/features/disciplines/api/disciplinesQueryOptions";
-import type {
-  useAssignDiscipline,
-  AssignedGoal,
-} from "@/features/disciplines/hooks/useLibraryMutations";
-import type { Dog } from "@/features/dogs/api/dogsQueryOptions";
-import { useDogs } from "@/features/dogs/hooks/useDogs";
+import type { DisciplineDetail } from "@/entities/discipline/api/disciplinesQueryOptions";
+import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
+import { useDogs } from "@/entities/dog/hooks/useDogs";
 import {
   usePlusOffer,
   useSubscription,
-} from "@/features/subscription/hooks/useSubscription";
+} from "@/entities/subscription/hooks/useSubscription";
+import { pluralForm } from "@/lib/plural";
+
+import { useSession } from "@/features/auth/hooks/useSession";
 
 export function useAssignDogSteps(
   discipline: DisciplineDetail,

@@ -4,10 +4,9 @@ import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
 import { NavLink } from "@/components/NavLink";
+import { archivedDogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-
-import { archivedDogsQueryOptions } from "../api/dogsQueryOptions";
 
 /** Shown only while at least one dog is archived. */
 export function SidebarArchiveLink() {

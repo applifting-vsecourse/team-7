@@ -3,8 +3,8 @@ import { keyFromSelector } from "i18next";
 
 import { messageSelectors } from "@/i18n/messages";
 
-import { startGoogleSignIn } from "../api/authMutations";
-import { authErrorMessage } from "../lib/auth-error";
+import { startGoogleSignIn } from "@/features/auth/api/authMutations";
+import { authErrorMessage } from "@/features/auth/lib/auth-error";
 
 export function useGoogleSignIn(
   redirectTo: string,

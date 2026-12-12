@@ -1,4 +1,3 @@
-import type { DogProfile } from "./api/dogProfileQueryOptions";
 import { toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -11,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
 import { ThemeController } from "@/hooks/useTheme";
 import { routeTree } from "@/routeTree.gen";
 import { createPlusSubscription } from "@/test/fixtures/subscription";

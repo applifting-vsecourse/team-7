@@ -1,10 +1,11 @@
 import { Alert, Button, Modal, Radio, RadioGroup } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import type { DisciplineDetail } from "@/features/disciplines/api/disciplinesQueryOptions";
+import type { DisciplineDetail } from "@/entities/discipline/api/disciplinesQueryOptions";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
+
 import { useAssignDogSteps } from "@/features/disciplines/hooks/useAssignDogSteps";
 import type { useAssignDiscipline } from "@/features/disciplines/hooks/useLibraryMutations";
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
 
 import { AssignDogGoalsStep } from "./AssignDogGoalsStep";
 import { AssignDogMeta } from "./AssignDogMeta";

@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/lib/api-client";
 
-import { scheduledEventDragType } from "../lib/calendarDrag";
+import { scheduledEventDragType } from "@/features/events/lib/calendarDrag";
+
 import { WeeklyCalendar } from "./WeeklyCalendar";
 
 vi.mock("@/lib/api-client", () => ({

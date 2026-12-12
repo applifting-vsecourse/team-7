@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import type { EventProps } from "../components/Event";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, isBefore, startOfDay, parseISO } from "date-fns";
 import { useAtomValue } from "jotai";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
+import type { EventProps } from "@/components/events/EventProps";
+import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
+import { eventsQueryOptions } from "@/entities/event/api/eventsQueryOptions";
 
-import { eventsQueryOptions } from "../api/eventsQueryOptions";
+import { useSession } from "@/features/auth/hooks/useSession";
 
 // Stepping through periods revisits neighbours; don't refetch them every step.
 const NEIGHBOUR_STALE_MS = 30_000;

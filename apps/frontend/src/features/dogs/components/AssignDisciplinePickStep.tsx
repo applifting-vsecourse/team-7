@@ -1,10 +1,11 @@
 import { Accordion } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import { QueryFeedback } from "@/components/QueryFeedback";
+
 import type { useAssignDisciplineDialog } from "@/features/dogs/hooks/useAssignDisciplineDialog";
 
 import { DisciplineOptions } from "./DisciplineOptions";
-import { QueryFeedback } from "./QueryFeedback";
 
 type Props = Pick<
   ReturnType<typeof useAssignDisciplineDialog>,

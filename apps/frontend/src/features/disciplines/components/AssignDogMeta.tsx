@@ -1,9 +1,8 @@
 import { useTranslation } from "react-i18next";
 
+import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
+import { dogAge } from "@/entities/dog/lib/dogAge";
 import { pluralForm } from "@/lib/plural";
-
-import type { Dog } from "@/features/dogs/api/dogsQueryOptions";
-import { dogAge } from "@/features/dogs/lib/dogAge";
 export function AssignDogMeta({ dog }: { dog: Dog }) {
   const { t } = useTranslation();
   const age = dogAge(dog.birthDate);

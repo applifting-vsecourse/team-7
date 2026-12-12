@@ -141,7 +141,7 @@ running services and Chromium.
 
 ## Linting and formatting
 
-Oxlint uses the root `.oxlintrc.json` with the standard correctness category, built-in TypeScript/React/accessibility/import plugins, and app-specific overrides. Type-aware checks are provided by `oxlint-tsgolint`. Explicit rules retain TanStack Query/Router checks, promise handling, unsafe-type checks, import cycles, restricted imports, and backend explicit-return-type warnings. Generated clients, generated routes, and build output are excluded. This uses Oxlint's defaults rather than an exact copy of the old ESLint presets.
+Oxlint uses the root `oxlint.config.mts` with the standard correctness category, built-in TypeScript/React/accessibility/import plugins, and app-specific overrides. Type-aware checks are provided by `oxlint-tsgolint`. Explicit rules retain TanStack Query/Router checks, promise handling, unsafe-type checks, import cycles, restricted imports, and backend explicit-return-type warnings. Generated clients, generated routes, and build output are excluded. This uses Oxlint's defaults rather than an exact copy of the old ESLint presets.
 
 TanStack's ESLint-named plugins are loaded directly by Oxlint; there is no separate ESLint pass. The old custom feature/shared-layer boundaries, double-negation ban, boolean naming, and separate React deprecation/config/gating checks are no longer enforced. TypeScript checks unresolved imports; parent-relative import restrictions and backend DTO boundaries remain lint rules.
 

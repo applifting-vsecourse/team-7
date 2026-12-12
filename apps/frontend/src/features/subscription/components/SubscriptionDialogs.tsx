@@ -4,14 +4,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAtom, useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
+import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
 import {
   applySubscription,
   type Subscription,
-} from "@/features/settings/api/subscriptionQueryOptions";
-import { plusOfferAtom } from "@/features/subscription/atoms/plusOfferAtom";
-import { useSubscription } from "@/features/subscription/hooks/useSubscription";
+} from "@/entities/subscription/api/subscriptionQueryOptions";
+import { plusOfferAtom } from "@/entities/subscription/atoms/plusOfferAtom";
+import { useSubscription } from "@/entities/subscription/hooks/useSubscription";
+
+import { useSession } from "@/features/auth/hooks/useSession";
 
 import { ActiveDogDialog } from "./ActiveDogDialog";
 import { PlusOfferDialog } from "./PlusOfferDialog";

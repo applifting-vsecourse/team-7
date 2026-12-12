@@ -5,11 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import type { DogProfile } from "@/features/dogs/api/dogProfileQueryOptions";
-import type { DogShareSlots } from "@/features/dogs/components/DogHeader";
+import type { DogShareSlots } from "@/components/DogShareSlots";
+import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
 
-import { dogShareQueryOptions } from "../api/shareQueryOptions";
+import { useSession } from "@/features/auth/hooks/useSession";
+import { dogShareQueryOptions } from "@/features/sharing/api/shareQueryOptions";
+
 import { ShareDogDialog } from "./ShareDogDialog";
 
 /**

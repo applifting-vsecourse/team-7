@@ -1,27 +1,33 @@
-import { useState, type ReactNode } from "react";
+import { type ComponentType, useState, type ReactNode } from "react";
 import { Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import type { ExerciseProgressProps } from "@/components/events/ExerciseProgressProps";
 import { ExerciseSteps } from "@/components/ExerciseSteps";
+import type { DogExerciseDetail } from "@/entities/dog/api/dogExerciseQueryOptions";
+import { isPlannable } from "@/entities/dog/lib/exerciseStatus";
 
-import type { DogExerciseDetail } from "@/features/dogs/api/dogExerciseQueryOptions";
 import { useDogExerciseActions } from "@/features/dogs/hooks/useDogExerciseActions";
 import { exerciseSchedulingHint } from "@/features/dogs/lib/dogExerciseDetail";
-import { isPlannable } from "@/features/dogs/lib/exerciseStatus";
 
 import { DogExerciseBreadcrumbs } from "./DogExerciseBreadcrumbs";
 import { DogExerciseHeading } from "./DogExerciseHeading";
-import { ExerciseProgress } from "./ExerciseProgress";
 
 type Props = {
+  ExerciseProgress: ComponentType<ExerciseProgressProps>;
   detail: DogExerciseDetail;
   // When the data was fetched: the 30-day window moves with each refetch.
   updatedAt: number;
   renderSchedule: (date: Date, close: () => void) => ReactNode;
 };
 
-export function DogExerciseView({ detail, updatedAt, renderSchedule }: Props) {
+export function DogExerciseView({
+  ExerciseProgress,
+  detail,
+  updatedAt,
+  renderSchedule,
+}: Props) {
   const { t } = useTranslation();
   const today = new Date(updatedAt);
   const [scheduling, setScheduling] = useState(false);

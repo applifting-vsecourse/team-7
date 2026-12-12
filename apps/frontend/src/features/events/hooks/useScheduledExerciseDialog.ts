@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { isBefore, parseISO, startOfDay } from "date-fns";
 
-import type { Measurement } from "@/features/clicker/atoms/clickerAtom";
+import type { Measurement } from "@/entities/clicker/atoms/clickerAtom";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
+
 import type { EventScope } from "@/features/events/api/eventMutations";
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
 import {
   eventResultPayload,
   eventSchedulePayload,

@@ -3,9 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { subscriptionQueryOptions } from "@/entities/subscription/api/subscriptionQueryOptions";
 import { api } from "@/lib/api-client";
-
-import { subscriptionQueryOptions } from "@/features/settings/api/subscriptionQueryOptions";
 
 import { useRestoreDog } from "./useRestoreDog";
 

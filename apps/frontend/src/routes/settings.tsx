@@ -10,6 +10,7 @@ import { Sidebar } from "@/components/Sidebar";
 
 import { requireVerifiedSession } from "@/features/auth/lib/require-session";
 import { AccountSettings } from "@/features/settings/components/AccountSettings";
+import { SubscriptionSettings } from "@/features/subscription/components/SubscriptionSettings";
 
 export const Route = createFileRoute("/settings")({
   validateSearch: z.object({
@@ -50,7 +51,10 @@ function SettingsPage() {
             {t(($) => $.navigation.settings)}
           </h1>
         </div>
-        <AccountSettings userId={userId} />
+        <AccountSettings
+          subscription={<SubscriptionSettings userId={userId} />}
+          userId={userId}
+        />
       </section>
     </Layout>
   );

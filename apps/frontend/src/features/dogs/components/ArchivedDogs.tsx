@@ -2,14 +2,14 @@ import { Archive } from "@gravity-ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "@/components/EmptyState";
 import { PresenceItem, PresenceList } from "@/components/PresenceList";
+import { QueryFeedback } from "@/components/QueryFeedback";
+import { archivedDogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { EmptyState } from "@/features/disciplines/components/EmptyState";
 
-import { archivedDogsQueryOptions } from "../api/dogsQueryOptions";
 import { ArchivedDogCard } from "./ArchivedDogCard";
-import { QueryFeedback } from "./QueryFeedback";
 
 export function ArchivedDogs() {
   const { t } = useTranslation();

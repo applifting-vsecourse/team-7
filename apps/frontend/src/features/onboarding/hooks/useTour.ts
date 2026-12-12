@@ -4,16 +4,21 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-
 import {
   type Onboarding,
   type OnboardingPatch,
   onboardingKey,
   onboardingQueryOptions,
-} from "../api/onboardingQueryOptions";
-import { canAddToHomeScreen } from "../lib/install";
-import { STEP_IDS, type StepId, tourSteps } from "../lib/steps";
+} from "@/entities/onboarding/api/onboardingQueryOptions";
+
+import { useSession } from "@/features/auth/hooks/useSession";
+import { canAddToHomeScreen } from "@/features/onboarding/lib/install";
+import {
+  STEP_IDS,
+  type StepId,
+  tourSteps,
+} from "@/features/onboarding/lib/steps";
+
 import {
   onboardingUpdateKey,
   useUpdateOnboarding,

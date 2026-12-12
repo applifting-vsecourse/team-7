@@ -18,9 +18,8 @@ import { type z } from "zod";
 import { PasswordInput } from "@/components/PasswordInput";
 import { messageSelectors, translateMessage } from "@/i18n/messages";
 
+import { useResetPassword } from "@/features/auth/hooks/usePasswordResetMutations";
 import { passwordWithConfirmationSchema } from "@/features/auth/lib/password-schema";
-
-import { useResetPassword } from "../hooks/usePasswordResetMutations";
 
 const schema = passwordWithConfirmationSchema;
 

@@ -1,12 +1,9 @@
-import { z } from "zod";
-
-import { api } from "@/lib/api-client";
-
+import { savedItemSchema } from "@/entities/discipline/api/disciplinesQueryOptions";
 import {
   categoryOf,
   type LibraryItemValues,
-} from "../schemas/libraryItemSchema";
-import { savedItemSchema } from "./disciplinesQueryOptions";
+} from "@/entities/discipline/schemas/libraryItemSchema";
+import { api } from "@/lib/api-client";
 
 const path = (...segments: string[]) =>
   segments.map(encodeURIComponent).join("/");
@@ -43,20 +40,6 @@ export async function updateDiscipline({
       .patch(path("disciplines", id), { json: disciplineFields(values) })
       .json(),
   );
-}
-
-export async function copyCatalogDiscipline({
-  key,
-  lng,
-}: {
-  key: string;
-  lng: string;
-}) {
-  return savedItemSchema
-    .extend({ created: z.boolean() })
-    .parse(
-      await api.post(path("catalog", key, "copy"), { json: { lng } }).json(),
-    );
 }
 
 export async function deleteDiscipline(id: string) {

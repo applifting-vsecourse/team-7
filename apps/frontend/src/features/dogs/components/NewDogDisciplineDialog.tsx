@@ -1,12 +1,12 @@
-import type { DogProfile } from "../api/dogProfileQueryOptions";
 import { Alert } from "@heroui/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { LibraryItemDialog } from "@/features/disciplines/components/LibraryItemDialog";
-import { useCatalog } from "@/features/disciplines/hooks/useCatalog";
+import { LibraryItemDialog } from "@/components/library/LibraryItemDialog";
+import { useCatalog } from "@/entities/discipline/hooks/useCatalog";
+import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
 
-import { useCreateDogDiscipline } from "../hooks/useDogDisciplineMutations";
+import { useCreateDogDiscipline } from "@/features/dogs/hooks/useDogDisciplineMutations";
 
 export function NewDogDisciplineDialog({
   dog,

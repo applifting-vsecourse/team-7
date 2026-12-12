@@ -5,7 +5,7 @@ import {
   updateSubscription,
   type Subscription,
   type SubscriptionAction,
-} from "@/features/settings/api/subscriptionQueryOptions";
+} from "@/entities/subscription/api/subscriptionQueryOptions";
 
 type OnSaved = (saved: Subscription) => void | Promise<void>;
 

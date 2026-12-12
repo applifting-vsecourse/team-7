@@ -3,15 +3,15 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
+import { LibraryItemDialog } from "@/components/library/LibraryItemDialog";
+import { useCatalog } from "@/entities/discipline/hooks/useCatalog";
 
-import { useCatalog } from "@/features/disciplines/hooks/useCatalog";
 import {
   useCreateDiscipline,
   useUpdateDiscipline,
 } from "@/features/disciplines/hooks/useLibraryMutations";
 
 import { type DialogState } from "./libraryDialogState";
-import { LibraryItemDialog } from "./LibraryItemDialog";
 
 /** "Nová disciplína" / "Upravit disciplínu". A new discipline opens its detail. */
 export function DisciplineDialog({

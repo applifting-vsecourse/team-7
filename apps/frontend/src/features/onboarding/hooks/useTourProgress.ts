@@ -6,8 +6,8 @@ import { format, isSameWeek, parseISO } from "date-fns";
 import { useAtom } from "jotai";
 
 import { ROUTES } from "@/app/routes";
+import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
 
-import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
 import { STEPS, type Step } from "@/features/onboarding/lib/steps";
 
 type Options = {

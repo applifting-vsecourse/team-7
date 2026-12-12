@@ -1,4 +1,4 @@
-import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
+import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
 // Picked exercise IDs per goal; a goal without a key isn't picked. A picked
 // goal always has at least one exercise: a dog can't train a goal without any.
 export type Selection = Record<string, string[]>;

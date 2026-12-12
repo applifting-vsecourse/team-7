@@ -1,12 +1,12 @@
 import { useId } from "react";
-import type { DisciplineDog } from "../api/disciplinesQueryOptions";
 import { useTranslation } from "react-i18next";
 
 import { DogIcon } from "@/components/DogIcon";
 import { PresenceList } from "@/components/PresenceList";
+import type { DisciplineDog } from "@/entities/discipline/api/disciplinesQueryOptions";
+import { useDogs } from "@/entities/dog/hooks/useDogs";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { useDogs } from "@/features/dogs/hooks/useDogs";
 
 import { type Totals } from "./DogProgress";
 import { DogRow } from "./DogRow";

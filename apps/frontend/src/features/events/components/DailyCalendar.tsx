@@ -3,12 +3,12 @@ import { addDays, startOfDay, format, isSameDay } from "date-fns";
 import { useTranslation } from "react-i18next";
 
 import { PresenceItem, PresenceList } from "@/components/PresenceList";
+import { QueryFeedback } from "@/components/QueryFeedback";
 import { pluralForm } from "@/lib/plural";
 import { capitalizeFirst } from "@/lib/utils";
 
-import { QueryFeedback } from "@/features/dogs/components/QueryFeedback";
+import { useCalendarEvents } from "@/features/events/hooks/useCalendarEvents";
 
-import { useCalendarEvents } from "../hooks/useCalendarEvents";
 import { CalendarHeading } from "./CalendarHeading";
 import { CalendarNavigation } from "./CalendarNavigation";
 import { Event } from "./Event";

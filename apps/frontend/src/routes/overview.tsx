@@ -7,6 +7,8 @@ import { Sidebar } from "@/components/Sidebar";
 
 import { requireVerifiedSession } from "@/features/auth/lib/require-session";
 import { DogFilter } from "@/features/dogs/components/DogFilter";
+import { Calendar } from "@/features/events/components/Calendar";
+import { ScheduleExerciseDialog } from "@/features/events/components/ScheduleExerciseDialog";
 import { GettingStartedCard } from "@/features/onboarding/components/GettingStartedCard";
 import { OverviewContent } from "@/features/overview/components/OverviewContent";
 
@@ -38,7 +40,10 @@ function OverviewPage() {
         </div>
         <DogFilter />
         <GettingStartedCard />
-        <OverviewContent />
+        <OverviewContent
+          Calendar={Calendar}
+          ScheduleExerciseDialog={ScheduleExerciseDialog}
+        />
       </section>
     </Layout>
   );

@@ -8,12 +8,14 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+import { RatingStars } from "@/components/RatingStars";
+import { displayedExerciseStatus } from "@/entities/dog/lib/exerciseStatus";
 import { cn } from "@/lib/utils";
 
-import { displayedExerciseStatus } from "@/features/dogs/lib/exerciseStatus";
-import { RatingStars } from "@/features/events/components/RatingStars";
-
-import { type SharedExercise, type SharedGoal } from "../api/shareQueryOptions";
+import {
+  type SharedExercise,
+  type SharedGoal,
+} from "@/features/sharing/api/shareQueryOptions";
 
 /** Figma "Shared Exercise Row": status, latest result and note; opens SH4b. */
 export function SharedExerciseRow({

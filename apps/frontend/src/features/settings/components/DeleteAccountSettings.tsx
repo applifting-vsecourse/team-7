@@ -3,8 +3,9 @@ import { TrashBin } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import { SettingsSectionHeader } from "@/components/SettingsSectionHeader";
+
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
-import { SettingsSectionHeader } from "./SettingsSectionHeader";
 
 export function DeleteAccountSettings({
   userId,

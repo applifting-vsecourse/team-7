@@ -9,7 +9,11 @@ import {
 import { Label, Slider } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { dogPhotoCrop, drawDogPhoto, type DogPhoto } from "../api/dogPhotos";
+import {
+  dogPhotoCrop,
+  drawDogPhoto,
+  type DogPhoto,
+} from "@/features/dogs/api/dogPhotos";
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 

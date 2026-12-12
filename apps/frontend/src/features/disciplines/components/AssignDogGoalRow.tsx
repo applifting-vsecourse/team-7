@@ -1,9 +1,8 @@
 import { Checkbox, Description } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
 import { czechFrom, pluralForm } from "@/lib/plural";
-
-import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
 
 type Props = {
   goal: Goal;

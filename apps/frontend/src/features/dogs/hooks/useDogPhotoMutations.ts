@@ -1,11 +1,14 @@
-import type { DogPhoto } from "../api/dogPhotos";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { useSession } from "@/features/auth/hooks/useSession";
+import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
+import { dogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
 
-import { removeDogPhoto, updateDogPhoto } from "../api/dogMutations";
-import { dogProfileKey } from "../api/dogProfileQueryOptions";
-import { dogsQueryOptions } from "../api/dogsQueryOptions";
+import { useSession } from "@/features/auth/hooks/useSession";
+import {
+  removeDogPhoto,
+  updateDogPhoto,
+} from "@/features/dogs/api/dogMutations";
+import type { DogPhoto } from "@/features/dogs/api/dogPhotos";
 
 function useRefreshDogs() {
   const { user } = useSession();

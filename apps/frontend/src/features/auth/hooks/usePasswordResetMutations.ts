@@ -1,6 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { requestPasswordReset, resetPassword } from "../api/authMutations";
+import {
+  requestPasswordReset,
+  resetPassword,
+} from "@/features/auth/api/authMutations";
 
 export function useRequestPasswordReset() {
   return useMutation({

@@ -5,9 +5,9 @@ import { useRouterState } from "@tanstack/react-router";
 import { useAtom } from "jotai";
 
 import { mobileSidebarOpenAtom } from "@/app/atoms/mobileSidebarOpenAtom";
+import { dogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { dogsQueryOptions } from "@/features/dogs/api/dogsQueryOptions";
 import { installGuideOpenAtom } from "@/features/onboarding/atoms/installGuideOpenAtom";
 import {
   dogIdFromTourPath,

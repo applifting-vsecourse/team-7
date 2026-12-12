@@ -2,7 +2,7 @@ import { Breadcrumbs } from "@heroui/react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import type { DogExerciseDetail } from "@/features/dogs/api/dogExerciseQueryOptions";
+import type { DogExerciseDetail } from "@/entities/dog/api/dogExerciseQueryOptions";
 
 export function DogExerciseBreadcrumbs({ dog, exercise }: DogExerciseDetail) {
   const { t } = useTranslation();

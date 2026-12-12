@@ -11,12 +11,13 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
 import {
   dogChoicesQueryOptions,
   type Subscription,
-} from "@/features/settings/api/subscriptionQueryOptions";
+} from "@/entities/subscription/api/subscriptionQueryOptions";
+
+import { useSession } from "@/features/auth/hooks/useSession";
 import { useChooseActiveDog } from "@/features/subscription/hooks/useSubscriptionMutations";
 
 export function ActiveDogDialog({

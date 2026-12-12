@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
-import { useTour } from "../hooks/useTour";
+import { useTour } from "@/features/onboarding/hooks/useTour";
 
 /**
  * Figma O12 "Karta Začínáme": shown on the overview after the tour was left

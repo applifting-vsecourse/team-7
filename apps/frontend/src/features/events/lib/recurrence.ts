@@ -1,5 +1,6 @@
-import type { RepeatRule } from "../schemas/scheduleSchema";
 import { addDays, format, parseISO } from "date-fns";
+
+import type { RepeatRule } from "@/features/events/schemas/scheduleSchema";
 
 export function sameRepeatRule(
   a: RepeatRule | null | undefined,

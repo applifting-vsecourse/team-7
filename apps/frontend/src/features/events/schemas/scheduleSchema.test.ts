@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { recurrenceDates } from "../lib/recurrence";
+import { recurrenceDates } from "@/features/events/lib/recurrence";
+
 import { futureScheduleSchema, scheduleSchema } from "./scheduleSchema";
 const exercise = {
   exerciseId: "e1",

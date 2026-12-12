@@ -2,11 +2,11 @@ import { Plus } from "@gravity-ui/icons";
 import { Button, Radio, RadioGroup } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import { QueryFeedback } from "@/components/QueryFeedback";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
+import { dogAge } from "@/entities/dog/lib/dogAge";
 import { pluralForm } from "@/lib/plural";
 
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
-import { QueryFeedback } from "@/features/dogs/components/QueryFeedback";
-import { dogAge } from "@/features/dogs/lib/dogAge";
 import type { useScheduleExerciseDialog } from "@/features/events/hooks/useScheduleExerciseDialog";
 
 type Props = Pick<

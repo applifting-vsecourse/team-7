@@ -4,7 +4,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { Provider, useAtomValue } from "jotai";
 import { describe, expect, it, vi } from "vitest";
 
-import { plusOfferAtom } from "@/features/subscription/atoms/plusOfferAtom";
+import { plusOfferAtom } from "@/entities/subscription/atoms/plusOfferAtom";
 
 import { useDogProfileMutation } from "./useDogProfileMutation";
 

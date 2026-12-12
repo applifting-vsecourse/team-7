@@ -9,7 +9,9 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { Clicker } from "@/features/clicker/components/Clicker";
+import { ScheduledExerciseDialog } from "@/features/events/components/ScheduledExerciseDialog";
 import { OnboardingTour } from "@/features/onboarding/components/OnboardingTour";
+import { TourActionsProvider } from "@/features/onboarding/components/TourActionsProvider";
 
 import "@/styles/global.css";
 
@@ -30,11 +32,13 @@ function RootComponent() {
   // Dates and numbers in kit controls follow the app language, not the browser's.
   return (
     <I18nProvider locale={i18n.resolvedLanguage}>
-      <Outlet />
+      <TourActionsProvider>
+        <Outlet />
+      </TourActionsProvider>
       {/* Above the pages, so the tour (and its spotlight) carries on across
           the navigations it leads the user through. */}
       <OnboardingTour />
-      <Clicker />
+      <Clicker ScheduledExerciseDialog={ScheduledExerciseDialog} />
       <Toast.Provider placement="top" />
     </I18nProvider>
   );

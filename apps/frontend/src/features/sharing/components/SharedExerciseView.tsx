@@ -1,14 +1,15 @@
-import type { SharedDog } from "../api/shareQueryOptions";
+import type { ComponentType } from "react";
 import { CircleCheck, CirclePause, Flag } from "@gravity-ui/icons";
 import { Breadcrumbs, Chip } from "@heroui/react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ContextLine } from "@/components/ContextLine";
+import type { ExerciseProgressProps } from "@/components/events/ExerciseProgressProps";
 import { ExerciseSteps } from "@/components/ExerciseSteps";
+import type { DogExerciseDetail } from "@/entities/dog/api/dogExerciseQueryOptions";
 
-import type { DogExerciseDetail } from "@/features/dogs/api/dogExerciseQueryOptions";
-import { ExerciseProgress } from "@/features/dogs/components/ExerciseProgress";
+import type { SharedDog } from "@/features/sharing/api/shareQueryOptions";
 
 import { SharedFooter } from "./SharedFooter";
 import { SharedRibbon } from "./SharedRibbon";
@@ -18,6 +19,7 @@ import { SharedRibbon } from "./SharedRibbon";
  * the read-only training dialog; the dog's name leads back to SH4.
  */
 export function SharedExerciseView({
+  ExerciseProgress,
   token,
   shared,
   detail,
@@ -25,6 +27,7 @@ export function SharedExerciseView({
 }: {
   token: string;
   shared: SharedDog;
+  ExerciseProgress: ComponentType<ExerciseProgressProps>;
   detail: DogExerciseDetail;
   updatedAt: number;
 }) {

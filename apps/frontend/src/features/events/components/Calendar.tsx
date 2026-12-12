@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { CalendarProps } from "@/components/events/CalendarProps";
 import {
   PresenceItem,
   PresenceList,
@@ -8,12 +9,7 @@ import {
 } from "@/components/PresenceList";
 import { cn } from "@/lib/utils";
 
-import { Event, type EventProps } from "./Event";
-
-export type CalendarProps = {
-  variant: "today" | "tomorrow" | "unfinished";
-  events: (EventProps & { id: string })[];
-};
+import { Event } from "./Event";
 
 export function Calendar({ variant, events }: CalendarProps) {
   const { t } = useTranslation();

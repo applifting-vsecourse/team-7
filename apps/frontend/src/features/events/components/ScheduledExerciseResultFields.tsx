@@ -1,6 +1,7 @@
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
+
 import type { useScheduledExerciseDialog } from "@/features/events/hooks/useScheduledExerciseDialog";
-import { ExerciseVideos } from "@/features/videos/components/ExerciseVideos";
+import { ExerciseVideos } from "@/features/events/videos/components/ExerciseVideos";
 
 import { EventResultNote } from "./EventResultNote";
 import { EventResultRating } from "./EventResultRating";

@@ -1,5 +1,6 @@
-import type { CalendarView } from "../components/CalendarViewSwitcher";
 import { isSameDay, isSameMonth } from "date-fns";
+
+import type { CalendarView } from "@/features/events/components/CalendarViewSwitcher";
 
 /**
  * View transition for a calendar date change: paging to another day or month

@@ -1,15 +1,14 @@
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { api } from "@/lib/api-client";
-import { apiUrl } from "@/lib/api-url";
-
-import { dogExerciseDetailSchema } from "@/features/dogs/api/dogExerciseQueryOptions";
-import { dogProfileKey } from "@/features/dogs/api/dogProfileQueryOptions";
+import { dogExerciseDetailSchema } from "@/entities/dog/api/dogExerciseQueryOptions";
+import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
 import {
   exerciseStatusSchema,
   goalStatusSchema,
-} from "@/features/dogs/schemas/statusSchema";
+} from "@/entities/dog/schemas/statusSchema";
+import { api } from "@/lib/api-client";
+import { apiUrl } from "@/lib/api-url";
 
 const shareSchema = z.object({ token: z.string(), createdAt: z.string() });
 export type DogShare = z.infer<typeof shareSchema>;

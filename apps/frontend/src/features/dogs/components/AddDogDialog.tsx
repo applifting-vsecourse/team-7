@@ -4,16 +4,16 @@ import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
-
-import { useSession } from "@/features/auth/hooks/useSession";
-import { addDogDialogOpenAtom } from "@/features/dogs/atoms/addDogDialogOpenAtom";
-import { useAddDog } from "@/features/dogs/hooks/useAddDog";
-import { useTour } from "@/features/onboarding/hooks/useTour";
-import { subscriptionError } from "@/features/subscription/hooks/subscriptionError";
+import { addDogDialogOpenAtom } from "@/entities/dog/atoms/addDogDialogOpenAtom";
+import { subscriptionError } from "@/entities/subscription/hooks/subscriptionError";
 import {
   usePlusOffer,
   useSubscription,
-} from "@/features/subscription/hooks/useSubscription";
+} from "@/entities/subscription/hooks/useSubscription";
+import { useTourActions } from "@/hooks/useTourActions";
+
+import { useSession } from "@/features/auth/hooks/useSession";
+import { useAddDog } from "@/features/dogs/hooks/useAddDog";
 
 import { AddDogForm, type AddDogValues } from "./AddDogForm";
 
@@ -23,7 +23,7 @@ export function AddDogDialog() {
   const addDog = useAddDog(user?.id);
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useAtom(addDogDialogOpenAtom);
-  const tour = useTour();
+  const tour = useTourActions();
   const subscription = useSubscription().data;
   const offer = usePlusOffer();
   const submit = async (values: AddDogValues): Promise<void> => {

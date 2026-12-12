@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { DeleteDialog } from "@/features/disciplines/components/DeleteDialog";
+import { DeleteDialog } from "@/components/DeleteDialog";
 
 type Props = {
   type: "discipline" | "goal";

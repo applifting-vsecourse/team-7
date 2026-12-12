@@ -3,9 +3,9 @@ import { GraduationCap } from "@gravity-ui/icons";
 import { Button, Separator } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import type { EventProps } from "@/components/events/EventProps";
 import { cn } from "@/lib/utils";
 
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
 import { useEventTile } from "@/features/events/hooks/useEventTile";
 
 import { EventTileResult } from "./EventTileResult";
@@ -13,25 +13,6 @@ import { EventTileStatus } from "./EventTileStatus";
 import { EventTiming } from "./EventTiming";
 import { ScheduledExerciseDialog } from "./ScheduledExerciseDialog";
 import { TrainingHistoryDialog } from "./TrainingHistoryDialog";
-export type EventProps = {
-  scheduledEvent?: ScheduledEvent;
-  historyOnly?: boolean;
-  /** Figma Event `Type`: a lesson with a trainer has no discipline or exercise. */
-  kind?: "exercise" | "lesson";
-  dogName: string;
-  discipline?: string;
-  exercise?: string;
-  /** Local wall-clock time in HH:mm format. */
-  time: string;
-  /** Optional ISO date (YYYY-MM-DD), shown for events from earlier days. */
-  date?: string;
-  durationMinutes: number;
-  state?: "upcoming" | "completed" | "unfinished";
-  className?: string;
-  headingLevel?: "h3" | "h4";
-  /** Lets an unfinished training be dragged to another calendar day. */
-  isDraggable?: boolean;
-};
 
 const backgrounds = {
   upcoming: "bg-background",

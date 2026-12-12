@@ -3,23 +3,23 @@ import { toast } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
+import { disciplineQueryOptions } from "@/entities/discipline/api/disciplinesQueryOptions";
+import { useCopyCatalogDiscipline } from "@/entities/discipline/hooks/useCopyCatalogDiscipline";
+import { useDisciplineGroups } from "@/entities/discipline/hooks/useDisciplineGroups";
+import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
+import {
+  useSubscription,
+  usePlusOffer,
+} from "@/entities/subscription/hooks/useSubscription";
+import { useTourActions } from "@/hooks/useTourActions";
 import type { GoalSelection } from "@/lib/api/dogSelection";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { disciplineQueryOptions } from "@/features/disciplines/api/disciplinesQueryOptions";
-import { useDisciplineGroups } from "@/features/disciplines/hooks/useDisciplineGroups";
-import { useCopyCatalogDiscipline } from "@/features/disciplines/hooks/useLibraryMutations";
-import type { DogProfile } from "@/features/dogs/api/dogProfileQueryOptions";
 import {
   CATALOG,
   CUSTOM,
   disciplineChoices,
 } from "@/features/dogs/lib/disciplineChoices";
-import { useTour } from "@/features/onboarding/hooks/useTour";
-import {
-  useSubscription,
-  usePlusOffer,
-} from "@/features/subscription/hooks/useSubscription";
 
 import { useSaveDisciplineSelection } from "./useDogDisciplineMutations";
 
@@ -56,7 +56,7 @@ export function useAssignDisciplineDialog({
     } else setSelection(next);
   };
   const [step, setStep] = useState(initialDisciplineId ? 2 : 1);
-  const tour = useTour();
+  const tour = useTourActions();
   const [picked, setPicked] = useState(initialDisciplineId ?? "");
   const [selection, setSelection] = useState<GoalSelection[]>([]);
   const disciplines = useDisciplineGroups();

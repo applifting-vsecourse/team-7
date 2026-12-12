@@ -71,7 +71,8 @@ TanStack Query for server state (fetching, caching, mutations, refetching). Jota
 
 ### Frontend structure
 
-- A feature imports only itself, `auth` and shared code (`src/components`, `src/lib`, `src/hooks`). What two features need goes to the shared layer. Where one feature shows another's component, the route composes them.
+- A feature imports only itself, `auth` and shared code (`src/entities`, `src/components`, `src/lib`, `src/hooks`). Keep workflows in the feature that owns them. Compose features in the route with props, or inject a narrow context for actions used deep in the tree.
+- Use `src/entities/<domain>` for reusable business data, queries, domain rules and representations such as `DogAvatar`. Keep shared form controls and component contracts in `src/components`. A second consumer alone is insufficient reason to move a workflow into entities.
 - One component per file. Past ~100 lines, split: helpers into pure functions, state and mutations into a hook, visual parts into their own components.
 - Give each write a named hook in `hooks/` and define the endpoint and request body in `api/`. Components pass action data such as `assignGoal.mutate({ goalId })` and never import the API client, call request functions, or use `useMutation` directly. Keep generic helpers such as `useDogProfileMutation` internal to the hooks.
 - Invalidate only the queries the write affects. Reuse `xxxQueryOptions(...).queryKey` or the query's exported key factory for a group of related queries.

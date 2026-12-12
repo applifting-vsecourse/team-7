@@ -5,7 +5,7 @@ import {
   type OnboardingPatch,
   onboardingKey,
   updateOnboarding,
-} from "../api/onboardingQueryOptions";
+} from "@/entities/onboarding/api/onboardingQueryOptions";
 
 export const onboardingUpdateKey = (userId?: string) => [
   ...onboardingKey(userId),

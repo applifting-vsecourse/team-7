@@ -4,22 +4,22 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { disciplinesKey } from "@/features/disciplines/api/disciplinesQueryOptions";
-import {
-  eventsKey,
-  planningExercisesKey,
-} from "@/features/events/api/eventsQueryOptions";
-import { onboardingKey } from "@/features/onboarding/api/onboardingQueryOptions";
-import { subscriptionQueryOptions } from "@/features/settings/api/subscriptionQueryOptions";
-import { subscriptionError } from "@/features/subscription/hooks/subscriptionError";
-import { usePlusOffer } from "@/features/subscription/hooks/useSubscription";
-
-import { dogProfileKey } from "../api/dogProfileQueryOptions";
+import { disciplinesKey } from "@/entities/discipline/api/disciplinesQueryOptions";
+import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
 import {
   archivedDogsQueryOptions,
   dogsQueryOptions,
-} from "../api/dogsQueryOptions";
+} from "@/entities/dog/api/dogsQueryOptions";
+import {
+  eventsKey,
+  planningExercisesKey,
+} from "@/entities/event/api/eventsQueryOptions";
+import { onboardingKey } from "@/entities/onboarding/api/onboardingQueryOptions";
+import { subscriptionQueryOptions } from "@/entities/subscription/api/subscriptionQueryOptions";
+import { subscriptionError } from "@/entities/subscription/hooks/subscriptionError";
+import { usePlusOffer } from "@/entities/subscription/hooks/useSubscription";
+
+import { useSession } from "@/features/auth/hooks/useSession";
 
 /** The dog's own queries: what a dog page and the sidebar show. */
 export function invalidateDog(client: QueryClient, userId?: string) {

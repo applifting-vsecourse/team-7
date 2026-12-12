@@ -1,7 +1,8 @@
 import { Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import type { DisciplineDetail } from "@/features/disciplines/api/disciplinesQueryOptions";
+import type { DisciplineDetail } from "@/entities/discipline/api/disciplinesQueryOptions";
+
 import { useAssignDiscipline } from "@/features/disciplines/hooks/useLibraryMutations";
 
 import { AssignDogSteps } from "./AssignDogSteps";

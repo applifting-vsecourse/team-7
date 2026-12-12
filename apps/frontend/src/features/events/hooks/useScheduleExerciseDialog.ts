@@ -5,11 +5,13 @@ import { format } from "date-fns";
 import { useSetAtom } from "jotai";
 import { useForm, useWatch } from "react-hook-form";
 
+import { dogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
+import { addDogDialogOpenAtom } from "@/entities/dog/atoms/addDogDialogOpenAtom";
+import { isPlannable } from "@/entities/dog/lib/exerciseStatus";
+import { planningExercisesQueryOptions } from "@/entities/event/api/eventsQueryOptions";
+import { useTourActions } from "@/hooks/useTourActions";
+
 import { useSession } from "@/features/auth/hooks/useSession";
-import { dogsQueryOptions } from "@/features/dogs/api/dogsQueryOptions";
-import { addDogDialogOpenAtom } from "@/features/dogs/atoms/addDogDialogOpenAtom";
-import { isPlannable } from "@/features/dogs/lib/exerciseStatus";
-import { planningExercisesQueryOptions } from "@/features/events/api/eventsQueryOptions";
 import {
   countPlannedOccurrences,
   groupPlanningExercises,
@@ -20,7 +22,6 @@ import {
   futureScheduleSchema,
   type ScheduleValues,
 } from "@/features/events/schemas/scheduleSchema";
-import { useTour } from "@/features/onboarding/hooks/useTour";
 
 import { useScheduleExercises, useScheduleLesson } from "./useScheduleEvents";
 
@@ -40,7 +41,7 @@ export function useScheduleExerciseDialog({
   initialExerciseId,
 }: ScheduleExerciseDialogProps) {
   const { user } = useSession();
-  const tour = useTour();
+  const tour = useTourActions();
   const [today] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [step, setStep] = useState(initialDogId ? 2 : 1);
   // Figma L1/L2: an own exercise (3 steps) or a lesson with a trainer (2 steps).

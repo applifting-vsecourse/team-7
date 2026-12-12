@@ -2,18 +2,19 @@ import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { disciplinesKey } from "@/features/disciplines/api/disciplinesQueryOptions";
+import { disciplinesKey } from "@/entities/discipline/api/disciplinesQueryOptions";
+import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
 import {
   eventsKey,
   planningExercisesKey,
-} from "@/features/events/api/eventsQueryOptions";
+} from "@/entities/event/api/eventsQueryOptions";
 
+import { useSession } from "@/features/auth/hooks/useSession";
 import {
   removeExercise,
   type ExerciseAssignment,
-} from "../api/dogDisciplineMutations";
-import { dogProfileKey } from "../api/dogProfileQueryOptions";
+} from "@/features/dogs/api/dogDisciplineMutations";
+
 import { useAssignExercise } from "./useDogDisciplineMutations";
 
 export function useRemoveExercise(
