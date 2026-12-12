@@ -50,8 +50,9 @@ const ratio = (part: number, whole: number) => (whole ? part / whole : null);
  * Computes the F-69 metrics from analytics events. A user is active when they
  * saved a training result; weekly retention is the share of a week's active
  * users who are active again the following week. Expects every event from
- * the period's first Monday on: retention reads the week after the period
- * and a trial converts whenever it is paid.
+ * the period's first Monday to the end of the week after the period, which
+ * retention reads, plus the trial actors' later payments: a trial converts
+ * whenever it is paid.
  */
 export function productAnalytics(
   events: AnalyticsEventRow[],
@@ -95,14 +96,19 @@ export function productAnalytics(
   const trials = days.filter(
     (event) => event.type === "trial_started" && inPeriod(event.day),
   );
-  const convertedTrials = trials.filter((trial) =>
-    days.some(
-      (event) =>
-        event.type === "subscription_paid" &&
-        event.actorHash === trial.actorHash &&
-        event.occurredAt >= trial.occurredAt,
-    ),
-  ).length;
+  // A trial converted when the actor paid at or after it, so only each
+  // actor's latest payment matters.
+  const lastPayment = new Map<string, Date>();
+  for (const event of events) {
+    if (event.type !== "subscription_paid") continue;
+    const previous = lastPayment.get(event.actorHash);
+    if (!previous || event.occurredAt > previous)
+      lastPayment.set(event.actorHash, event.occurredAt);
+  }
+  const convertedTrials = trials.filter((trial) => {
+    const paid = lastPayment.get(trial.actorHash);
+    return paid !== undefined && paid >= trial.occurredAt;
+  }).length;
 
   return {
     activeUsers: new Set(

@@ -7,6 +7,12 @@ import { ProductAnalyticsService } from "./product-analytics.service";
 describe("product analytics service", () => {
   const prisma = mockDeep<PrismaService>();
   const service = new ProductAnalyticsService(prisma);
+  // groupBy's overloads hide the mock helpers from the deep mock's type.
+  const groupBy = vi.mocked(
+    prisma.analyticsEvent.groupBy as unknown as (
+      ...args: unknown[]
+    ) => Promise<unknown>,
+  );
   const range = {
     from: "2026-11-02",
     to: "2026-11-15",
@@ -30,7 +36,9 @@ describe("product analytics service", () => {
     expect(prisma.analyticsEvent.findMany).not.toHaveBeenCalled();
   });
 
-  it("loads every event from the first Monday on, without an end", async () => {
+  const select = { type: true, actorHash: true, occurredAt: true };
+
+  it("loads events up to the end of the week after the period", async () => {
     const result = await service.metrics(
       range,
       new Date("2026-12-04T12:00:00Z"),
@@ -41,9 +49,83 @@ describe("product analytics service", () => {
       activeUsers: 0,
       actingUsers: 0,
     });
+    // From Monday 2 Nov to Sunday 22 Nov, with a day of time zone padding.
     expect(prisma.analyticsEvent.findMany).toHaveBeenCalledWith({
-      where: { occurredAt: { gte: new Date("2026-11-01T00:00:00Z") } },
-      select: { type: true, actorHash: true, occurredAt: true },
+      where: {
+        occurredAt: {
+          gte: new Date("2026-11-01T00:00:00Z"),
+          lt: new Date("2026-11-24T00:00:00Z"),
+        },
+      },
+      select,
+    });
+    // No trial and no registration in the period: nothing later to read.
+    expect(prisma.analyticsEvent.findMany).toHaveBeenCalledTimes(1);
+    expect(groupBy).not.toHaveBeenCalled();
+  });
+
+  it("reads later payments and funnel steps only for the period's trials and registrations", async () => {
+    const at = (iso: string) => new Date(iso);
+    prisma.analyticsEvent.findMany.mockResolvedValueOnce([
+      {
+        type: "trial_started",
+        actorHash: "a",
+        occurredAt: at("2026-11-03T10:00:00Z"),
+      },
+      {
+        type: "user_registered",
+        actorHash: "b",
+        occurredAt: at("2026-11-04T10:00:00Z"),
+      },
+      // After the period: neither starts a trial nor registers in it.
+      {
+        type: "trial_started",
+        actorHash: "c",
+        occurredAt: at("2026-11-17T10:00:00Z"),
+      },
+    ] as never);
+    // The database answers one row per actor and type, with the latest time.
+    groupBy
+      .mockResolvedValueOnce([
+        {
+          type: "subscription_paid",
+          actorHash: "a",
+          _max: { occurredAt: at("2027-01-10T10:00:00Z") },
+        },
+      ] as never)
+      .mockResolvedValueOnce([
+        {
+          type: "dog_created",
+          actorHash: "b",
+          _max: { occurredAt: at("2027-02-01T10:00:00Z") },
+        },
+      ] as never);
+
+    const result = await service.metrics(range, at("2027-03-01T12:00:00Z"));
+
+    expect(result).toMatchObject({
+      trials: 1,
+      convertedTrials: 1,
+      funnel: { registered: 1, addedDog: 1 },
+    });
+    const since = { gte: new Date("2026-11-24T00:00:00Z") };
+    expect(groupBy).toHaveBeenCalledWith({
+      by: ["actorHash", "type"],
+      where: {
+        occurredAt: since,
+        type: { in: ["subscription_paid"] },
+        actorHash: { in: ["a"] },
+      },
+      _max: { occurredAt: true },
+    });
+    expect(groupBy).toHaveBeenCalledWith({
+      by: ["actorHash", "type"],
+      where: {
+        occurredAt: since,
+        type: { in: ["dog_created", "exercise_scheduled", "result_saved"] },
+        actorHash: { in: ["b"] },
+      },
+      _max: { occurredAt: true },
     });
   });
 
