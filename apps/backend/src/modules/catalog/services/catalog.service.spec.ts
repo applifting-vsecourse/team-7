@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { PrismaService } from "@/core/prisma/prisma.service";
 import { CATALOG_SAMPLES } from "@/shared/domain/discipline-catalog/samples";
 import { CatalogService } from "./catalog.service";
 
 // Selection rules and key checks are covered in the domain spec.
 describe("CatalogService", () => {
-  const service = new CatalogService();
+  const service = new CatalogService({} as PrismaService);
 
   it("returns the whole catalog in the requested language", () => {
     const { categories } = service.getCatalog("en");

@@ -18,6 +18,25 @@ const average = (ratings: number[]) =>
     ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
     : null;
 
+/** Calculate weighted success from individual results or grouped totals. */
+export function successRate(
+  entries: Pick<TrainingRecord, "successfulAttempts" | "totalAttempts">[],
+): number | null {
+  let successful = 0;
+  let attempts = 0;
+  for (const { successfulAttempts, totalAttempts } of entries) {
+    if (
+      successfulAttempts == null ||
+      totalAttempts == null ||
+      totalAttempts <= 0
+    )
+      continue;
+    successful += successfulAttempts;
+    attempts += totalAttempts;
+  }
+  return attempts ? successful / attempts : null;
+}
+
 /**
  * The overview's weekly statistics. Expects completions from the 42-day window
  * and open trainings planned this week; exact local days are checked here.
@@ -53,22 +72,6 @@ export function trainingStats(
     (week): week is { weekStart: string; rating: number } =>
       week.rating !== null,
   );
-  const successRate = (entries: TrainingRecord[]) => {
-    const measured = entries.filter(
-      (entry) =>
-        entry.successfulAttempts != null &&
-        entry.totalAttempts != null &&
-        entry.totalAttempts > 0,
-    );
-    const attempts = measured.reduce(
-      (sum, entry) => sum + entry.totalAttempts!,
-      0,
-    );
-    return attempts
-      ? measured.reduce((sum, entry) => sum + entry.successfulAttempts!, 0) /
-          attempts
-      : null;
-  };
   const successHistory = Array.from({ length: 6 }, (_, index) => {
     const start = shiftDay(weekStart, (index - 5) * 7);
     const end = shiftDay(start, 7);

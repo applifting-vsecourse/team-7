@@ -8,6 +8,7 @@ import { DogSelectionController } from "./controllers/dog-selection.controller";
 import { DogsController } from "./controllers/dogs.controller";
 import { DogExerciseDetailsService } from "./services/dog-exercise-details.service";
 import { DogSelectionService } from "./services/dog-selection.service";
+import { DogsService } from "./services/dogs.service";
 
 @Module({
   imports: [PrismaModule, AuthModule],
@@ -18,6 +19,7 @@ import { DogSelectionService } from "./services/dog-selection.service";
     DogExerciseDetailsController,
   ],
   providers: [
+    DogsService,
     DogAvatarsService,
     DogSelectionService,
     DogExerciseDetailsService,
