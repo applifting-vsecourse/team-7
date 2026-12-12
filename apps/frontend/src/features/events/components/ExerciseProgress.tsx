@@ -2,9 +2,9 @@ import { Clock, Star, Target } from "@gravity-ui/icons";
 import { parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 
+import type { ExerciseProgressProps } from "@/components/events/ExerciseProgressProps";
 import { DogStat } from "@/entities/dog/components/DogStat";
 import { displayRate } from "@/entities/dog/lib/displayRate";
-import type { ExerciseProgressProps } from "@/entities/event/ExerciseProgressProps";
 
 import { exerciseHistory } from "@/features/events/lib/exerciseHistory";
 

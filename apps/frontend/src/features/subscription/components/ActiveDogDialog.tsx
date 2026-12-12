@@ -16,9 +16,9 @@ import {
   dogChoicesQueryOptions,
   type Subscription,
 } from "@/entities/subscription/api/subscriptionQueryOptions";
-import { useChooseActiveDog } from "@/entities/subscription/hooks/useSubscriptionMutations";
 
 import { useSession } from "@/features/auth/hooks/useSession";
+import { useChooseActiveDog } from "@/features/subscription/hooks/useSubscriptionMutations";
 
 export function ActiveDogDialog({
   onUpgrade,

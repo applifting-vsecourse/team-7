@@ -5,8 +5,8 @@ import { format, parseISO } from "date-fns";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 
+import type { CalendarProps } from "@/components/events/CalendarProps";
 import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
-import type { CalendarProps } from "@/entities/event/CalendarProps";
 import {
   useSubscription,
   usePlusOffer,

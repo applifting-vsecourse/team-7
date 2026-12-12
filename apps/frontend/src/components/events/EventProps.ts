@@ -1,4 +1,4 @@
-import type { ScheduledEvent } from "./api/eventsQueryOptions";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 export type EventProps = {
   scheduledEvent?: ScheduledEvent;
   historyOnly?: boolean;

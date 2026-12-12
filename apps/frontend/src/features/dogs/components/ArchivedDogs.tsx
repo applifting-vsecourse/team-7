@@ -2,9 +2,9 @@ import { Archive } from "@gravity-ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "@/components/EmptyState";
 import { PresenceItem } from "@/components/PresenceItem";
 import { PresenceList } from "@/components/PresenceList";
-import { EmptyState } from "@/components/EmptyState";
 import { QueryFeedback } from "@/components/QueryFeedback";
 import { archivedDogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
 

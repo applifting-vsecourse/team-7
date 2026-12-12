@@ -1,14 +1,14 @@
 import { toast } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { PresenceItem } from "@/components/PresenceItem";
 import { DeleteDialog } from "@/components/DeleteDialog";
+import { PresenceItem } from "@/components/PresenceItem";
 import type { DisciplineDog } from "@/entities/discipline/api/disciplinesQueryOptions";
-import { useClearDisciplineSelection } from "@/entities/discipline/hooks/useLibraryMutations";
 import type { Dog } from "@/entities/dog/api/dogsQueryOptions";
 import { DogAvatar } from "@/entities/dog/components/DogAvatar";
 
 import { useDialogState } from "@/features/disciplines/hooks/useDialogState";
+import { useClearDisciplineSelection } from "@/features/disciplines/hooks/useLibraryMutations";
 
 import { type Totals, DogProgress } from "./DogProgress";
 import { ItemMenu } from "./ItemMenu";

@@ -4,11 +4,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
+import { useCopyCatalogDiscipline } from "@/entities/discipline/hooks/useCopyCatalogDiscipline";
 import {
   type DisciplineItem,
   useDisciplineGroups,
 } from "@/entities/discipline/hooks/useDisciplineGroups";
-import { useCopyCatalogDiscipline } from "@/entities/discipline/hooks/useLibraryMutations";
 import { useDogs } from "@/entities/dog/hooks/useDogs";
 
 import { useSession } from "@/features/auth/hooks/useSession";

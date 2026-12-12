@@ -15,6 +15,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import type { z } from "zod";
 
+import { SettingsSectionHeader } from "@/components/SettingsSectionHeader";
 import { translateMessage } from "@/i18n/messages";
 
 import { type SessionUser } from "@/features/auth/api/authSessionQueryOptions";
@@ -23,7 +24,6 @@ import { useUpdateProfile } from "@/features/settings/hooks/useUpdateProfile";
 import { profileSchema } from "@/features/settings/schemas/accountSettingsSchema";
 
 import { SettingsError } from "./SettingsError";
-import { SettingsSectionHeader } from "./SettingsSectionHeader";
 
 export function ProfileSettings({
   user,

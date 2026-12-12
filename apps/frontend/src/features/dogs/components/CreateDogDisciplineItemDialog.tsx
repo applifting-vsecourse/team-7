@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { LibraryItemDialog } from "@/entities/discipline/components/LibraryItemDialog";
+import { LibraryItemDialog } from "@/components/library/LibraryItemDialog";
 import type { LibraryItemValues } from "@/entities/discipline/schemas/libraryItemSchema";
 
 import type { CreateDogDisciplineItem } from "@/features/dogs/hooks/useDogDisciplineActions";

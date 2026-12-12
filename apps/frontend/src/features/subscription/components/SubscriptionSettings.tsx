@@ -1,13 +1,14 @@
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { useSubscriptionSettings } from "@/features/settings/hooks/useSubscriptionSettings";
+import { SettingsSectionHeader } from "@/components/SettingsSectionHeader";
+
+import { useSubscriptionSettings } from "@/features/subscription/hooks/useSubscriptionSettings";
 import {
   subscriptionDate,
   subscriptionSummaryRows,
-} from "@/features/settings/lib/subscriptionSettings";
+} from "@/features/subscription/lib/subscriptionSettings";
 
-import { SettingsSectionHeader } from "./SettingsSectionHeader";
 import { SubscriptionSaveError } from "./SubscriptionSaveError";
 import { SubscriptionSettingsActions } from "./SubscriptionSettingsActions";
 import { SubscriptionSettingsDialog } from "./SubscriptionSettingsDialog";

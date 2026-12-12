@@ -13,10 +13,10 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { DeleteDialog } from "@/components/DeleteDialog";
+import type { DogShareSlots } from "@/components/DogShareSlots";
 import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
 import { archivedDogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
 import { DogAvatar } from "@/entities/dog/components/DogAvatar";
-import type { DogShareSlots } from "@/entities/dog/DogShareSlots";
 import { useDogMeta } from "@/entities/dog/hooks/useDogMeta";
 import { useSubscription } from "@/entities/subscription/hooks/useSubscription";
 

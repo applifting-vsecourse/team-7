@@ -3,7 +3,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AccountSettings } from "./AccountSettings";
+import { AccountSettings } from "@/features/settings/components/AccountSettings";
+import { SubscriptionSettings } from "@/features/subscription/components/SubscriptionSettings";
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -69,7 +70,10 @@ function setup() {
   });
   const view = render(
     <QueryClientProvider client={client}>
-      <AccountSettings userId="owner" />
+      <AccountSettings
+        subscription={<SubscriptionSettings userId="owner" />}
+        userId="owner"
+      />
     </QueryClientProvider>,
   );
   return { ...view, client, user: userEvent.setup() };
