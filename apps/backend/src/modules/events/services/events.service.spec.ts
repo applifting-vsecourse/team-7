@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import { PrismaService } from "@/core/prisma/prisma.service";
@@ -63,6 +67,33 @@ describe("exercise scheduling", () => {
         },
       ],
     });
+  });
+  it("rejects scheduling an exercise at a time the dog already has it", async () => {
+    prisma.scheduledExercise.findMany.mockResolvedValue([
+      { id: "existing", startsAt: new Date(input.exercises[0]!.startsAt) },
+    ] as never);
+    await expect(service.schedule("user-a", input)).rejects.toMatchObject({
+      status: 409,
+      response: { code: "duplicateTime" },
+    });
+    expect(prisma.scheduledExercise.createMany).not.toHaveBeenCalled();
+  });
+  it("schedules the same exercise in the morning and the evening of one day", async () => {
+    const evening = {
+      ...input.exercises[0]!,
+      startsAt: "2099-10-25T17:00:00.000Z",
+    };
+    await service.schedule("user-a", {
+      ...input,
+      exercises: [...input.exercises, evening],
+    });
+    expect(prisma.scheduledExercise.createMany).toHaveBeenCalledOnce();
+    await expect(
+      service.schedule("user-a", {
+        ...input,
+        exercises: [...input.exercises, input.exercises[0]!],
+      }),
+    ).rejects.toMatchObject({ response: { code: "duplicateTime" } });
   });
   it("rejects another handler’s dog without writing", async () => {
     prisma.dog.findFirst.mockResolvedValue(null);
@@ -548,33 +579,82 @@ describe("scheduled exercise actions", () => {
       data: expect.objectContaining({ startsAt: now, durationMinutes: 20 }),
     });
   });
-  it("rejects moving onto a day where the dog already has the same exercise", async () => {
+  it("rejects moving onto a time where the dog already has the same exercise, not just the same day", async () => {
     const move = (startsAt: string) =>
       service.move("user-a", event.id, {
         startsAt,
         durationMinutes: 10,
         timeZone: "Europe/Prague",
       });
-    // 23:30 UTC on 26 Oct is already 27 Oct in Prague.
-    prisma.scheduledExercise.findMany.mockResolvedValue([
-      { startsAt: new Date("2026-10-26T23:30:00Z") },
-    ] as never);
-    await expect(move("2026-10-27T16:00:00Z")).rejects.toThrow(
-      "already has this exercise",
-    );
+    prisma.scheduledExercise.findMany.mockImplementation((async (args: {
+      where: { startsAt: { in: Date[] } };
+    }) =>
+      args.where.startsAt.in.some(
+        (date) => date.getTime() === Date.parse("2026-10-27T16:00:00Z"),
+      )
+        ? [{ id: "other", startsAt: new Date("2026-10-27T16:00:00Z") }]
+        : []) as never);
+    await expect(move("2026-10-27T16:00:00Z")).rejects.toMatchObject({
+      status: 409,
+      response: { code: "duplicateTime" },
+    });
     expect(prisma.scheduledExercise.update).not.toHaveBeenCalled();
+    expect(prisma.scheduledExercise.findMany).toHaveBeenCalledWith({
+      where: {
+        dogId: event.dogId,
+        exerciseId: event.exerciseId,
+        deletedAt: null,
+        id: { notIn: [event.id] },
+        startsAt: { in: [new Date("2026-10-27T16:00:00Z")] },
+      },
+      select: { id: true, startsAt: true },
+    });
+    // Later the same day is fine.
+    await move("2026-10-27T18:00:00Z");
+    expect(prisma.scheduledExercise.update).toHaveBeenCalledOnce();
+  });
+  const uniqueViolation = (index: string) => ({
+    code: "P2002",
+    meta: { driverAdapterError: { cause: { constraint: { index } } } },
+  });
+  const moveTo2099 = () =>
+    service.move("user-a", event.id, {
+      startsAt: "2099-01-01T08:00:00Z",
+      durationMinutes: 10,
+      timeZone: "Europe/Prague",
+    });
+  it("answers a concurrent duplicate caught by the unique index with the same 409", async () => {
+    prisma.scheduledExercise.update.mockRejectedValue(
+      uniqueViolation("scheduled_exercise_dog_exercise_starts_at_key"),
+    );
+    await expect(moveTo2099()).rejects.toMatchObject({
+      status: 409,
+      response: { code: "duplicateTime" },
+    });
+  });
+  it("keeps other unique violations as they are", async () => {
+    const other = uniqueViolation("exercise_series_pkey");
+    prisma.scheduledExercise.update.mockRejectedValue(other);
+    await expect(moveTo2099()).rejects.toBe(other);
+  });
+  it("refuses to reopen a session whose time another copy holds", async () => {
+    prisma.scheduledExercise.findFirst.mockResolvedValue({
+      ...event,
+      completedAt: event.startsAt,
+      rating: 4,
+    });
+    prisma.scheduledExercise.findMany.mockResolvedValue([
+      { id: "copy", startsAt: event.startsAt } as never,
+    ]);
+    await expect(
+      service.discard("user-a", event.id, "reopen"),
+    ).rejects.toMatchObject({ response: { code: "duplicateTime" } });
     expect(prisma.scheduledExercise.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
-          id: { not: event.id },
-          dogId: event.dogId,
-          exerciseId: event.exerciseId,
-          deletedAt: null,
-        }),
+        where: expect.objectContaining({ id: { notIn: [event.id] } }),
       }),
     );
-    await move("2026-10-28T16:00:00Z");
-    expect(prisma.scheduledExercise.update).toHaveBeenCalledOnce();
+    expect(prisma.scheduledExercise.update).not.toHaveBeenCalled();
   });
   it("completes a lesson without a rating and rejects rating one", async () => {
     const lesson = { ...event, kind: "lesson" as const, exerciseId: null };
@@ -693,10 +773,17 @@ describe("recurring occurrences", () => {
       (callback as (tx: unknown) => Promise<unknown>)(prisma),
     );
     prisma.scheduledExercise.findFirst.mockResolvedValue(anchor);
-    prisma.scheduledExercise.findMany.mockResolvedValue([
+    // Like the database, the time check never sees the rows being changed.
+    const rows = [
       anchor,
       { ...anchor, id: "next", startsAt: new Date("2099-06-17T08:00:00Z") },
-    ]);
+    ];
+    prisma.scheduledExercise.findMany.mockImplementation(((args?: {
+      where?: { id?: { notIn?: string[] } };
+    }) =>
+      Promise.resolve(
+        rows.filter((row) => !args?.where?.id?.notIn?.includes(row.id)),
+      )) as never);
     prisma.exerciseSeries.create.mockResolvedValue({
       id: "next-series",
     } as never);
@@ -712,7 +799,16 @@ describe("recurring occurrences", () => {
       startsAt: anchor.startsAt,
       durationMinutes: 10,
     });
-    prisma.scheduledExercise.updateMany.mockResolvedValue({ count: 1 });
+    // Every row the update names still matches, unless a test says otherwise.
+    prisma.scheduledExercise.updateMany.mockImplementation(((args: {
+      where: { id?: string | { in?: string[] } };
+    }) =>
+      Promise.resolve({
+        count:
+          typeof args.where.id === "object"
+            ? (args.where.id.in?.length ?? 1)
+            : 1,
+      })) as never);
   });
   it("bulk deletion anchors the range at the selected occurrence and excludes completed/deleted rows", async () => {
     const result = await service.discard(
@@ -754,18 +850,100 @@ describe("recurring occurrences", () => {
       undoState: args.data.undoState,
     }));
     prisma.scheduledExercise.findFirst.mockResolvedValue(saved[0] as never);
-    prisma.scheduledExercise.findMany.mockResolvedValue(saved as never);
+    prisma.scheduledExercise.findMany
+      .mockResolvedValueOnce(saved as never)
+      .mockResolvedValueOnce([]);
     await service.undo("user", "anchor", token);
     expect(prisma.exerciseSeries.update).toHaveBeenLastCalledWith({
       where: { id: "series" },
       data: { until: "2099-07-07" },
     });
-    expect(prisma.scheduledExercise.updateMany).toHaveBeenCalledTimes(2);
+    // The restored times are checked against everything outside the batch.
+    expect(prisma.scheduledExercise.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: { notIn: ["anchor", "next"] },
+          startsAt: {
+            in: [anchor.startsAt, new Date("2099-06-17T08:00:00Z")],
+          },
+        }),
+      }),
+    );
+    // First the whole batch is set aside, then each row gets its old state.
     expect(
       prisma.scheduledExercise.updateMany.mock.calls.map(
         ([args]) => args.where?.id,
       ),
-    ).toEqual(["anchor", "next"]);
+    ).toEqual([{ in: ["anchor", "next"] }, "anchor", "next"]);
+  });
+  it("undo refuses to restore a time taken since and changes nothing", async () => {
+    const shifted = {
+      ...anchor,
+      startsAt: new Date("2099-06-11T08:00:00Z"),
+      undoToken: "token",
+      undoState: {
+        startsAt: anchor.startsAt.toISOString(),
+        durationMinutes: 10,
+        seriesId: "series",
+        deletedAt: null,
+        completedAt: null,
+        undoIds: ["anchor"],
+      },
+    };
+    prisma.scheduledExercise.findFirst.mockResolvedValue(shifted as never);
+    prisma.scheduledExercise.findMany
+      .mockResolvedValueOnce([shifted] as never)
+      .mockResolvedValueOnce([
+        { id: "copy", startsAt: anchor.startsAt },
+      ] as never);
+    await expect(service.undo("user", "anchor", "token")).rejects.toMatchObject(
+      { response: { code: "duplicateTime" } },
+    );
+    expect(prisma.scheduledExercise.updateMany).not.toHaveBeenCalled();
+  });
+  it("moving following occurrences sets the batch aside before rewriting it", async () => {
+    // Monday→Tuesday: the first row lands where the second row still is.
+    await service.move("user", "anchor", {
+      startsAt: "2099-06-17T08:00:00Z",
+      durationMinutes: 10,
+      timeZone: "Europe/Prague",
+      scope: "following",
+    });
+    const setAside = prisma.scheduledExercise.updateMany.mock;
+    expect(setAside.calls[0]![0]).toEqual({
+      where: {
+        id: { in: ["anchor", "next"] },
+        deletedAt: null,
+        completedAt: null,
+      },
+      data: { deletedAt: expect.any(Date) },
+    });
+    expect(setAside.invocationCallOrder[0]).toBeLessThan(
+      prisma.scheduledExercise.update.mock.invocationCallOrder[0]!,
+    );
+    expect(
+      prisma.scheduledExercise.update.mock.calls.map(([args]) => [
+        args.where.id,
+        args.data.startsAt,
+        args.data.deletedAt,
+      ]),
+    ).toEqual([
+      ["anchor", new Date("2099-06-17T08:00:00Z"), null],
+      ["next", new Date("2099-06-24T08:00:00Z"), null],
+    ]);
+  });
+  it("rolls a move back when an occurrence was deleted after it was read", async () => {
+    // A single-occurrence delete committed between the read and the move.
+    prisma.scheduledExercise.updateMany.mockResolvedValue({ count: 1 });
+    await expect(
+      service.move("user", "anchor", {
+        startsAt: "2099-06-17T08:00:00Z",
+        durationMinutes: 10,
+        timeZone: "Europe/Prague",
+        scope: "following",
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.scheduledExercise.update).not.toHaveBeenCalled();
   });
   it("stopping recurrence retains the anchor and deletes only later incomplete rows with an undo token", async () => {
     const result = await service.move("user", "anchor", {
@@ -782,7 +960,7 @@ describe("recurring occurrences", () => {
         undoToken: expect.any(String),
       }),
     );
-    expect(changes[0]![0].data.deletedAt).toBeUndefined();
+    expect(changes[0]![0].data.deletedAt).toBeNull();
     expect(changes[1]![0].data.deletedAt).toBeInstanceOf(Date);
   });
   it("changes following times while retaining each occurrence's date and identity", async () => {
@@ -892,8 +1070,10 @@ describe("recurring occurrences", () => {
         time: "10:00:00",
         durationMinutes: 10,
       });
+      // The series rows, its completed occurrences, then the taken times.
       prisma.scheduledExercise.findMany
         .mockResolvedValueOnce([anchor])
+        .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]);
       await service.move("user", "anchor", {
         startsAt: anchor.startsAt.toISOString(),
@@ -969,10 +1149,9 @@ describe("recurring occurrences", () => {
       id: where.id!,
     }));
     prisma.scheduledExercise.findFirst.mockResolvedValue(changed[0] as never);
-    prisma.scheduledExercise.findMany.mockResolvedValue([
-      ...changed,
-      { ...anchor, ...created },
-    ] as never);
+    prisma.scheduledExercise.findMany
+      .mockResolvedValueOnce([...changed, { ...anchor, ...created }] as never)
+      .mockResolvedValueOnce([]);
     await service.undo("user", "anchor", result.token!);
     expect(prisma.scheduledExercise.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1011,9 +1190,11 @@ describe("recurring occurrences", () => {
       ([args]) => ({ ...anchor, ...args.data, id: args.where.id! }),
     );
     prisma.scheduledExercise.findFirst.mockResolvedValue(changed[0] as never);
-    prisma.scheduledExercise.findMany.mockResolvedValue(changed as never);
+    prisma.scheduledExercise.findMany.mockResolvedValueOnce(changed as never);
+    prisma.scheduledExercise.updateMany.mockClear();
     await service.undo("user", "anchor", result.token!);
-    expect(prisma.scheduledExercise.updateMany).toHaveBeenCalledTimes(2);
+    // Set the batch aside, then restore both rows.
+    expect(prisma.scheduledExercise.updateMany).toHaveBeenCalledTimes(3);
     expect(prisma.exerciseSeries.update).toHaveBeenLastCalledWith({
       where: { id: "series" },
       data: { until: "2099-07-07" },
@@ -1031,6 +1212,7 @@ describe("recurring occurrences", () => {
     const changed = { ...anchor, ...first.data };
     prisma.scheduledExercise.findFirst.mockResolvedValue(changed as never);
     prisma.scheduledExercise.findMany.mockResolvedValue([changed] as never);
+    prisma.scheduledExercise.updateMany.mockClear();
     await expect(service.undo("user", "anchor", result.token!)).rejects.toThrow(
       "no longer be undone",
     );
