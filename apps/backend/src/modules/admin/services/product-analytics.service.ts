@@ -87,14 +87,23 @@ export class ProductAnalyticsService {
     actorHashes: string[],
   ) {
     if (!actorHashes.length) return [];
-    return this.prisma.analyticsEvent.findMany({
+    // The metrics read whether an actor reached a funnel step and when they
+    // last paid, so one row per actor and type is enough: the database groups
+    // them and the result is bounded by the cohort, not by its activity.
+    const groups = await this.prisma.analyticsEvent.groupBy({
+      by: ["actorHash", "type"],
       where: {
         occurredAt: { gte: since },
         type: { in: [...types] },
         actorHash: { in: actorHashes },
       },
-      select: eventFields,
+      _max: { occurredAt: true },
     });
+    return groups.map(({ actorHash, type, _max }) => ({
+      type,
+      actorHash,
+      occurredAt: _max.occurredAt!,
+    }));
   }
 
   /** Event types and times in the period, without any actor. */

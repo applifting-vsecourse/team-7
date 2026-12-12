@@ -428,5 +428,7 @@ model AnalyticsEvent {
 
   @@index([type, occurredAt])
   @@index([occurredAt])
+  // A cohort's later events are looked up by actor (product analytics).
+  @@index([actorHash, type, occurredAt])
   @@map("analytics_event")
 }
