@@ -1,7 +1,7 @@
 import { Checkbox } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import type { PlanningExercise } from "@/features/events/api/eventsQueryOptions";
+import type { PlanningExercise } from "@/entities/event/api/eventsQueryOptions";
 
 import { PlanningPausedGroup } from "./PlanningPausedGroup";
 

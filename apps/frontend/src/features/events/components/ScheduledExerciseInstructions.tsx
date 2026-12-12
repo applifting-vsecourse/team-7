@@ -1,6 +1,6 @@
 import { ExerciseSteps } from "@/components/ExerciseSteps";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
 import { useEventExerciseChecklist } from "@/features/events/hooks/useEventExerciseChecklist";
 
 import { ExerciseProcedure } from "./ExerciseProcedure";

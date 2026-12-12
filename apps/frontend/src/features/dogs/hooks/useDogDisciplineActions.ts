@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
-import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
-import type { LibraryItemValues } from "@/features/disciplines/schemas/libraryItemSchema";
-import type { GoalStatus } from "@/features/dogs/schemas/statusSchema";
+import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
+import type { LibraryItemValues } from "@/entities/discipline/schemas/libraryItemSchema";
+import type { GoalStatus } from "@/entities/dog/schemas/statusSchema";
 import {
   usePlusOffer,
   useSubscription,
-} from "@/features/subscription/hooks/useSubscription";
+} from "@/entities/subscription/hooks/useSubscription";
 
 import {
   useAssignExercise,

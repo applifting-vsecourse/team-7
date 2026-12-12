@@ -1,7 +1,3 @@
-import type {
-  DisciplineDetail,
-  DisciplineSummary,
-} from "./api/disciplinesQueryOptions";
 import { toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -15,13 +11,16 @@ import { createStore, Provider } from "jotai";
 import { HTTPError } from "ky";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type {
+  DisciplineDetail,
+  DisciplineSummary,
+} from "@/entities/discipline/api/disciplinesQueryOptions";
+import { disciplineQueryOptions } from "@/entities/discipline/api/disciplinesQueryOptions";
 import { ThemeController } from "@/hooks/useTheme";
 import i18n from "@/i18n";
 import { api } from "@/lib/api-client";
 import { routeTree } from "@/routeTree.gen";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
-
-import { disciplineQueryOptions } from "./api/disciplinesQueryOptions";
 
 const state = vi.hoisted(() => ({
   responses: new Map<string, () => unknown>(),

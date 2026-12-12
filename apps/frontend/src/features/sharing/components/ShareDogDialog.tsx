@@ -3,12 +3,13 @@ import { Link as LinkIcon, LinkSlash } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { DeleteDialog } from "@/features/disciplines/components/DeleteDialog";
-import type { DogProfile } from "@/features/dogs/api/dogProfileQueryOptions";
+import { DeleteDialog } from "@/components/DeleteDialog";
+import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
 
-import { type DogShare } from "../api/shareQueryOptions";
-import { useCreateDogShare } from "../hooks/useCreateDogShare";
-import { useRevokeDogShare } from "../hooks/useRevokeDogShare";
+import { type DogShare } from "@/features/sharing/api/shareQueryOptions";
+import { useCreateDogShare } from "@/features/sharing/hooks/useCreateDogShare";
+import { useRevokeDogShare } from "@/features/sharing/hooks/useRevokeDogShare";
+
 import { ShareActiveLink } from "./ShareActiveLink";
 import { ShareIntro } from "./ShareIntro";
 

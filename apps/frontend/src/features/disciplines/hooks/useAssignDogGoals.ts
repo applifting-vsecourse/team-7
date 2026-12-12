@@ -1,7 +1,8 @@
 import { useState } from "react";
 
-import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
-import type { AssignedGoal } from "@/features/disciplines/hooks/useLibraryMutations";
+import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
+import type { AssignedGoal } from "@/entities/discipline/hooks/useLibraryMutations";
+
 import {
   exerciseSelection,
   isAssignable,

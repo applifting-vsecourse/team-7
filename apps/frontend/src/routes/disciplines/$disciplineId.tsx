@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next";
 
 import Layout from "@/components/Layout";
 import { Sidebar } from "@/components/Sidebar";
+import { disciplineQueryOptions } from "@/entities/discipline/api/disciplinesQueryOptions";
 import { loadBeforeTransition } from "@/lib/motion";
 
 import { requireVerifiedSession } from "@/features/auth/lib/require-session";
-import { disciplineQueryOptions } from "@/features/disciplines/api/disciplinesQueryOptions";
 import { DisciplineDetailView } from "@/features/disciplines/components/DisciplineDetailView";
 
 export const Route = createFileRoute("/disciplines/$disciplineId")({

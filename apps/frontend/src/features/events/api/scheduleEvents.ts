@@ -1,6 +1,6 @@
-import type { ScheduleValues } from "../schemas/scheduleSchema";
-
 import { api } from "@/lib/api-client";
+
+import type { ScheduleValues } from "@/features/events/schemas/scheduleSchema";
 
 type ScheduleRow = ScheduleValues["exercises"][number];
 

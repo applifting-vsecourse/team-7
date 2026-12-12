@@ -3,11 +3,10 @@ import { Button, Dropdown, Label } from "@heroui/react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+import type { DisciplineDetail } from "@/entities/discipline/api/disciplinesQueryOptions";
+import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
 import { pluralForm } from "@/lib/plural";
 import { transitionName } from "@/lib/utils";
-
-import type { DisciplineDetail } from "@/features/disciplines/api/disciplinesQueryOptions";
-import type { DogProfile } from "@/features/dogs/api/dogProfileQueryOptions";
 
 type Props = {
   dog: DogProfile;

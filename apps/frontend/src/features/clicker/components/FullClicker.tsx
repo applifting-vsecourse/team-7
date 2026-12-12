@@ -10,7 +10,8 @@ import { useTranslation } from "react-i18next";
 import type {
   ClickerSession,
   Measurement,
-} from "@/features/clicker/atoms/clickerAtom";
+} from "@/entities/clicker/atoms/clickerAtom";
+
 import type { useClickerSession } from "@/features/clicker/hooks/useClickerSession";
 
 import { ClickerReadout } from "./ClickerReadout";

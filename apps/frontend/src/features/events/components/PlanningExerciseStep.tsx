@@ -1,7 +1,8 @@
 import { Disclosure } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { QueryFeedback } from "@/features/dogs/components/QueryFeedback";
+import { QueryFeedback } from "@/components/QueryFeedback";
+
 import type { useScheduleExerciseDialog } from "@/features/events/hooks/useScheduleExerciseDialog";
 
 import { PlanningExerciseGoal } from "./PlanningExerciseGoal";

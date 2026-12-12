@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { authKeys } from "@/lib/auth-keys";
 
-import { signOut } from "../api/authMutations";
+import { signOut } from "@/features/auth/api/authMutations";
 
 export function useSignOut() {
   const queryClient = useQueryClient();

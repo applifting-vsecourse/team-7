@@ -1,8 +1,9 @@
 import { useState } from "react";
-import type { DogPhoto } from "../api/dogPhotos";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+
+import type { DogPhoto } from "@/features/dogs/api/dogPhotos";
 
 import { DogPhotoPicker } from "./DogPhotoPicker";
 

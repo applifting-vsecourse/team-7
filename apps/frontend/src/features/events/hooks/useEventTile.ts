@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import { useDrag } from "react-aria";
 
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 import { withViewTransition } from "@/lib/motion";
 import { transitionName } from "@/lib/utils";
 
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
 import {
   scheduledEventDragType,
   type DraggedEvent,

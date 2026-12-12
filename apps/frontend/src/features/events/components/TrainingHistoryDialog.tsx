@@ -1,17 +1,17 @@
-import type { ScheduledEvent } from "../api/eventsQueryOptions";
 import { CircleCheck, Stopwatch } from "@gravity-ui/icons";
 import { Chip, Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 import { ExerciseSteps } from "@/components/ExerciseSteps";
+import { RatingStars } from "@/components/RatingStars";
+import { formatTimer } from "@/entities/clicker/atoms/clickerAtom";
+import { DogStat } from "@/entities/dog/components/DogStat";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 import { transitionName } from "@/lib/utils";
 
-import { formatTimer } from "@/features/clicker/atoms/clickerAtom";
-import { DogStat } from "@/features/dogs/components/DogStat";
-import { ExerciseVideos } from "@/features/videos/components/ExerciseVideos";
+import { ExerciseVideos } from "@/features/events/videos/components/ExerciseVideos";
 
 import { ExerciseProcedure } from "./ExerciseProcedure";
-import { RatingStars } from "./RatingStars";
 import { TrainingMeta } from "./TrainingMeta";
 
 /** History is intentionally read-only, unlike calendar training actions. */

@@ -1,13 +1,16 @@
-import type { ScheduleValues } from "../schemas/scheduleSchema";
 import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { dogProfileKey } from "@/features/dogs/api/dogProfileQueryOptions";
+import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
+import { eventsKey } from "@/entities/event/api/eventsQueryOptions";
 
-import { eventsKey } from "../api/eventsQueryOptions";
-import { scheduleExercises, scheduleLesson } from "../api/scheduleEvents";
+import { useSession } from "@/features/auth/hooks/useSession";
+import {
+  scheduleExercises,
+  scheduleLesson,
+} from "@/features/events/api/scheduleEvents";
+import type { ScheduleValues } from "@/features/events/schemas/scheduleSchema";
 
 export function useScheduleExercises(onSaved: () => void) {
   const { t } = useTranslation();

@@ -1,5 +1,4 @@
-import { type ReactNode, useState } from "react";
-import type { DogProfile } from "../api/dogProfileQueryOptions";
+import { useState } from "react";
 import { Archive, EllipsisVertical, Pencil, TrashBin } from "@gravity-ui/icons";
 import {
   Button,
@@ -13,28 +12,26 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { DeleteDialog } from "@/features/disciplines/components/DeleteDialog";
-import { useSubscription } from "@/features/subscription/hooks/useSubscription";
+import { DeleteDialog } from "@/components/DeleteDialog";
+import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
+import { archivedDogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
+import type { DogShareSlots } from "@/entities/dog/DogShareSlots";
+import { useDogMeta } from "@/entities/dog/hooks/useDogMeta";
+import { useSubscription } from "@/entities/subscription/hooks/useSubscription";
 
-import { archivedDogsQueryOptions } from "../api/dogsQueryOptions";
-import { useDogMeta } from "../hooks/useDogMeta";
+import { useSession } from "@/features/auth/hooks/useSession";
 import {
   useArchiveDog,
   useDeleteDog,
   useUpdateDog,
-} from "../hooks/useDogMutations";
-import { useRestoreDog } from "../hooks/useRestoreDog";
+} from "@/features/dogs/hooks/useDogMutations";
+import { useRestoreDog } from "@/features/dogs/hooks/useRestoreDog";
+
 import { AddDogForm } from "./AddDogForm";
-import { DogAvatar } from "./DogAvatar";
 import { EditDogPhotoDialog } from "./EditDogPhotoDialog";
 
 /** Sharing controls the route composes in (see `DogShareControls`). */
-export type DogShareSlots = {
-  isShared: boolean;
-  chip: ReactNode;
-  button: ReactNode;
-};
 
 export function DogHeader({
   dog,

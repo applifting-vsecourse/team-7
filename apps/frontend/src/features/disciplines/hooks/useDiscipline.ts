@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { disciplineQueryOptions } from "../api/disciplinesQueryOptions";
+import { disciplineQueryOptions } from "@/entities/discipline/api/disciplinesQueryOptions";
 
 export function useDiscipline(
   userId: string | undefined,

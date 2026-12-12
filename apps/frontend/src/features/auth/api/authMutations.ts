@@ -3,9 +3,9 @@ import { keyFromSelector } from "i18next";
 import { ROUTES } from "@/app/routes";
 import { messageSelectors } from "@/i18n/messages";
 
-import { authClient } from "../lib/auth-client";
-import { authErrorMessage } from "../lib/auth-error";
-import { toAbsoluteUrl, toRelativeUrl } from "../lib/redirect";
+import { authClient } from "@/features/auth/lib/auth-client";
+import { authErrorMessage } from "@/features/auth/lib/auth-error";
+import { toAbsoluteUrl, toRelativeUrl } from "@/features/auth/lib/redirect";
 
 export async function sendVerificationEmail(email: string, redirectTo: string) {
   const { error } = await authClient.sendVerificationEmail({

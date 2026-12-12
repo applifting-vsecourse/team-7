@@ -5,14 +5,15 @@ import { useTranslation } from "react-i18next";
 
 import Layout from "@/components/Layout";
 import { Sidebar } from "@/components/Sidebar";
+import { dogExerciseQueryOptions } from "@/entities/dog/api/dogExerciseQueryOptions";
+import { subscriptionError } from "@/entities/subscription/hooks/subscriptionError";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 import { requireVerifiedSession } from "@/features/auth/lib/require-session";
-import { dogExerciseQueryOptions } from "@/features/dogs/api/dogExerciseQueryOptions";
 import { DogExerciseView } from "@/features/dogs/components/DogExerciseView";
-import { QueryFeedback } from "@/features/dogs/components/QueryFeedback";
+import { DogQueryFeedback } from "@/features/dogs/components/DogQueryFeedback";
+import { ExerciseProgress } from "@/features/events/components/ExerciseProgress";
 import { ScheduleExerciseDialog } from "@/features/events/components/ScheduleExerciseDialog";
-import { subscriptionError } from "@/features/subscription/hooks/subscriptionError";
 
 export const Route = createFileRoute("/dogs/$dogId_/exercises/$exerciseId")({
   beforeLoad: requireVerifiedSession,
@@ -33,7 +34,7 @@ function DogExercisePage() {
         )}
         {/* A locked or archived dog shows its lock / restore panel. */}
         {query.isError && subscriptionError(query.error) && (
-          <QueryFeedback query={query} dogId={dogId} />
+          <DogQueryFeedback query={query} dogId={dogId} />
         )}
         {query.isError && !subscriptionError(query.error) && (
           <div className="flex flex-col items-start gap-3">
@@ -52,6 +53,7 @@ function DogExercisePage() {
         )}
         {query.data && (
           <DogExerciseView
+            ExerciseProgress={ExerciseProgress}
             key={`${dogId}/${exerciseId}`}
             detail={query.data}
             updatedAt={query.dataUpdatedAt}

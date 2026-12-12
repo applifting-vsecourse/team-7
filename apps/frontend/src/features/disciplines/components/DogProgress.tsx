@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 
+import type { DisciplineDog } from "@/entities/discipline/api/disciplinesQueryOptions";
 import { czechFrom, pluralForm } from "@/lib/plural";
-
-import type { DisciplineDog } from "@/features/disciplines/api/disciplinesQueryOptions";
 
 export type Totals = { goalTotal: number; exerciseTotal: number };
 

@@ -3,8 +3,8 @@ import { Chip } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 import { ContextLine } from "@/components/ContextLine";
+import type { DogExerciseDetail } from "@/entities/dog/api/dogExerciseQueryOptions";
 
-import type { DogExerciseDetail } from "@/features/dogs/api/dogExerciseQueryOptions";
 import { dogExerciseActions } from "@/features/dogs/lib/dogExerciseDetail";
 
 import { ActionsMenu } from "./ActionsMenu";

@@ -2,8 +2,9 @@ import { CircleCheck, Play, Stopwatch, TrashBin } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { formatTimer } from "@/features/clicker/atoms/clickerAtom";
-import { DogStat } from "@/features/dogs/components/DogStat";
+import { formatTimer } from "@/entities/clicker/atoms/clickerAtom";
+import { DogStat } from "@/entities/dog/components/DogStat";
+
 import type { useScheduledExerciseResult } from "@/features/events/hooks/useScheduledExerciseResult";
 
 type Props = Pick<

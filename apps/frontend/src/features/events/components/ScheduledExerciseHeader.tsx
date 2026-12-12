@@ -3,7 +3,7 @@ import { buttonVariants, Chip, Modal } from "@heroui/react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 
 import { ScheduledExerciseMenu } from "./ScheduledExerciseMenu";
 

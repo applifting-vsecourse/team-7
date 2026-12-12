@@ -1,7 +1,7 @@
+import { dogSchema } from "@/entities/dog/api/dogsQueryOptions";
 import { api } from "@/lib/api-client";
 
 import { photoFormData, type DogPhoto } from "./dogPhotos";
-import { dogSchema } from "./dogsQueryOptions";
 
 type DogDetails = { name: string; breed: string; birthDate: string };
 export type AddDogInput = DogDetails & { photo: DogPhoto | null };

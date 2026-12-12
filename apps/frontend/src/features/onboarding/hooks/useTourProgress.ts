@@ -1,14 +1,13 @@
 import { useEffect, useEffectEvent } from "react";
-import type { useTour } from "./useTour";
 import { toast } from "@heroui/react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { format, isSameWeek, parseISO } from "date-fns";
 import { useAtom } from "jotai";
 
 import { ROUTES } from "@/app/routes";
-
-import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
-import { STEPS, type Step } from "@/features/onboarding/lib/steps";
+import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
+import type { useTour } from "@/entities/onboarding/hooks/useTour";
+import { STEPS, type Step } from "@/entities/onboarding/lib/steps";
 
 type Options = {
   tour: ReturnType<typeof useTour>;

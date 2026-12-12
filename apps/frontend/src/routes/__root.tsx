@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { Clicker } from "@/features/clicker/components/Clicker";
+import { ScheduledExerciseDialog } from "@/features/events/components/ScheduledExerciseDialog";
 import { OnboardingTour } from "@/features/onboarding/components/OnboardingTour";
 
 import "@/styles/global.css";
@@ -34,7 +35,7 @@ function RootComponent() {
       {/* Above the pages, so the tour (and its spotlight) carries on across
           the navigations it leads the user through. */}
       <OnboardingTour />
-      <Clicker />
+      <Clicker ScheduledExerciseDialog={ScheduledExerciseDialog} />
       <Toast.Provider placement="top" />
     </I18nProvider>
   );

@@ -23,7 +23,8 @@ import { z } from "zod";
 import { messageSelectors, translateMessage } from "@/i18n/messages";
 import { capitalizeFirst } from "@/lib/utils";
 
-import { dogPhotoSchema } from "../schemas/dogPhotoSchema";
+import { dogPhotoSchema } from "@/features/dogs/schemas/dogPhotoSchema";
+
 import { DogPhotoPicker } from "./DogPhotoPicker";
 
 // Mirrors NAME_MAX_LENGTH in the backend dog-input.dto.ts.

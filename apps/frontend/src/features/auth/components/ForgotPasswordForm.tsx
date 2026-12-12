@@ -17,7 +17,7 @@ import { z } from "zod";
 
 import { messageSelectors, translateMessage } from "@/i18n/messages";
 
-import { useRequestPasswordReset } from "../hooks/usePasswordResetMutations";
+import { useRequestPasswordReset } from "@/features/auth/hooks/usePasswordResetMutations";
 
 const schema = z.object({
   email: z

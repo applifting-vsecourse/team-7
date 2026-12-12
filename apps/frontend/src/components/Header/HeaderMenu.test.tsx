@@ -23,7 +23,7 @@ const state = vi.hoisted(() => ({
 vi.mock("@/features/auth/hooks/useSession", () => ({
   useSession: () => ({ user: state.user }),
 }));
-vi.mock("@/features/onboarding/hooks/useTour", () => ({
+vi.mock("@/entities/onboarding/hooks/useTour", () => ({
   useTour: () => ({ go: state.startTour }),
 }));
 vi.mock("@/features/auth/hooks/useSignOut", () => ({

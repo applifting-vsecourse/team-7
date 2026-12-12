@@ -2,11 +2,12 @@ import { Button, Separator } from "@heroui/react";
 import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
-import { useDogs } from "@/features/dogs/hooks/useDogs";
+import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
+import { useDogs } from "@/entities/dog/hooks/useDogs";
 
-import { DogAvatar } from "./DogAvatar";
+import { useSession } from "@/features/auth/hooks/useSession";
+
 import { FilterOption } from "./FilterOption";
 
 export function DogFilter() {

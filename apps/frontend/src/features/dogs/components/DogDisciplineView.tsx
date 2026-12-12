@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { disciplineQueryOptions } from "@/features/disciplines/api/disciplinesQueryOptions";
+import { QueryFeedback } from "@/components/QueryFeedback";
+import { disciplineQueryOptions } from "@/entities/discipline/api/disciplinesQueryOptions";
 import {
   dogSelectionQueryOptions,
   type DogProfile,
-} from "@/features/dogs/api/dogProfileQueryOptions";
+} from "@/entities/dog/api/dogProfileQueryOptions";
+
+import { useSession } from "@/features/auth/hooks/useSession";
 import { useDogDisciplineActions } from "@/features/dogs/hooks/useDogDisciplineActions";
 import { groupDogDisciplineGoals } from "@/features/dogs/lib/dogDisciplineGoals";
 
@@ -14,7 +16,6 @@ import { CreateDogDisciplineItemDialog } from "./CreateDogDisciplineItemDialog";
 import { DogDisciplineGoals } from "./DogDisciplineGoals";
 import { DogDisciplineHeading } from "./DogDisciplineHeading";
 import { DogDisciplineStats } from "./DogDisciplineStats";
-import { QueryFeedback } from "./QueryFeedback";
 import { RemoveDogDisciplineItemDialog } from "./RemoveDogDisciplineItemDialog";
 export function DogDisciplineView({
   dog,

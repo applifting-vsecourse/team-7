@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   formatTimer,
   type Measurement,
-} from "@/features/clicker/atoms/clickerAtom";
+} from "@/entities/clicker/atoms/clickerAtom";
 
 export function ClickerReadout({ result }: { result: Measurement }) {
   const { t, i18n } = useTranslation();

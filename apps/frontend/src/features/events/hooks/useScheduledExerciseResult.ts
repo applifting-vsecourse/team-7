@@ -5,12 +5,13 @@ import { useAtom } from "jotai";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
 import {
   clickerAtom,
   type Measurement,
-} from "@/features/clicker/atoms/clickerAtom";
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
+} from "@/entities/clicker/atoms/clickerAtom";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
+
+import { useSession } from "@/features/auth/hooks/useSession";
 import {
   eventMeasurement,
   measurementAttempts,

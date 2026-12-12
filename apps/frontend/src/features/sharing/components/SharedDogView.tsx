@@ -2,16 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { ChartLine, CircleCheck, Star } from "@gravity-ui/icons";
 import { useTranslation } from "react-i18next";
 
-import { DogAvatar } from "@/features/dogs/components/DogAvatar";
-import { DogStat } from "@/features/dogs/components/DogStat";
-import { DoneSection } from "@/features/dogs/components/DoneSection";
-import { useDogMeta } from "@/features/dogs/hooks/useDogMeta";
+import { DoneSection } from "@/components/DoneSection";
+import { DogAvatar } from "@/entities/dog/components/DogAvatar";
+import { DogStat } from "@/entities/dog/components/DogStat";
+import { useDogMeta } from "@/entities/dog/hooks/useDogMeta";
 
 import {
   type SharedDiscipline,
   type SharedDog,
   sharedAvatarUrl,
-} from "../api/shareQueryOptions";
+} from "@/features/sharing/api/shareQueryOptions";
+
 import { SharedDisciplineSection } from "./SharedDisciplineSection";
 import { SharedFooter } from "./SharedFooter";
 import { SharedRibbon } from "./SharedRibbon";

@@ -1,9 +1,8 @@
 import { Checkbox } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
 import type { GoalSelection } from "@/lib/api/dogSelection";
-
-import type { Goal } from "@/features/disciplines/api/disciplinesQueryOptions";
 
 export function GoalPicker({
   goal,

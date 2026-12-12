@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 
+import { LockedFeature } from "@/entities/subscription/components/LockedFeature";
 import { cn } from "@/lib/utils";
-
-import { LockedFeature } from "@/features/subscription/components/LockedFeature";
 
 export function LockedWeeklyTrends() {
   const { t } = useTranslation();

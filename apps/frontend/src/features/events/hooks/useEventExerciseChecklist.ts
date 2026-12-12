@@ -1,7 +1,8 @@
 import { useAtom } from "jotai";
 
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
+
 import { useSession } from "@/features/auth/hooks/useSession";
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
 import { checkedExerciseStepsAtom } from "@/features/events/atoms/checkedExerciseStepsAtom";
 import { withCheckedSteps } from "@/features/events/lib/checkedSteps";
 

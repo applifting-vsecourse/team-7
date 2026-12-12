@@ -3,14 +3,14 @@ import { Button, Tabs } from "@heroui/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { withViewTransition } from "@/lib/motion";
-import { cn } from "@/lib/utils";
-
 import {
   catalogLanguage,
   catalogSamplesQueryOptions,
-} from "@/features/catalog/api/catalogQueryOptions";
-import { CatalogDisciplinePreview } from "@/features/catalog/components/CatalogDisciplinePreview";
+} from "@/entities/catalog/api/catalogQueryOptions";
+import { withViewTransition } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+import { CatalogDisciplinePreview } from "./CatalogDisciplinePreview";
 
 export function DisciplineSamples() {
   const { t, i18n } = useTranslation();

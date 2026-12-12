@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAtom } from "jotai";
 
+import { clickerAtom, measure } from "@/entities/clicker/atoms/clickerAtom";
+
 import { useSession } from "@/features/auth/hooks/useSession";
-import { clickerAtom, measure } from "@/features/clicker/atoms/clickerAtom";
 import { clickerFeedback } from "@/features/clicker/lib/feedback";
 
 export function useClickerSession() {

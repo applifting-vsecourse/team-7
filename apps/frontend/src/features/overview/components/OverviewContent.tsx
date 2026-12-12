@@ -1,26 +1,34 @@
+import type { ComponentType } from "react";
 import { Alert, Button } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 
-import { useSession } from "@/features/auth/hooks/useSession";
-import { selectedDogIdsAtom } from "@/features/dogs/atoms/selectedDogIdsAtom";
-import {
-  Calendar,
-  type CalendarProps,
-} from "@/features/events/components/Calendar";
+import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
+import type { CalendarProps } from "@/entities/event/CalendarProps";
 import {
   useSubscription,
   usePlusOffer,
-} from "@/features/subscription/hooks/useSubscription";
+} from "@/entities/subscription/hooks/useSubscription";
 
-import { overviewQueryOptions } from "../api/overviewQueryOptions";
-import { NeglectedDisciplines } from "./NeglectedDisciplines";
+import { useSession } from "@/features/auth/hooks/useSession";
+import { overviewQueryOptions } from "@/features/overview/api/overviewQueryOptions";
+
+import {
+  NeglectedDisciplines,
+  type ScheduleDialog,
+} from "./NeglectedDisciplines";
 import { OverviewEvents } from "./OverviewEvents";
 import { WeeklyStats } from "./WeeklyStats";
 
-export function OverviewContent() {
+export function OverviewContent({
+  Calendar,
+  ScheduleExerciseDialog,
+}: {
+  Calendar: ComponentType<CalendarProps>;
+  ScheduleExerciseDialog: ScheduleDialog;
+}) {
   const { t } = useTranslation();
   const { user } = useSession();
   const subscription = useSubscription();
@@ -112,6 +120,7 @@ export function OverviewContent() {
         </Alert>
       )}
       <NeglectedDisciplines
+        ScheduleExerciseDialog={ScheduleExerciseDialog}
         items={query.data.neglected}
         weekStart={query.data.stats.weekStart}
       />

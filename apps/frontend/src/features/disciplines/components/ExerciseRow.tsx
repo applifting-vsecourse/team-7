@@ -1,9 +1,9 @@
-import type { Exercise } from "../api/disciplinesQueryOptions";
 import { Circle, Grip } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { GridListItem } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 
+import type { Exercise } from "@/entities/discipline/api/disciplinesQueryOptions";
 import { cn } from "@/lib/utils";
 
 import { ItemMenu } from "./ItemMenu";

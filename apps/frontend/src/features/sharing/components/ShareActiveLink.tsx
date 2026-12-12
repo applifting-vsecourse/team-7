@@ -12,7 +12,10 @@ import {
 import { useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { type DogShare, sharePath } from "../api/shareQueryOptions";
+import {
+  type DogShare,
+  sharePath,
+} from "@/features/sharing/api/shareQueryOptions";
 
 export function ShareActiveLink({
   share,

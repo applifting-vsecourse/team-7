@@ -1,8 +1,9 @@
 import { format, parseISO } from "date-fns";
 
-import type { Measurement } from "@/features/clicker/atoms/clickerAtom";
+import type { Measurement } from "@/entities/clicker/atoms/clickerAtom";
+import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
+
 import type { EventScope } from "@/features/events/api/eventMutations";
-import type { ScheduledEvent } from "@/features/events/api/eventsQueryOptions";
 import type { EventResultValues } from "@/features/events/schemas/eventResultSchema";
 import type { ScheduleValues } from "@/features/events/schemas/scheduleSchema";
 

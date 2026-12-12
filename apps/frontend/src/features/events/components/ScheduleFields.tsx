@@ -1,4 +1,3 @@
-import type { ScheduleValues } from "../schemas/scheduleSchema";
 import { Calendar, Clock } from "@gravity-ui/icons";
 import {
   FieldError,
@@ -13,6 +12,8 @@ import { useTranslation } from "react-i18next";
 
 import { translateMessage } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
+
+import type { ScheduleValues } from "@/features/events/schemas/scheduleSchema";
 
 /** Date, start and duration shared by planning and rescheduling. */
 export function ScheduleFields({
