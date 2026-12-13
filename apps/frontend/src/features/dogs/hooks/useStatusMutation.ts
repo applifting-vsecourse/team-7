@@ -21,7 +21,7 @@ import {
   updateGoalStatus,
 } from "@/features/dogs/api/dogDisciplineMutations";
 
-import { DOG_PLAN, invalidateDogQueries } from "./useDogProfileMutation";
+import { invalidateDogQueries } from "./useDogProfileMutation";
 
 type Target = { disciplineId: string; goalId: string; name: string };
 type StatusChange =
@@ -158,7 +158,24 @@ function useStatusMutation<Change extends StatusChange>(
         );
       }
     },
-    onSettled: () => invalidateDogQueries(client, user?.id, DOG_PLAN),
+    // A goal's status changes the Free goal count and the library's completed
+    // goals; either status pauses or resumes the dog's sessions.
+    onSettled: (_result, _error, change) =>
+      invalidateDogQueries(
+        client,
+        user?.id,
+        change.kind === "goal"
+          ? [
+              "dog",
+              "planning",
+              "library",
+              "events",
+              "subscription",
+              "dogChoices",
+            ]
+          : ["dog", "planning", "events"],
+        dogId,
+      ),
   });
   return mutation;
 }

@@ -15,13 +15,14 @@ export function useUpdateDog(dogId: string) {
   return useDogProfileMutation(
     (values: AddDogInput) => updateDog(dogId, values),
     DOG_DETAILS,
+    dogId,
   );
 }
 
 export function useArchiveDog(dogId: string) {
-  return useDogProfileMutation(() => archiveDog(dogId), DOG_LIFECYCLE);
+  return useDogProfileMutation(() => archiveDog(dogId), DOG_LIFECYCLE, dogId);
 }
 
 export function useDeleteDog(dogId: string) {
-  return useDogProfileMutation(() => deleteDog(dogId), DOG_LIFECYCLE);
+  return useDogProfileMutation(() => deleteDog(dogId), DOG_LIFECYCLE, dogId);
 }
