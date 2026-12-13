@@ -12,7 +12,6 @@ import type {
   ExerciseStatus,
   GoalStatus,
 } from "@/entities/dog/schemas/statusSchema";
-import { subscriptionQueryOptions } from "@/entities/subscription/api/subscriptionQueryOptions";
 import { subscriptionError } from "@/entities/subscription/hooks/subscriptionError";
 import { usePlusOffer } from "@/entities/subscription/hooks/useSubscription";
 
@@ -22,7 +21,7 @@ import {
   updateGoalStatus,
 } from "@/features/dogs/api/dogDisciplineMutations";
 
-import { invalidateDog, invalidateDogListings } from "./useDogProfileMutation";
+import { DOG_PLAN, invalidateDogQueries } from "./useDogProfileMutation";
 
 type Target = { disciplineId: string; goalId: string; name: string };
 type StatusChange =
@@ -159,14 +158,7 @@ function useStatusMutation<Change extends StatusChange>(
         );
       }
     },
-    onSettled: () =>
-      Promise.all([
-        client.invalidateQueries({
-          queryKey: subscriptionQueryOptions(user?.id).queryKey,
-        }),
-        invalidateDog(client, user?.id),
-        invalidateDogListings(client, user?.id),
-      ]),
+    onSettled: () => invalidateDogQueries(client, user?.id, DOG_PLAN),
   });
   return mutation;
 }

@@ -5,22 +5,23 @@ import {
   type AddDogInput,
 } from "@/features/dogs/api/dogMutations";
 
-import { useDogProfileMutation } from "./useDogProfileMutation";
+import {
+  DOG_DETAILS,
+  DOG_LIFECYCLE,
+  useDogProfileMutation,
+} from "./useDogProfileMutation";
 
 export function useUpdateDog(dogId: string) {
-  return useDogProfileMutation((values: AddDogInput) =>
-    updateDog(dogId, values),
+  return useDogProfileMutation(
+    (values: AddDogInput) => updateDog(dogId, values),
+    DOG_DETAILS,
   );
 }
 
 export function useArchiveDog(dogId: string) {
-  return useDogProfileMutation(() => archiveDog(dogId), {
-    changesArchive: true,
-  });
+  return useDogProfileMutation(() => archiveDog(dogId), DOG_LIFECYCLE);
 }
 
 export function useDeleteDog(dogId: string) {
-  return useDogProfileMutation(() => deleteDog(dogId), {
-    changesArchive: true,
-  });
+  return useDogProfileMutation(() => deleteDog(dogId), DOG_LIFECYCLE);
 }
