@@ -1,13 +1,6 @@
 import { useState } from "react";
 import { Archive, EllipsisVertical, Pencil, TrashBin } from "@gravity-ui/icons";
-import {
-  Button,
-  Description,
-  Dropdown,
-  Label,
-  Modal,
-  toast,
-} from "@heroui/react";
+import { Button, Description, Dropdown, Label, toast } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -24,11 +17,10 @@ import { useSession } from "@/features/auth/hooks/useSession";
 import {
   useArchiveDog,
   useDeleteDog,
-  useUpdateDog,
 } from "@/features/dogs/hooks/useDogMutations";
 import { useRestoreDog } from "@/features/dogs/hooks/useRestoreDog";
 
-import { AddDogForm } from "./AddDogForm";
+import { EditDogDialog } from "./EditDogDialog";
 import { EditDogPhotoDialog } from "./EditDogPhotoDialog";
 
 /** Sharing controls the route composes in (see `DogShareControls`). */
@@ -59,7 +51,6 @@ export function DogHeader({
     !subscription.isPlus &&
     subscription.activeDogId === dog.id &&
     (subscription.dogs > 1 || !!archivedDogs?.length);
-  const save = useUpdateDog(dog.id);
   const showArchivedToast = () => {
     let undoPending = false;
     const toastId = toast.success(
@@ -191,42 +182,7 @@ export function DogHeader({
           </Dropdown>
         </div>
       </div>
-      <Modal.Backdrop
-        isOpen={editing}
-        onOpenChange={(open) => {
-          if (!save.isPending) setEditing(open);
-        }}
-        isDismissable={!save.isPending}
-        isKeyboardDismissDisabled={save.isPending}
-      >
-        <Modal.Container scroll="outside">
-          <Modal.Dialog>
-            <Modal.CloseTrigger />
-            <Modal.Header>
-              <Modal.Heading>{t(($) => $.dogProfile.editDog)}</Modal.Heading>
-            </Modal.Header>
-            {editing && (
-              <AddDogForm
-                showPhoto={false}
-                defaultValues={{
-                  name: dog.name,
-                  breed: dog.breed ?? "",
-                  birthDate: dog.birthDate?.slice(0, 10) ?? "",
-                  photo: null,
-                }}
-                isPending={save.isPending}
-                submitLabel={t(($) => $.disciplines.save)}
-                errorLabel={t(($) => $.disciplines.saveError)}
-                onCancel={() => setEditing(false)}
-                onSubmit={async (values) => {
-                  await save.mutateAsync(values);
-                  setEditing(false);
-                }}
-              />
-            )}
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
+      <EditDogDialog dog={dog} isOpen={editing} onOpenChange={setEditing} />
       {confirm && (
         <DeleteDialog
           isOpen

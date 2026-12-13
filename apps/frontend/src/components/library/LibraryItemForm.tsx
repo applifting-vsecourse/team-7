@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode } from "react";
 import {
   Button,
   Description,
@@ -20,6 +20,7 @@ import {
   libraryItemSchema,
   type LibraryItemValues,
 } from "@/entities/discipline/schemas/libraryItemSchema";
+import { useReportDirty } from "@/hooks/useDiscardGuard";
 import { translateMessage } from "@/i18n/messages";
 
 import { ExerciseStepsEditor } from "./ExerciseStepsEditor";
@@ -79,13 +80,7 @@ export function LibraryItemForm({
       ...(withSteps ? { steps: defaultValues.steps ?? [] } : {}),
     },
   });
-  const { isDirty } = form.formState;
-  // The dialog decides whether closing needs a confirmation; the form
-  // unmounts on close, which resets the flag for the next opening.
-  useEffect(() => {
-    onDirtyChange(isDirty);
-    return () => onDirtyChange(false);
-  }, [isDirty, onDirtyChange]);
+  useReportDirty(form.formState.isDirty, onDirtyChange);
   const isSubmitting = isPending || form.formState.isSubmitting;
   const errorMessage = (message: string | undefined) =>
     message ? translateMessage(t, message) : undefined;

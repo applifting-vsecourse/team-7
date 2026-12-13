@@ -4,12 +4,14 @@ import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
+import { DiscardChangesDialog } from "@/components/DiscardChangesDialog";
 import { addDogDialogOpenAtom } from "@/entities/dog/atoms/addDogDialogOpenAtom";
 import { subscriptionError } from "@/entities/subscription/hooks/subscriptionError";
 import {
   usePlusOffer,
   useSubscription,
 } from "@/entities/subscription/hooks/useSubscription";
+import { useDiscardGuard } from "@/hooks/useDiscardGuard";
 import { useTourActions } from "@/hooks/useTourActions";
 
 import { useSession } from "@/features/auth/hooks/useSession";
@@ -26,6 +28,10 @@ export function AddDogDialog() {
   const tour = useTourActions();
   const subscription = useSubscription().data;
   const offer = usePlusOffer();
+  const guard = useDiscardGuard(() => {
+    setIsOpen(false);
+    addDog.reset();
+  });
   const submit = async (values: AddDogValues): Promise<void> => {
     let dog;
     try {
@@ -65,8 +71,8 @@ export function AddDogDialog() {
       isOpen={isOpen}
       onOpenChange={(open) => {
         if (addDog.isPending) return;
-        setIsOpen(open);
-        addDog.reset();
+        if (open) setIsOpen(true);
+        else guard.requestClose();
       }}
       isDismissable={!addDog.isPending}
       isKeyboardDismissDisabled={addDog.isPending}
@@ -80,10 +86,12 @@ export function AddDogDialog() {
           {isOpen && (
             <AddDogForm
               isPending={addDog.isPending}
-              onCancel={() => setIsOpen(false)}
+              onCancel={guard.requestClose}
+              onDirtyChange={guard.setIsDirty}
               onSubmit={submit}
             />
           )}
+          <DiscardChangesDialog {...guard.discard} />
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>
