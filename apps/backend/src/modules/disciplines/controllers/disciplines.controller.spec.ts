@@ -60,6 +60,7 @@ describe("discipline library API", () => {
       findFirst: vi.fn(),
       deleteMany: vi.fn(),
     },
+    dogGoal: { findFirst: vi.fn() },
   };
 
   beforeAll(async () => {
@@ -435,14 +436,51 @@ describe("discipline library API", () => {
     expect(prisma.exercise.deleteMany).toHaveBeenCalled();
   });
 
-  it("answers hasHistory when the database restricts the delete", async () => {
-    prisma.scheduledExercise.findFirst.mockResolvedValue(null);
+  it("refuses to delete a goal a dog has completed", async () => {
+    prisma.dogGoal.findFirst.mockResolvedValue({ dogId: "dog-a" });
+
+    const response = await request("DELETE", "/goals/g1");
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "hasHistory" });
+    expect(prisma.dogGoal.findFirst).toHaveBeenCalledWith({
+      where: {
+        goal: { id: "g1", discipline: { userId: "user-a" } },
+        completedAt: { not: null },
+      },
+      select: { dogId: true },
+    });
+    expect(prisma.goal.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("doesn't check goal completions when deleting an exercise", async () => {
+    prisma.exercise.deleteMany.mockResolvedValue({ count: 1 });
+
+    const response = await request("DELETE", "/exercises/e1");
+
+    expect(response.status).toBe(204);
+    expect(prisma.dogGoal.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("answers hasHistory when a session trained meanwhile blocks the delete", async () => {
+    prisma.scheduledExercise.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: "s1" });
     prisma.goal.deleteMany.mockRejectedValue({ code: "P2003" });
 
     const response = await request("DELETE", "/goals/g1");
 
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({ code: "hasHistory" });
+  });
+
+  it("asks to retry when a plan created meanwhile blocks the delete", async () => {
+    prisma.goal.deleteMany.mockRejectedValue({ code: "P2003" });
+
+    const response = await request("DELETE", "/goals/g1");
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).not.toHaveProperty("code");
   });
 
   it("adds an exercise to the end of an owned goal", async () => {
