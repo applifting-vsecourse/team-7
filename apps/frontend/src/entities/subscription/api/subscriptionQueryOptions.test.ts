@@ -13,6 +13,7 @@ describe("applySubscription", () => {
     const keys = [
       ["dogs", "u1"],
       ["events", "u1", "overview"],
+      ["planningExercises", "u1", "dog-1"],
       ["sessionVideos", "u1", "dog", "session"],
       ["catalog", "cs"],
       ["userSettings", "u1"],
@@ -29,6 +30,6 @@ describe("applySubscription", () => {
     const invalidated = keys.map(
       (key) => client.getQueryState(key)?.isInvalidated,
     );
-    expect(invalidated).toEqual([true, true, true, false, false, false]);
+    expect(invalidated).toEqual([true, true, true, true, false, false, false]);
   });
 });
