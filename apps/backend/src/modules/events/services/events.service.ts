@@ -6,8 +6,18 @@ import {
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import {
+  calendarEventSelect,
+  sessionResultSelect,
+} from "@/core/prisma/scheduled-exercise.select";
 import { Prisma, type ScheduledExercise } from "@/generated/prisma/client";
 import { firstTakenTime } from "@/modules/events/domain/exercise-times";
+import {
+  hasMeasurement,
+  repeatRuleChanged,
+  sessionResultError,
+  type SessionResultInput,
+} from "@/modules/events/domain/session-result";
 import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import { withEventFlags } from "@/shared/domain/event-videos";
 import { dogExerciseOrder } from "@/shared/domain/exercise-order";
@@ -24,23 +34,6 @@ import {
   assertDogAccess,
   subscriptionAccess,
 } from "@/shared/subscription/subscription-access";
-
-const sessionResultSelect = {
-  id: true,
-  createdAt: true,
-  dogId: true,
-  exerciseId: true,
-  completedAt: true,
-  seriesId: true,
-  kind: true,
-  startsAt: true,
-  durationMinutes: true,
-  rating: true,
-  successfulAttempts: true,
-  totalAttempts: true,
-  elapsedSeconds: true,
-  note: true,
-} satisfies Prisma.ScheduledExerciseSelect;
 
 const duplicateTime = () =>
   new ConflictException({
@@ -155,25 +148,7 @@ export class EventsService {
             { completedAt: null, startsAt: { gte: from, lt: to } },
           ],
         },
-        omit: { undoToken: true, undoState: true, deletedAt: true },
-        include: {
-          dog: { select: { id: true, name: true, avatarVersion: true } },
-          exercise: {
-            select: {
-              id: true,
-              name: true,
-              procedure: true,
-              steps: true,
-              goal: {
-                select: {
-                  id: true,
-                  name: true,
-                  discipline: { select: { id: true, name: true } },
-                },
-              },
-            },
-          },
-        },
+        select: calendarEventSelect,
         orderBy: [{ startsAt: "asc" }, { id: "asc" }],
       })
       .then((events) => withEventFlags(this.prisma, userId, events));
@@ -426,54 +401,12 @@ export class EventsService {
     return event;
   }
 
-  complete(
-    userId: string,
-    id: string,
-    result: {
-      rating?: number;
-      note?: string;
-      successfulAttempts?: number | null;
-      totalAttempts?: number | null;
-      elapsedSeconds?: number | null;
-    },
-  ) {
+  complete(userId: string, id: string, result: SessionResultInput) {
     return this.prisma.$transaction(async (tx) => {
       const event = await this.owned(tx, userId, id);
       const lesson = event.kind === "lesson";
-      const measurement = [
-        result.successfulAttempts,
-        result.totalAttempts,
-        result.elapsedSeconds,
-      ];
-      const hasMeasurement = measurement.some((value) => value !== undefined);
-      if (
-        hasMeasurement &&
-        (lesson ||
-          !(
-            measurement.every((value) => value === null) ||
-            measurement.every(
-              (value) =>
-                typeof value === "number" &&
-                Number.isInteger(value) &&
-                value >= 0,
-            )
-          ))
-      )
-        throw new BadRequestException(
-          "Provide all measurement fields together",
-        );
-      if (
-        typeof result.successfulAttempts === "number" &&
-        result.successfulAttempts > result.totalAttempts!
-      )
-        throw new BadRequestException(
-          "Successful attempts cannot exceed total attempts",
-        );
-      // A lesson is only marked done; an exercise always carries its rating.
-      if (lesson && (result.rating !== undefined || result.note !== undefined))
-        throw new BadRequestException("A lesson has no rating or note");
-      if (!lesson && result.rating === undefined)
-        throw new BadRequestException("Rate the exercise from 1 to 5");
+      const error = sessionResultError(event.kind, result);
+      if (error) throw new BadRequestException(error);
       // Editing a saved result is not new activity. Saving a reopened result
       // again counts as a new save; metrics count users, not saves.
       if (!event.completedAt)
@@ -492,8 +425,11 @@ export class EventsService {
         where: { id },
         data: {
           rating: result.rating ?? null,
-          note: result.note?.trim() || null,
-          ...(hasMeasurement
+          // A missing note keeps the saved one; an empty note clears it.
+          ...(result.note !== undefined && {
+            note: result.note.trim() || null,
+          }),
+          ...(hasMeasurement(result)
             ? {
                 successfulAttempts: result.successfulAttempts,
                 totalAttempts: result.totalAttempts,
@@ -540,17 +476,7 @@ export class EventsService {
       const series = event.seriesId
         ? await tx.exerciseSeries.findUnique({ where: { id: event.seriesId } })
         : null;
-      const ruleChanged =
-        input.repeat !== undefined &&
-        (input.repeat === null
-          ? !!series
-          : !series ||
-            [...input.repeat.days].sort((a, b) => a - b).join() !==
-              [...series.days].sort((a, b) => a - b).join() ||
-            input.repeat.endType !== series.endType ||
-            (input.repeat.endType === "weeks"
-              ? input.repeat.weeks !== series.weeks
-              : input.repeat.until !== series.until));
+      const ruleChanged = repeatRuleChanged(input.repeat, series);
       if (ruleChanged || (series && input.scope === "following")) {
         return this.moveFollowing(tx, event, input, series, ruleChanged);
       }

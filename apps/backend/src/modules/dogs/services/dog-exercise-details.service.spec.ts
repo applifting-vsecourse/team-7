@@ -2,6 +2,7 @@ import { NotFoundException } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import { calendarEventSelect } from "@/core/prisma/scheduled-exercise.select";
 import { DogExerciseDetailsService } from "./dog-exercise-details.service";
 
 describe("dog exercise details", () => {
@@ -82,7 +83,7 @@ describe("dog exercise details", () => {
     expect(prisma.scheduledExercise.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { dogId: "dog-a", exerciseId: "e1", deletedAt: null },
-        omit: { undoToken: true, undoState: true, deletedAt: true },
+        select: calendarEventSelect,
       }),
     );
   });
