@@ -1,8 +1,13 @@
-import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
+import type { z } from "zod";
+
+import type { subscriptionSchema } from "@/entities/subscription/api/subscriptionQueryOptions";
+
+type SubscriptionInput = z.input<typeof subscriptionSchema>;
+type SubscriptionFixture = SubscriptionInput & { pausedGoals: number };
 
 export function createPlusSubscription(
-  overrides: Partial<Subscription> = {},
-): Subscription {
+  overrides: Partial<SubscriptionFixture> = {},
+): SubscriptionFixture {
   return {
     status: "active",
     isPlus: true,
@@ -23,4 +28,20 @@ export function createPlusSubscription(
     pausedGoals: 0,
     ...overrides,
   };
+}
+
+export function createFreeSubscription(
+  overrides: Partial<SubscriptionFixture> = {},
+): SubscriptionFixture {
+  return createPlusSubscription({
+    status: "free",
+    isPlus: false,
+    activeDogId: "dog",
+    goals: 2,
+    trialUsed: false,
+    paidUntil: null,
+    dogLimit: 1,
+    goalLimit: 2,
+    ...overrides,
+  });
 }

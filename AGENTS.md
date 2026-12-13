@@ -79,6 +79,10 @@ TanStack Query for server state (fetching, caching, mutations, refetching). Jota
 - Every response is parsed with zod. No `.json<T>()` casts.
 - A dialog with unsaved input asks before closing, or keeps the draft.
 
+### Frontend tests
+
+Frontend tests mock the network with MSW (`src/test/msw.ts`), never `@/lib/api-client`, so responses go through the zod schemas.
+
 ### The app is already running
 
 Assume the dev servers are up. If something is listening on the app's ports, that is this application: use it. Don't start a second instance, don't restart it, don't run `pnpm dev`.

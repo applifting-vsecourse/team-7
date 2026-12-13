@@ -1,15 +1,27 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 
-import { api } from "@/lib/api-client";
+import {
+  catalogSamplesQueryOptions,
+  type CatalogCategory,
+  type CatalogDiscipline,
+} from "@/entities/catalog/api/catalogQueryOptions";
+import { endpoint } from "@/test/endpoint";
+import { server } from "@/test/msw";
 
 import { DisciplineSamples } from "./DisciplineSamples";
 
-vi.mock("@/lib/api-client", () => ({ api: { get: vi.fn() } }));
+const samples = endpoint("catalog/samples");
 
-const discipline = (key: string, name: string, goals: string[][]) => ({
+const discipline = (
+  key: string,
+  name: string,
+  goals: [string, ...string[]][],
+): CatalogDiscipline => ({
   key,
   shortName: key,
   name,
@@ -20,7 +32,7 @@ const discipline = (key: string, name: string, goals: string[][]) => ({
   })),
 });
 
-const catalog = {
+const catalog: { categories: CatalogCategory[] } = {
   categories: [
     {
       key: "scent",
@@ -64,9 +76,6 @@ const catalog = {
   ],
 };
 
-const respond = (result: () => Promise<unknown>) =>
-  vi.mocked(api.get).mockReturnValue({ json: result } as never);
-
 const renderSamples = () =>
   render(
     <QueryClientProvider
@@ -79,10 +88,24 @@ const renderSamples = () =>
   );
 
 describe("DisciplineSamples", () => {
-  beforeEach(() => vi.mocked(api.get).mockReset());
+  it("rejects malformed catalog categories before caching them", async () => {
+    server.use(
+      http.get(samples, () => HttpResponse.json({ categories: null })),
+    );
+    const client = new QueryClient();
+    const query = catalogSamplesQueryOptions("en");
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
+  });
 
   it("uses the ordered categories from the public sample endpoint", async () => {
-    respond(async () => catalog);
+    const requestedLanguage = vi.fn();
+    server.use(
+      http.get(samples, ({ request }) => {
+        requestedLanguage(new URL(request.url).searchParams.get("lng"));
+        return HttpResponse.json(catalog);
+      }),
+    );
     renderSamples();
     expect(
       await screen.findByRole("heading", { name: "Nosework" }),
@@ -93,10 +116,7 @@ describe("DisciplineSamples", () => {
       "Running",
       "Obstacle sports",
     ]);
-    expect(api.get).toHaveBeenCalledWith(
-      "catalog/samples",
-      expect.objectContaining({ searchParams: { lng: "en" } }),
-    );
+    expect(requestedLanguage).toHaveBeenCalledWith("en");
     const user = userEvent.setup();
     await user.click(screen.getByRole("tab", { name: "Everyday" }));
     expect(
@@ -111,15 +131,13 @@ describe("DisciplineSamples", () => {
 
   it("retries after a failed load", async () => {
     const user = userEvent.setup();
-    respond(async () => {
-      throw new Error("down");
-    });
+    server.use(http.get(samples, () => HttpResponse.json(catalog)));
+    server.use(http.get(samples, () => HttpResponse.error(), { once: true }));
     renderSamples();
 
     expect(
       await screen.findByText("The discipline samples couldn't be loaded."),
     ).toBeInTheDocument();
-    respond(async () => catalog);
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(
       await screen.findByRole("heading", { name: "Nosework" }),
@@ -127,7 +145,7 @@ describe("DisciplineSamples", () => {
   });
 
   it("says so when the catalog is empty", async () => {
-    respond(async () => ({ categories: [] }));
+    server.use(http.get(samples, () => HttpResponse.json({ categories: [] })));
     renderSamples();
 
     expect(

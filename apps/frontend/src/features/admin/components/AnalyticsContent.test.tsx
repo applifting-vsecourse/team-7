@@ -2,27 +2,25 @@ import { parseDate } from "@internationalized/date";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 
-import { api } from "@/lib/api-client";
+import { endpoint } from "@/test/endpoint";
+import { server } from "@/test/msw";
 
+import {
+  adminAnalyticsQueryOptions,
+  type AnalyticsData,
+  type AnalyticsEventsData,
+} from "@/features/admin/api/adminAnalyticsQueryOptions";
 import { defaultRange } from "@/features/admin/lib/analyticsPeriod";
 
 import { AnalyticsContent } from "./AnalyticsContent";
 
-const state = vi.hoisted(() => ({
-  metrics: vi.fn(),
-  events: vi.fn(),
-}));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: vi.fn((path: string) => ({
-      json: path === "admin/reports/usage" ? state.metrics : state.events,
-    })),
-  },
-}));
-
-const metrics = {
+const usage = endpoint("admin/reports/usage");
+const usageLog = endpoint("admin/reports/usage-log");
+const metrics: AnalyticsData = {
   from: "2026-11-02",
   to: "2026-11-15",
   activeUsers: 2,
@@ -53,7 +51,7 @@ const metrics = {
   ],
   funnel: { registered: 2, addedDog: 2, scheduledExercise: 1, savedResult: 1 },
 };
-const events = {
+const events: AnalyticsEventsData = {
   total: 2,
   counts: { result_saved: 1, subscription_cancelled: 1 },
   events: [
@@ -74,12 +72,23 @@ function renderContent() {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  state.metrics.mockResolvedValue(metrics);
-  state.events.mockResolvedValue(events);
+  server.use(
+    http.get(usage, () => HttpResponse.json(metrics)),
+    http.get(usageLog, () => HttpResponse.json(events)),
+  );
 });
 
 describe("product analytics page", () => {
+  it("rejects an invalid retention ratio before caching the summary", async () => {
+    server.use(
+      http.get(usage, () => HttpResponse.json({ ...metrics, retention: 2 })),
+    );
+    const client = new QueryClient();
+    const query = adminAnalyticsQueryOptions(defaultPeriod());
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
+  });
+
   it("defaults to the last four weeks starting on a Monday", () => {
     // Friday 4 Dec 2026.
     expect(defaultRange(parseDate("2026-12-04"))).toEqual({
@@ -89,6 +98,13 @@ describe("product analytics page", () => {
   });
 
   it("shows the four metrics, weekly retention and events without personal data", async () => {
+    const requestedPeriod = vi.fn();
+    server.use(
+      http.get(usage, ({ request }) => {
+        requestedPeriod(Object.fromEntries(new URL(request.url).searchParams));
+        return HttpResponse.json(metrics);
+      }),
+    );
     renderContent();
 
     const summary = await screen.findByRole("region", {
@@ -137,15 +153,10 @@ describe("product analytics page", () => {
     ).toHaveTextContent("1 (50%)");
 
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    expect(api.get).toHaveBeenCalledWith(
-      "admin/reports/usage",
-      expect.objectContaining({
-        searchParams: {
-          ...defaultPeriod(),
-          timeZone,
-        },
-      }),
-    );
+    expect(requestedPeriod).toHaveBeenCalledWith({
+      ...defaultPeriod(),
+      timeZone,
+    });
   });
 
   it("switches the weekly charts between bars and lines", async () => {
@@ -168,18 +179,24 @@ describe("product analytics page", () => {
   });
 
   it("says when the period has no data", async () => {
-    state.metrics.mockResolvedValue({
-      ...metrics,
-      activeUsers: 0,
-      weeks: metrics.weeks.map((week) => ({
-        ...week,
-        activeUsers: 0,
-        retainedNextWeek: null,
-        retention: null,
-      })),
-      retention: null,
-    });
-    state.events.mockResolvedValue({ total: 0, counts: {}, events: [] });
+    server.use(
+      http.get(usage, () =>
+        HttpResponse.json({
+          ...metrics,
+          activeUsers: 0,
+          weeks: metrics.weeks.map((week) => ({
+            ...week,
+            activeUsers: 0,
+            retainedNextWeek: null,
+            retention: null,
+          })),
+          retention: null,
+        }),
+      ),
+      http.get(usageLog, () =>
+        HttpResponse.json({ total: 0, counts: {}, events: [] }),
+      ),
+    );
     renderContent();
 
     await waitFor(() =>
@@ -194,7 +211,7 @@ describe("product analytics page", () => {
   });
 
   it("shows an error with a retry", async () => {
-    state.metrics.mockRejectedValueOnce(new Error("offline"));
+    server.use(http.get(usage, () => HttpResponse.error(), { once: true }));
     const user = userEvent.setup();
     renderContent();
 

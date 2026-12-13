@@ -9,68 +9,62 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError, type z } from "zod";
 
+import type { dogSchema } from "@/entities/dog/api/dogsQueryOptions";
 import { addDogDialogOpenAtom } from "@/entities/dog/atoms/addDogDialogOpenAtom";
 import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
-import { eventsKey } from "@/entities/event/api/eventsQueryOptions";
+import {
+  eventsKey,
+  planningExercisesQueryOptions,
+  type planningExerciseSchema,
+} from "@/entities/event/api/eventsQueryOptions";
+import { endpoint } from "@/test/endpoint";
+import { server } from "@/test/msw";
 
 import { ScheduleExerciseDialog } from "./ScheduleExerciseDialog";
 
-const state = vi.hoisted(() => ({
-  post: vi.fn(async () => ({})),
-  extra: [] as unknown[],
-  dogs: null as unknown[] | null,
-}));
+const scheduleExercises = vi.fn<(body: unknown) => void>();
+const scheduleLesson = vi.fn<(body: unknown) => void>();
+const exercisesPath = endpoint("events/dogs/:dogId/exercises");
+const dogs = [
+  { id: "dog-a", name: "Mája", breed: "Retriever" },
+  { id: "dog-b", name: "Quido" },
+] satisfies z.input<typeof dogSchema>[];
+const recall = {
+  id: "e1",
+  name: "Recall",
+  goalId: "g1",
+  goalName: "Reliable recall",
+  goalStatus: "in_progress",
+  status: "in_progress",
+  disciplineId: "d1",
+  disciplineName: "Obedience",
+} satisfies z.input<typeof planningExerciseSchema>;
+const exercises = [recall, { ...recall, id: "e2", name: "Stay" }];
+
 vi.mock("@/features/auth/hooks/useSession", () => ({
   useSession: () => ({ user: { id: "user-a" } }),
 }));
-vi.mock("@/lib/api-client", async () => {
-  const { HTTPError } = await import("ky");
-  return {
-    HTTPError,
-    api: {
-      get: (path: string) => ({
-        json: async () =>
-          path === "dogs"
-            ? (state.dogs ?? [
-                { id: "dog-a", name: "Mája", breed: "Retriever" },
-                { id: "dog-b", name: "Quido" },
-              ])
-            : [
-                {
-                  id: "e1",
-                  name: "Recall",
-                  goalId: "g1",
-                  goalName: "Reliable recall",
-                  goalStatus: "in_progress",
-                  status: "in_progress",
-                  disciplineId: "d1",
-                  disciplineName: "Obedience",
-                },
-                {
-                  id: "e2",
-                  name: "Stay",
-                  goalId: "g1",
-                  goalName: "Reliable recall",
-                  goalStatus: "in_progress",
-                  status: "in_progress",
-                  disciplineId: "d1",
-                  disciplineName: "Obedience",
-                },
-                ...state.extra,
-              ],
-      }),
-      post: state.post,
-    },
-  };
-});
-afterEach(() => {
-  cleanup();
+
+beforeEach(() => {
   vi.clearAllMocks();
-  state.extra = [];
-  state.dogs = null;
+  server.use(
+    http.get(endpoint("dogs"), () => HttpResponse.json(dogs)),
+    http.get(exercisesPath, () => HttpResponse.json(exercises)),
+    http.post(endpoint("events"), async ({ request }) => {
+      scheduleExercises(await request.json());
+      return HttpResponse.json([], { status: 201 });
+    }),
+    http.post(endpoint("events/lessons"), async ({ request }) => {
+      scheduleLesson(await request.json());
+      return HttpResponse.json({ id: "lesson-1" }, { status: 201 });
+    }),
+  );
 });
+afterEach(cleanup);
 
 function setup(
   selected: string[] | null = ["dog-b"],
@@ -98,6 +92,20 @@ function setup(
 }
 
 describe("exercise planning dialog", () => {
+  it("rejects malformed planning exercises before caching them", async () => {
+    server.use(
+      http.get(exercisesPath, () =>
+        HttpResponse.json([{ ...recall, name: null }]),
+      ),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const query = planningExercisesQueryOptions("user-a", "dog-a");
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
+  });
+
   it("selects a dog, exercises and times, retains edits when going back, and saves", async () => {
     const { user, close, invalidate, store } = setup();
     await user.click(await screen.findByRole("radio", { name: /Mája/ }));
@@ -121,18 +129,16 @@ describe("exercise planning dialog", () => {
       screen.getByRole("button", { name: "Schedule 1 exercises" }),
     );
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(state.post).toHaveBeenCalledWith("events", {
-      json: {
-        dogId: "dog-a",
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        exercises: [
-          {
-            exerciseId: "e1",
-            startsAt: new Date("2099-10-25T18:30").toISOString(),
-            durationMinutes: 10,
-          },
-        ],
-      },
+    expect(scheduleExercises).toHaveBeenCalledWith({
+      dogId: "dog-a",
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      exercises: [
+        {
+          exerciseId: "e1",
+          startsAt: new Date("2099-10-25T18:30").toISOString(),
+          durationMinutes: 10,
+        },
+      ],
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: eventsKey("user-a") });
     expect(store.get(selectedDogIdsAtom)).toEqual(["dog-b"]);
@@ -154,19 +160,17 @@ describe("exercise planning dialog", () => {
       screen.getByRole("button", { name: "Schedule 4 exercises" }),
     );
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(state.post).toHaveBeenCalledWith("events", {
-      json: {
-        dogId: "dog-a",
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        exercises: [
-          {
-            exerciseId: "e1",
-            startsAt: new Date("2099-10-25T07:15").toISOString(),
-            durationMinutes: 10,
-            repeat: { days: [7], endType: "weeks", weeks: 4 },
-          },
-        ],
-      },
+    expect(scheduleExercises).toHaveBeenCalledWith({
+      dogId: "dog-a",
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      exercises: [
+        {
+          exerciseId: "e1",
+          startsAt: new Date("2099-10-25T07:15").toISOString(),
+          durationMinutes: 10,
+          repeat: { days: [7], endType: "weeks", weeks: 4 },
+        },
+      ],
     });
   });
   it("keeps the schedule count useful while a repeat rule is invalid", async () => {
@@ -185,7 +189,7 @@ describe("exercise planning dialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Choose at least one day.",
     );
-    expect(state.post).not.toHaveBeenCalled();
+    expect(scheduleExercises).not.toHaveBeenCalled();
   });
   it.each([null, [], ["dog-a", "dog-b"]])(
     "preserves the dog filter %j after scheduling",
@@ -218,14 +222,14 @@ describe("exercise planning dialog", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Choose at least one exercise",
     );
-    expect(state.post).not.toHaveBeenCalled();
+    expect(scheduleExercises).not.toHaveBeenCalled();
   });
   it("lists paused goals and exercises read-only and collapsed", async () => {
     const exercise = {
       disciplineId: "d1",
       disciplineName: "Obedience",
     };
-    state.extra = [
+    const extra = [
       {
         ...exercise,
         id: "e3",
@@ -244,7 +248,12 @@ describe("exercise planning dialog", () => {
         goalName: "Loose leash",
         goalStatus: "paused",
       },
-    ];
+    ] satisfies z.input<typeof planningExerciseSchema>[];
+    server.use(
+      http.get(exercisesPath, () =>
+        HttpResponse.json([...exercises, ...extra]),
+      ),
+    );
     const { user } = setup();
     await user.click(await screen.findByRole("radio", { name: /Mája/ }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
@@ -267,7 +276,7 @@ describe("exercise planning dialog", () => {
     expect(screen.getAllByRole("checkbox")).toHaveLength(3);
   });
   it("starts at the exercises with the given discipline first and the only one expanded", async () => {
-    state.extra = [
+    const extra = [
       {
         id: "e3",
         name: "Weave",
@@ -278,7 +287,12 @@ describe("exercise planning dialog", () => {
         disciplineId: "d2",
         disciplineName: "Agility",
       },
-    ];
+    ] satisfies z.input<typeof planningExerciseSchema>[];
+    server.use(
+      http.get(exercisesPath, () =>
+        HttpResponse.json([...exercises, ...extra]),
+      ),
+    );
     setup(null, { initialDogId: "dog-a", initialDisciplineId: "d2" });
     const [agility, obedience] = await screen.findAllByRole("button", {
       name: /^(Agility|Obedience)$/,
@@ -303,13 +317,11 @@ describe("lesson with a trainer (Figma L1–L3)", () => {
     expect(screen.getByLabelText("Start")).toHaveValue("17:00");
     await user.click(screen.getByRole("button", { name: "Schedule" }));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(state.post).toHaveBeenCalledWith("events/lessons", {
-      json: {
-        dogId: "dog-a",
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        startsAt: new Date("2099-10-25T17:00").toISOString(),
-        durationMinutes: 60,
-      },
+    expect(scheduleLesson).toHaveBeenCalledWith({
+      dogId: "dog-a",
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      startsAt: new Date("2099-10-25T17:00").toISOString(),
+      durationMinutes: 60,
     });
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: eventsKey("user-a"),
@@ -324,15 +336,16 @@ describe("lesson with a trainer (Figma L1–L3)", () => {
     expect(screen.getByRole("radio", { name: /Mája/ })).toBeChecked();
   });
   it("does not show an earlier exercise conflict while planning a lesson", async () => {
-    const { HTTPError } = await import("ky");
-    state.post.mockRejectedValueOnce(
-      Object.assign(
-        new HTTPError(
-          new Response(null, { status: 409 }),
-          new Request("http://localhost/api/events"),
-          {} as never,
+    server.use(
+      http.post(endpoint("events"), () =>
+        HttpResponse.json(
+          {
+            message:
+              "This dog already has this exercise scheduled at that time",
+            code: "duplicateTime",
+          },
+          { status: 409 },
         ),
-        { subscriptionCode: "duplicateTime" },
       ),
     );
     const { user } = setup();
@@ -356,7 +369,7 @@ describe("lesson with a trainer (Figma L1–L3)", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
   it("offers to add a dog when there is none", async () => {
-    state.dogs = [];
+    server.use(http.get(endpoint("dogs"), () => HttpResponse.json([])));
     const { user, close, store } = setup();
     await user.click(await screen.findByRole("button", { name: "Add dog" }));
     expect(close).toHaveBeenCalledOnce();

@@ -2,29 +2,25 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
+import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError, type z } from "zod";
 
 import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
 import { eventsKey } from "@/entities/event/api/eventsQueryOptions";
 import i18n from "@/i18n";
-import { api } from "@/lib/api-client";
+import { endpoint } from "@/test/endpoint";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
+import { server } from "@/test/msw";
 
 import { Calendar } from "@/features/events/components/Calendar";
 import { ScheduleExerciseDialog } from "@/features/events/components/ScheduleExerciseDialog";
+import {
+  overviewQueryOptions,
+  type overviewSchema,
+} from "@/features/overview/api/overviewQueryOptions";
 import { OverviewContent } from "@/features/overview/components/OverviewContent";
 
-const state = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: vi.fn((path: string) => ({
-      json:
-        path === "users/me/subscription"
-          ? async () => createPlusSubscription()
-          : state.get,
-    })),
-  },
-}));
 vi.mock("@/features/auth/hooks/useSession", () => ({
   useSession: () => ({ user: { id: "owner" } }),
 }));
@@ -33,7 +29,7 @@ const event = (
   id: string,
   startsAt: string,
   completedAt: string | null = null,
-) => ({
+): z.input<typeof overviewSchema>["events"][number] => ({
   id,
   kind: "exercise",
   dogId: "dog-a",
@@ -56,7 +52,7 @@ const event = (
     },
   },
 });
-const data = {
+const data: z.input<typeof overviewSchema> = {
   today: "2026-10-26",
   tomorrow: "2026-10-27",
   stats: {
@@ -78,7 +74,7 @@ const data = {
     event("Slalom", "2026-01-01T10:00:00"),
     event("Completed today", "2026-10-25T10:00:00", "2026-10-26T11:00:00"),
   ],
-  neglected: [] as unknown[],
+  neglected: [],
 };
 
 function renderOverview() {
@@ -99,9 +95,22 @@ function renderOverview() {
   return { store, client };
 }
 
+const overviewPath = endpoint("overview");
+const observeOverview = vi.fn<(params: URLSearchParams) => void>();
+let overview: z.input<typeof overviewSchema>;
+
 beforeEach(() => {
-  vi.clearAllMocks();
-  state.get.mockResolvedValue(data);
+  observeOverview.mockClear();
+  overview = data;
+  server.use(
+    http.get(endpoint("users/me/subscription"), () =>
+      HttpResponse.json(createPlusSubscription()),
+    ),
+    http.get(overviewPath, ({ request }) => {
+      observeOverview(new URL(request.url).searchParams);
+      return HttpResponse.json(overview);
+    }),
+  );
 });
 
 describe("overview backend data", () => {
@@ -125,7 +134,7 @@ describe("overview backend data", () => {
         ...event(id, startsAt),
         seriesId,
       });
-      state.get.mockResolvedValue({
+      overview = {
         ...data,
         events: [
           repeating("Today recall", "2026-10-26T10:00:00"),
@@ -139,7 +148,7 @@ describe("overview backend data", () => {
           { ...event("One-off", "2026-10-26T11:00:00"), seriesId: null },
           event("Legacy one-off", "2026-10-27T11:00:00"),
         ],
-      });
+      };
       renderOverview();
       await screen.findByText("Today recall");
       for (const [index, region] of regions.entries()) {
@@ -188,24 +197,19 @@ describe("overview backend data", () => {
       ).getByText("Slalom"),
     ).toBeInTheDocument();
     expect(screen.getByText("1 h 20 min")).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledWith(
-      "overview",
-      expect.objectContaining({
-        searchParams: {
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        },
-      }),
+    expect(observeOverview.mock.lastCall?.[0].get("timeZone")).toBe(
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
     );
   });
 
   it("refetches for dog selection, preserves an empty selection, and refreshes after event mutations", async () => {
     const { store, client } = renderOverview();
     await screen.findByText("Recall");
-    state.get.mockResolvedValue({
+    overview = {
       ...data,
       events: [],
       stats: { ...data.stats, satisfaction: null, satisfactionHistory: [] },
-    });
+    };
     act(() => store.set(selectedDogIdsAtom, ["dog-b"]));
     await waitFor(() =>
       expect(screen.queryByText("Recall")).not.toBeInTheDocument(),
@@ -214,30 +218,14 @@ describe("overview backend data", () => {
       3,
     );
     expect(screen.getByText("No ratings yet")).toBeInTheDocument();
-    expect(api.get).toHaveBeenLastCalledWith(
-      "overview",
-      expect.objectContaining({
-        searchParams: {
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          dogIds: "dog-b",
-        },
-      }),
-    );
+    expect(observeOverview.mock.lastCall?.[0].get("dogIds")).toBe("dog-b");
     act(() => store.set(selectedDogIdsAtom, []));
     await waitFor(() =>
-      expect(api.get).toHaveBeenLastCalledWith(
-        "overview",
-        expect.objectContaining({
-          searchParams: {
-            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            dogIds: "",
-          },
-        }),
-      ),
+      expect(observeOverview.mock.lastCall?.[0].get("dogIds")).toBe(""),
     );
-    const calls = state.get.mock.calls.length;
+    overview = { ...data, events: [event("Refetched", "2026-10-26T10:00:00")] };
     await act(() => client.invalidateQueries({ queryKey: eventsKey("owner") }));
-    expect(state.get.mock.calls.length).toBeGreaterThan(calls);
+    expect(await screen.findByText("Refetched")).toBeInTheDocument();
   });
 
   it("shows the neglected disciplines of the selected dogs", async () => {
@@ -246,16 +234,16 @@ describe("overview backend data", () => {
       discipline: { id: discipline, name: discipline },
       lastTrainedAt: null,
     });
-    state.get.mockResolvedValue({
+    overview = {
       ...data,
       neglected: [neglected("Buddy", "Agility")],
-    });
+    };
     const { store } = renderOverview();
     expect(await screen.findByText("Buddy · Agility")).toBeInTheDocument();
-    state.get.mockResolvedValue({
+    overview = {
       ...data,
       neglected: [neglected("Rex", "Nosework")],
-    });
+    };
     act(() => store.set(selectedDogIdsAtom, ["Rex"]));
     expect(await screen.findByText("Rex · Nosework")).toBeInTheDocument();
     await waitFor(() =>
@@ -264,10 +252,15 @@ describe("overview backend data", () => {
   });
 
   it("shows loading and supports retrying a failed request", async () => {
-    state.get.mockReturnValueOnce(new Promise(() => {}));
+    server.use(
+      http.get(overviewPath, async () => {
+        await delay("infinite");
+        return HttpResponse.json(data);
+      }),
+    );
     const { client } = renderOverview();
     expect(screen.getByRole("status")).toHaveTextContent("Loading overview");
-    state.get.mockRejectedValueOnce(new Error("Network failed"));
+    server.use(http.get(overviewPath, () => HttpResponse.error()));
     await act(async () => {
       await client.cancelQueries();
       await client.invalidateQueries();
@@ -275,10 +268,25 @@ describe("overview backend data", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not load the overview",
     );
-    state.get.mockResolvedValue(data);
+    server.use(http.get(overviewPath, () => HttpResponse.json(data)));
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Recall")).toBeInTheDocument();
+  });
+
+  it("rejects malformed overview data before caching it", async () => {
+    server.use(
+      http.get(overviewPath, () =>
+        HttpResponse.json({ ...data, events: null }),
+      ),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const query = overviewQueryOptions("owner", null);
+
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
   });
 });

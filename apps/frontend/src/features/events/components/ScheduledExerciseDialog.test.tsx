@@ -11,20 +11,27 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
-import { HTTPError } from "ky";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 
 import {
   clickerAtom,
   type ClickerSession,
 } from "@/entities/clicker/atoms/clickerAtom";
 import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
+import { endpoint } from "@/test/endpoint";
+import { createScheduledExercise } from "@/test/fixtures/events";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
+import { server } from "@/test/msw";
+import { installNativeMultipart } from "@/test/nativeMultipart";
 
 import { checkedExerciseStepsAtom } from "@/features/events/atoms/checkedExerciseStepsAtom";
 import type * as VideoUpload from "@/features/events/videos/lib/videoUpload";
 
 import { ScheduledExerciseDialog } from "./ScheduledExerciseDialog";
+
+installNativeMultipart();
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
@@ -45,66 +52,32 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
-const state = vi.hoisted(() => ({
-  patch: vi.fn<(path: string, options?: unknown) => Promise<unknown>>(
-    async () => ({}),
-  ),
-  post: vi.fn<(path: string, options?: unknown) => Promise<unknown>>(
-    async () => ({}),
-  ),
-  remove: vi.fn<
-    (path: string, options?: unknown) => Promise<{ token: string }>
-  >(async () => ({ token: "undo-token" })),
-  validateVideo: vi.fn<(file: File) => Promise<void>>(async () => {}),
+const auth = vi.hoisted(() => ({
   user: { id: "user-a" } as { id: string } | undefined,
 }));
+const validateVideo = vi.hoisted(() => vi.fn(async (_file: File) => {}));
+const saveResult = vi.fn<(body: unknown) => void>();
+const saveSchedule = vi.fn<(body: unknown) => void>();
+const undo = vi.fn<(body: unknown) => void>();
+const remove = vi.fn<(scope: string | null) => void>();
+const eventPath = endpoint("events/event-a");
+const resultPath = `${eventPath}/result`;
+const schedulePath = `${eventPath}/schedule`;
+const undoPath = `${eventPath}/undo`;
+const videosPath = endpoint("dogs/dog-a/sessions/:sessionId/videos");
+
 vi.mock("@/features/auth/hooks/useSession", () => ({
-  useSession: () => ({ user: state.user }),
+  useSession: () => ({ user: auth.user }),
 }));
 vi.mock("@/features/events/videos/lib/videoUpload", async (importOriginal) => ({
   ...(await importOriginal<typeof VideoUpload>()),
-  validateVideo: state.validateVideo,
+  validateVideo,
 }));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: (path: string) => ({
-      json: async () =>
-        path === "users/me/subscription" ? createPlusSubscription() : [],
-    }),
-    patch: (path: string, options?: unknown) => ({
-      json: () => state.patch(path, options),
-    }),
-    post: (path: string, options?: unknown) =>
-      path.endsWith("reopen")
-        ? { json: async () => ({ token: "undo-token" }) }
-        : state.post(path, options),
-    delete: (path: string, options?: unknown) => ({
-      json: () => state.remove(path, options),
-    }),
-  },
-}));
+
+const scheduled = createScheduledExercise();
 const event: ScheduledEvent = {
-  id: "event-a",
-  kind: "exercise",
-  dogId: "dog-a",
-  startsAt: "2099-01-02T08:00:00Z",
-  durationMinutes: 10,
-  rating: null,
-  note: null,
-  completedAt: null,
-  paused: false,
-  hasVideo: false,
-  dog: { id: "dog-a", name: "Mája", avatarVersion: null },
-  exercise: {
-    id: "e1",
-    name: "Recall",
-    procedure: "Call once and reward.",
-    goal: {
-      id: "g1",
-      name: "Reliable recall",
-      discipline: { id: "d1", name: "Obedience" },
-    },
-  },
+  ...scheduled,
+  exercise: { ...scheduled.exercise!, procedure: "Call once and reward." },
 };
 function testQueryClient() {
   return new QueryClient({
@@ -113,17 +86,39 @@ function testQueryClient() {
 }
 function setup(value = event) {
   const close = vi.fn();
+  const client = testQueryClient();
   const rendered = render(
-    <QueryClientProvider client={testQueryClient()}>
+    <QueryClientProvider client={client}>
       <ScheduledExerciseDialog event={value} onClose={close} />
     </QueryClientProvider>,
   );
-  return { user: userEvent.setup(), close, ...rendered };
+  return { user: userEvent.setup(), close, client, ...rendered };
 }
 beforeEach(() => {
   vi.clearAllMocks();
-  state.post.mockReset().mockResolvedValue({});
   toast.clear();
+  server.use(
+    http.get(endpoint("users/me/subscription"), () =>
+      HttpResponse.json(createPlusSubscription()),
+    ),
+    http.get(videosPath, () => HttpResponse.json([])),
+    http.patch(resultPath, async ({ request }) => {
+      saveResult(await request.json());
+      return HttpResponse.json(event);
+    }),
+    http.patch(schedulePath, async ({ request }) => {
+      saveSchedule(await request.json());
+      return HttpResponse.json(event);
+    }),
+    http.delete(eventPath, ({ request }) => {
+      remove(new URL(request.url).searchParams.get("scope"));
+      return HttpResponse.json({ token: "undo-token", count: 1 });
+    }),
+    http.post(undoPath, async ({ request }) => {
+      undo(await request.json());
+      return HttpResponse.json({ restored: true }, { status: 201 });
+    }),
+  );
 });
 afterEach(() => {
   cleanup();
@@ -133,7 +128,7 @@ afterEach(() => {
 
 describe("scheduled exercise dialog", () => {
   it("saves measured attempts together with the required rating", async () => {
-    const { user } = setup({
+    const { user, close } = setup({
       ...event,
       successfulAttempts: 7,
       totalAttempts: 10,
@@ -146,20 +141,17 @@ describe("scheduled exercise dialog", () => {
     ).toBeDisabled();
     await user.click(screen.getByRole("radio", { name: "4 out of 5 stars" }));
     await user.click(screen.getByRole("button", { name: "Mark as completed" }));
-    await waitFor(() =>
-      expect(state.patch).toHaveBeenCalledWith("events/event-a/result", {
-        json: {
-          rating: 4,
-          note: "",
-          successfulAttempts: 7,
-          totalAttempts: 10,
-          elapsedSeconds: 272,
-        },
-      }),
-    );
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(saveResult).toHaveBeenCalledWith({
+      rating: 4,
+      note: "",
+      successfulAttempts: 7,
+      totalAttempts: 10,
+      elapsedSeconds: 272,
+    });
   });
   it("clears a measured result without deleting the scheduled exercise", async () => {
-    const { user } = setup({
+    const { user, close } = setup({
       ...event,
       successfulAttempts: 7,
       totalAttempts: 10,
@@ -172,18 +164,15 @@ describe("scheduled exercise dialog", () => {
     ).toBeEnabled();
     await user.click(screen.getByRole("radio", { name: "4 out of 5 stars" }));
     await user.click(screen.getByRole("button", { name: "Mark as completed" }));
-    await waitFor(() =>
-      expect(state.patch).toHaveBeenCalledWith("events/event-a/result", {
-        json: {
-          rating: 4,
-          note: "",
-          successfulAttempts: null,
-          totalAttempts: null,
-          elapsedSeconds: null,
-        },
-      }),
-    );
-    expect(state.remove).not.toHaveBeenCalled();
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(saveResult).toHaveBeenCalledWith({
+      rating: 4,
+      note: "",
+      successfulAttempts: null,
+      totalAttempts: null,
+      elapsedSeconds: null,
+    });
+    expect(remove).not.toHaveBeenCalled();
   });
   describe("reviewing a clicker result", () => {
     const measurement = {
@@ -252,12 +241,20 @@ describe("scheduled exercise dialog", () => {
   });
 
   it("uploads a video before completion and prevents closing or submitting during upload", async () => {
-    let finishUpload!: () => void;
-    state.post.mockImplementationOnce(
-      () =>
-        new Promise<void>((resolve) => {
-          finishUpload = resolve;
-        }),
+    const uploadStarted = Promise.withResolvers<FormDataEntryValue | null>();
+    const finishUpload = Promise.withResolvers<void>();
+    server.use(
+      http.post(
+        endpoint("dogs/dog-a/sessions/event-a/videos"),
+        async ({ request }) => {
+          uploadStarted.resolve((await request.formData()).get("file"));
+          await finishUpload.promise;
+          return HttpResponse.json(
+            { id: "v1", status: "pending", createdAt: "2099-01-02T08:10:00Z" },
+            { status: 202 },
+          );
+        },
+      ),
     );
     const { user, close } = setup();
     await user.click(screen.getByRole("radio", { name: "4 out of 5 stars" }));
@@ -275,14 +272,11 @@ describe("scheduled exercise dialog", () => {
       },
     );
     await screen.findByText("Uploading…");
-    expect(state.validateVideo).toHaveBeenCalledWith(file);
-    expect(state.post).toHaveBeenCalledWith(
-      "dogs/dog-a/sessions/event-a/videos",
-      {
-        body: expect.any(FormData) as FormData,
-        timeout: 120_000,
-      },
-    );
+    expect(validateVideo).toHaveBeenCalledWith(file);
+    await expect(uploadStarted.promise).resolves.toMatchObject({
+      type: "video/mp4",
+      size: 5,
+    });
     expect(complete).toBeDisabled();
     for (const cancel of screen.getAllByRole("button", { name: "Cancel" })) {
       expect(cancel).toBeDisabled();
@@ -290,14 +284,12 @@ describe("scheduled exercise dialog", () => {
     await user.keyboard("{Escape}");
     fireEvent.submit(complete.closest("form")!);
     expect(close).not.toHaveBeenCalled();
-    expect(state.patch).not.toHaveBeenCalled();
-    finishUpload();
+    expect(saveResult).not.toHaveBeenCalled();
+    finishUpload.resolve();
     await waitFor(() => expect(complete).toBeEnabled());
     await user.click(complete);
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(state.patch).toHaveBeenCalledWith("events/event-a/result", {
-      json: { rating: 4, note: "" },
-    });
+    expect(saveResult).toHaveBeenCalledWith({ rating: 4, note: "" });
   });
   it("requires a rating, saves the note and completes the exercise", async () => {
     const { user, close } = setup();
@@ -308,9 +300,7 @@ describe("scheduled exercise dialog", () => {
     await user.type(screen.getByLabelText("Note"), "Good recall");
     await user.click(screen.getByRole("button", { name: "Mark as completed" }));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(state.patch).toHaveBeenCalledWith("events/event-a/result", {
-      json: { rating: 4, note: "Good recall" },
-    });
+    expect(saveResult).toHaveBeenCalledWith({ rating: 4, note: "Good recall" });
   });
   it("preserves unsaved result edits while rescheduling and rejects past dates", async () => {
     const { user } = setup();
@@ -330,7 +320,7 @@ describe("scheduled exercise dialog", () => {
     expect(
       await screen.findByText("Choose today or a future date."),
     ).toBeInTheDocument();
-    expect(state.patch).not.toHaveBeenCalled();
+    expect(saveSchedule).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByRole("region", { name: "Videos" })).toBeInTheDocument();
     expect(screen.getByLabelText("Note")).toHaveValue("Keep draft");
@@ -352,24 +342,23 @@ describe("scheduled exercise dialog", () => {
     });
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(state.patch).toHaveBeenCalledWith("events/event-a/schedule", {
-      json: {
-        startsAt: new Date("2099-02-03T18:30").toISOString(),
-        durationMinutes: 10,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      },
+    expect(saveSchedule).toHaveBeenCalledWith({
+      startsAt: new Date("2099-02-03T18:30").toISOString(),
+      durationMinutes: 10,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   });
   it("explains a move onto a time that already has the same exercise", async () => {
-    // The api client copies the response's `code` onto the error.
-    state.patch.mockRejectedValueOnce(
-      Object.assign(
-        new HTTPError(
-          new Response(null, { status: 409 }),
-          new Request("http://localhost/api/events/event-a/schedule"),
-          {} as never,
+    server.use(
+      http.patch(schedulePath, () =>
+        HttpResponse.json(
+          {
+            message:
+              "This dog already has this exercise scheduled at that time",
+            code: "duplicateTime",
+          },
+          { status: 409 },
         ),
-        { subscriptionCode: "duplicateTime" },
       ),
     );
     const { user, close } = setup();
@@ -400,8 +389,8 @@ describe("scheduled exercise dialog", () => {
     });
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(state.patch.mock.calls[0]?.[1]).toMatchObject({
-      json: { startsAt: "2099-02-03T08:00:00.000Z" },
+    expect(saveSchedule.mock.calls[0]?.[0]).toMatchObject({
+      startsAt: "2099-02-03T08:00:00.000Z",
     });
   });
   it("only shows the clicker measurement of a completed training", () => {
@@ -469,18 +458,41 @@ describe("scheduled exercise dialog", () => {
     unmount();
     undoAction?.({} as never);
     await waitFor(() =>
-      expect(state.post).toHaveBeenCalledWith("events/event-a/undo", {
-        json: { token: "undo-token" },
-      }),
-    );
-    await waitFor(() =>
       expect(success).toHaveBeenCalledWith("Training restored."),
     );
+    expect(undo).toHaveBeenCalledWith({ token: "undo-token" });
   });
+  it("rejects a malformed deletion response without closing or offering undo", async () => {
+    server.use(http.delete(eventPath, () => HttpResponse.json({ token: 42 })));
+    const { user, close, client } = setup();
+    await user.click(screen.getByRole("button", { name: "Training actions" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Delete exercise" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not save",
+    );
+    expect(close).not.toHaveBeenCalled();
+    const [mutation] = client.getMutationCache().getAll();
+    expect(mutation?.state.error).toBeInstanceOf(ZodError);
+    expect(mutation?.state.data).toBeUndefined();
+  });
+
   it("shows a terminal error without another Undo action when undo fails", async () => {
     const success = vi.spyOn(toast, "success");
     const danger = vi.spyOn(toast, "danger");
-    state.post.mockRejectedValueOnce(new Error("409 stale token"));
+    server.use(
+      http.post(undoPath, () =>
+        HttpResponse.json(
+          {
+            statusCode: 409,
+            message: "This action can no longer be undone",
+            error: "Conflict",
+          },
+          { status: 409 },
+        ),
+      ),
+    );
     const { user, close } = setup();
     await user.click(screen.getByRole("button", { name: "Training actions" }));
     await user.click(
@@ -495,10 +507,11 @@ describe("scheduled exercise dialog", () => {
     await waitFor(() => expect(danger).toHaveBeenCalledOnce());
     expect(danger.mock.calls[0]).toHaveLength(1);
     expect(success).toHaveBeenCalledTimes(1);
-    expect(state.post).toHaveBeenCalledTimes(1);
   });
   it("retains values and allows retry after a failed save", async () => {
-    state.patch.mockRejectedValueOnce(new Error("offline"));
+    server.use(
+      http.patch(resultPath, () => HttpResponse.error(), { once: true }),
+    );
     const { user, close } = setup();
     await user.click(screen.getByRole("radio", { name: "4 out of 5 stars" }));
     await user.type(screen.getByLabelText("Note"), "Keep me");
@@ -566,9 +579,7 @@ describe("lesson with a trainer (Figma L5–L10)", () => {
     expect(screen.queryByLabelText("Note")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Mark as completed" }));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(state.patch).toHaveBeenCalledWith("events/event-a/result", {
-      json: {},
-    });
+    expect(saveResult).toHaveBeenCalledWith({});
   });
   it("only closes once completed and offers to return it to planned", async () => {
     const { user, close } = setup({
@@ -617,20 +628,18 @@ describe("recurring exercise scopes", () => {
     expect(
       await screen.findByRole("radio", { name: "Only this exercise" }),
     ).toBeChecked();
-    expect(state.patch).not.toHaveBeenCalled();
+    expect(saveSchedule).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(state.patch).toHaveBeenCalledWith("events/event-a/schedule", {
-      json: {
-        startsAt: new Date("2099-01-02T18:30").toISOString(),
-        durationMinutes: 10,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        scope: "single",
-      },
+    expect(saveSchedule).toHaveBeenCalledWith({
+      startsAt: new Date("2099-01-02T18:30").toISOString(),
+      durationMinutes: 10,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      scope: "single",
     });
   });
   it("requires a scope choice before deleting a series occurrence", async () => {
-    const { user } = setup(recurring);
+    const { user, close } = setup(recurring);
     await user.click(screen.getByRole("button", { name: "Training actions" }));
     await user.click(
       await screen.findByRole("menuitem", { name: "Delete exercise" }),
@@ -638,7 +647,7 @@ describe("recurring exercise scopes", () => {
     expect(
       await screen.findByRole("radio", { name: "Only this exercise" }),
     ).toBeChecked();
-    expect(state.remove).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await user.click(
       screen.getByRole("radio", { name: "This and all following" }),
@@ -647,11 +656,8 @@ describe("recurring exercise scopes", () => {
       "Earlier and completed exercises",
     );
     await user.click(screen.getByRole("button", { name: "Delete exercise" }));
-    await waitFor(() =>
-      expect(state.remove).toHaveBeenCalledWith("events/event-a", {
-        searchParams: { scope: "following" },
-      }),
-    );
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(remove).toHaveBeenCalledWith("following");
   });
   it("reschedules one missed occurrence beyond the end of its unchanged series", async () => {
     const { user, close } = setup({
@@ -672,8 +678,9 @@ describe("recurring exercise scopes", () => {
     ).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(state.patch.mock.calls[0]?.[1]).toMatchObject({
-      json: { scope: "single", startsAt: "2099-02-03T08:00:00.000Z" },
+    expect(saveSchedule.mock.calls[0]?.[0]).toMatchObject({
+      scope: "single",
+      startsAt: "2099-02-03T08:00:00.000Z",
     });
   });
   it("previews a weekday change within the original four week series end", async () => {
@@ -765,13 +772,13 @@ describe("calendar exercise steps", () => {
   });
 
   it("shows steps without checkboxes until the session is loaded", () => {
-    state.user = undefined;
+    auth.user = undefined;
     try {
       mount(training);
       expect(screen.getByText("Call once.")).toBeInTheDocument();
       expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     } finally {
-      state.user = { id: "user-a" };
+      auth.user = { id: "user-a" };
     }
   });
 

@@ -8,34 +8,20 @@ import {
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 
 import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
+import { archivedDogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
 import { ThemeController } from "@/hooks/useTheme";
 import { routeTree } from "@/routeTree.gen";
+import { endpoint } from "@/test/endpoint";
+import { createDisciplineDetail } from "@/test/fixtures/discipline";
+import { createOnboarding } from "@/test/fixtures/onboarding";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
+import { server } from "@/test/msw";
 
-const state = vi.hoisted(() => ({
-  get: new Map<string, () => unknown>(),
-  post: vi.fn<(path: string, options?: unknown) => Promise<unknown>>(),
-}));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: (path: string) => ({
-      json: async () => {
-        const response = state.get.get(path);
-        if (!response) throw new Error(`Unexpected GET ${path}`);
-        return response();
-      },
-    }),
-    post: (path: string, options?: unknown) => {
-      // Called with the path alone when there is no body, as before.
-      const response =
-        options === undefined ? state.post(path) : state.post(path, options);
-      return Object.assign(response, { json: () => response });
-    },
-  },
-}));
 vi.mock("@/features/auth/lib/auth-client", () => ({
   authClient: {
     getSession: vi.fn(async () => ({
@@ -62,6 +48,13 @@ const archivedDog: DogProfile = {
   disciplines: [],
 };
 
+const subscriptionPath = endpoint("users/me/subscription");
+const archivePath = endpoint("dogs/archived");
+const profilePath = endpoint("dogs/dog-1");
+const restorePath = endpoint("dogs/dog-1/restore");
+const subscriptionErrorMessage =
+  "This action requires Plus or an active dog selection";
+
 function renderRoute(path: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -84,26 +77,37 @@ function renderRoute(path: string) {
   return router;
 }
 
+let archived: boolean;
+
 beforeEach(() => {
   vi.clearAllMocks();
-  let archived = true;
-  state.get = new Map<string, () => unknown>([
-    ["users/me/subscription", () => createPlusSubscription()],
-    ["events", () => []],
-    ["dogs", () => (archived ? [] : [{ ...archivedDog, archivedAt: null }])],
-    ["dogs/archived", () => (archived ? [archivedDog] : [])],
-    [
-      "dogs/dog-1",
-      () => ({
-        ...archivedDog,
-        archivedAt: archived ? archivedDog.archivedAt : null,
-      }),
-    ],
-  ]);
-  state.post.mockImplementation(async (path) => {
-    if (path === "dogs/dog-1/restore") archived = false;
-    return {};
-  });
+  archived = true;
+  const activeDog = { ...archivedDog, archivedAt: null };
+  server.use(
+    http.get(subscriptionPath, () =>
+      HttpResponse.json(createPlusSubscription()),
+    ),
+    http.get(endpoint("events"), () => HttpResponse.json([])),
+    http.get(endpoint("dogs/:dogId/share"), () =>
+      HttpResponse.json({ share: null }),
+    ),
+    http.get(endpoint("onboarding"), () =>
+      HttpResponse.json(createOnboarding({ status: "dismissed" })),
+    ),
+    http.get(endpoint("dogs"), () =>
+      HttpResponse.json(archived ? [] : [activeDog]),
+    ),
+    http.get(archivePath, () =>
+      HttpResponse.json(archived ? [archivedDog] : []),
+    ),
+    http.get(profilePath, () =>
+      HttpResponse.json(archived ? archivedDog : activeDog),
+    ),
+    http.post(restorePath, () => {
+      archived = false;
+      return HttpResponse.json(activeDog);
+    }),
+  );
   vi.spyOn(window, "matchMedia").mockImplementation((media) => ({
     matches: false,
     media,
@@ -122,6 +126,18 @@ afterEach(() => {
 });
 
 describe("dog archive", () => {
+  it("rejects a malformed archived dogs list without caching it", async () => {
+    server.use(
+      http.get(archivePath, () => HttpResponse.json([{ id: "dog-1" }])),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const query = archivedDogsQueryOptions("user-1");
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
+  });
+
   it("lists archived dogs and restores one without leaving the page", async () => {
     const router = renderRoute("/dogs/archive?lng=en");
 
@@ -143,7 +159,6 @@ describe("dog archive", () => {
       within(card as HTMLElement).getByRole("button", { name: "Restore" }),
     );
 
-    expect(state.post).toHaveBeenCalledWith("dogs/dog-1/restore");
     expect(await screen.findByText("Mája is back")).toBeInTheDocument();
     expect(await screen.findByText("The archive is empty")).toBeInTheDocument();
     await waitFor(() =>
@@ -155,7 +170,7 @@ describe("dog archive", () => {
   });
 
   it("shows an empty state when the archive is opened by URL with no dogs", async () => {
-    state.get.set("dogs/archived", () => []);
+    server.use(http.get(archivePath, () => HttpResponse.json([])));
     renderRoute("/dogs/archive?lng=en");
 
     expect(await screen.findByText("The archive is empty")).toBeInTheDocument();
@@ -191,7 +206,6 @@ describe("dog archive", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Restore" }));
 
-    expect(state.post).toHaveBeenCalledWith("dogs/dog-1/restore");
     expect(await screen.findByText("Mája is back")).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByText("Mája is in the archive")).toBeNull(),
@@ -203,67 +217,44 @@ describe("dog archive", () => {
   });
 
   it("opens an archived dog's discipline without any way to change it", async () => {
-    const discipline = {
-      id: "d1",
-      name: "Obedience",
-      description: null,
-      category: null,
-      catalogKey: null,
-      dogCount: 0,
-      dogs: [],
-      goals: [
-        {
-          id: "g1",
-          name: "Recall",
-          criterion: null,
-          dogCount: 0,
-          dogs: [],
-          exercises: [
+    const discipline = createDisciplineDetail();
+    discipline.goals[0]!.exercises[0]!.dogCount = 1;
+    server.use(
+      http.get(profilePath, () =>
+        HttpResponse.json({
+          ...archivedDog,
+          disciplines: [
             {
-              id: "e1",
-              name: "Recall from play",
-              procedure: null,
-              dogCount: 1,
+              id: "d1",
+              name: "Obedience",
+              description: null,
+              goalCount: 1,
+              completedGoalCount: 0,
+              exerciseCount: 1,
+              averageRating: null,
+              lastTrainingAt: null,
+              exerciseTraining: [],
             },
-            { id: "e2", name: "Recall from toy", procedure: null, dogCount: 0 },
           ],
-        },
-        {
-          id: "g2",
-          name: "Stay",
-          criterion: null,
-          dogCount: 0,
-          dogs: [],
-          exercises: [],
-        },
-      ],
-    };
-    state.get.set("dogs/dog-1", () => ({
-      ...archivedDog,
-      disciplines: [
-        {
-          id: "d1",
-          name: "Obedience",
-          description: null,
-          goalCount: 1,
-          completedGoalCount: 0,
-          exerciseCount: 1,
-          averageRating: null,
-          lastTrainingAt: null,
-          exerciseTraining: [],
-        },
-      ],
-    }));
-    state.get.set("disciplines/d1", () => discipline);
-    state.get.set("dogs/dog-1/disciplines/d1/selection", () => ({
-      goals: [
-        {
-          goalId: "g1",
-          status: "in_progress",
-          exercises: [{ exerciseId: "e1", status: "in_progress" }],
-        },
-      ],
-    }));
+        }),
+      ),
+    );
+    server.use(
+      http.get(endpoint("disciplines/d1"), () => HttpResponse.json(discipline)),
+    );
+    server.use(
+      http.get(endpoint("dogs/dog-1/disciplines/d1/selection"), () =>
+        HttpResponse.json({
+          goals: [
+            {
+              goalId: "g1",
+              status: "in_progress",
+              exercises: [{ exerciseId: "e1", status: "in_progress" }],
+            },
+          ],
+        }),
+      ),
+    );
     renderRoute("/dogs/dog-1/disciplines/d1?lng=en");
 
     expect(
@@ -286,28 +277,30 @@ describe("dog archive", () => {
 
   it("on Free shows an archived dog locked, with restore and delete instead of a Plus offer", async () => {
     const user = userEvent.setup();
-    state.get.set("users/me/subscription", () =>
-      createPlusSubscription({
-        status: "free",
-        isPlus: false,
-        paidUntil: null,
-        dogs: 0,
-        dogLimit: 1,
-        goalLimit: 2,
-      }),
+    server.use(
+      http.get(subscriptionPath, () =>
+        HttpResponse.json(
+          createPlusSubscription({
+            status: "free",
+            isPlus: false,
+            paidUntil: null,
+            dogs: 0,
+            dogLimit: 1,
+            goalLimit: 2,
+          }),
+        ),
+      ),
     );
-    const profile = state.get.get("dogs/dog-1")!;
-    let restored = false;
-    state.get.set("dogs/dog-1", () => {
-      if (restored) return profile();
-      throw Object.assign(new Error("Forbidden"), {
-        subscriptionCode: "dogArchived",
-      });
-    });
-    state.post.mockImplementation(async (path) => {
-      if (path === "dogs/dog-1/restore") restored = true;
-      return {};
-    });
+    server.use(
+      http.get(profilePath, () =>
+        archived
+          ? HttpResponse.json(
+              { message: subscriptionErrorMessage, code: "dogArchived" },
+              { status: 403 },
+            )
+          : HttpResponse.json({ ...archivedDog, archivedAt: null }),
+      ),
+    );
     renderRoute("/dogs/dog-1");
 
     expect(
@@ -318,45 +311,54 @@ describe("dog archive", () => {
       screen.queryByRole("button", { name: "Renew Plus" }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Restore" }));
-    await waitFor(() =>
-      expect(state.post).toHaveBeenCalledWith("dogs/dog-1/restore"),
-    );
+    expect(await screen.findByText("Mája is back")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Edit" })).toBeVisible();
   });
 
   it("keeps the add-dog form when the dog limit offers Plus, then saves after the trial", async () => {
     const user = userEvent.setup();
     let plus = false;
-    state.get.set("users/me/subscription", () =>
-      plus
-        ? createPlusSubscription({ status: "trial", dogs: 0 })
-        : createPlusSubscription({
-            status: "free",
-            isPlus: false,
-            paidUntil: null,
-            trialUsed: false,
-            dogs: 0,
-            dogLimit: 1,
-            goalLimit: 2,
-          }),
+    server.use(
+      http.get(subscriptionPath, () =>
+        HttpResponse.json(
+          plus
+            ? createPlusSubscription({ status: "trial", dogs: 0 })
+            : createPlusSubscription({
+                status: "free",
+                isPlus: false,
+                paidUntil: null,
+                trialUsed: false,
+                dogs: 0,
+                dogLimit: 1,
+                goalLimit: 2,
+              }),
+        ),
+      ),
     );
-    state.get.set("dogs/dog-2", () => ({
-      ...archivedDog,
-      id: "dog-2",
-      name: "Rex",
-      archivedAt: null,
-    }));
-    state.post.mockImplementation(async (path) => {
-      if (path === "users/me/subscription") {
+    const rex = { ...archivedDog, id: "dog-2", name: "Rex", archivedAt: null };
+    const addDogRequest = vi.fn();
+    let added = false;
+    server.use(
+      http.get(endpoint("dogs/dog-2"), () => HttpResponse.json(rex)),
+      http.get(endpoint("dogs"), () => HttpResponse.json(added ? [rex] : [])),
+      http.post(subscriptionPath, () => {
         plus = true;
-        return createPlusSubscription({ status: "trial", dogs: 0 });
-      }
-      if (path === "dogs" && !plus) {
-        throw Object.assign(new Error("Forbidden"), {
-          subscriptionCode: "dogLimit",
-        });
-      }
-      return { ...archivedDog, id: "dog-2", name: "Rex", archivedAt: null };
-    });
+        return HttpResponse.json(
+          createPlusSubscription({ status: "trial", dogs: 0 }),
+        );
+      }),
+      http.post(endpoint("dogs"), async ({ request }) => {
+        addDogRequest(await request.json());
+        if (!plus) {
+          return HttpResponse.json(
+            { message: subscriptionErrorMessage, code: "dogLimit" },
+            { status: 403 },
+          );
+        }
+        added = true;
+        return HttpResponse.json(rex, { status: 201 });
+      }),
+    );
     renderRoute("/dogs/archive");
 
     const [addDog] = await screen.findAllByRole("button", { name: "Add dog" });
@@ -368,31 +370,35 @@ describe("dog archive", () => {
     await user.click(
       await screen.findByRole("button", { name: "Try 14 days free" }),
     );
-    await waitFor(() =>
-      expect(state.post).toHaveBeenCalledWith("dogs", expect.anything()),
-    );
     expect(
-      state.post.mock.calls.filter(([path]) => path === "dogs"),
-    ).toHaveLength(2);
-    expect(
-      state.post.mock.calls.filter(([path]) => path === "dogs").at(-1)![1],
-    ).toEqual({ json: { name: "Rex" } });
+      await screen.findByRole("heading", { name: "Rex", level: 1 }),
+    ).toBeVisible();
+    expect(addDogRequest).toHaveBeenCalledTimes(2);
+    expect(addDogRequest).toHaveBeenNthCalledWith(2, { name: "Rex" });
   });
 
   it("disables archiving the Free active dog while other dogs exist", async () => {
     const user = userEvent.setup();
-    state.get.set("users/me/subscription", () =>
-      createPlusSubscription({
-        status: "free",
-        isPlus: false,
-        paidUntil: null,
-        activeDogId: "dog-1",
-        dogs: 2,
-        dogLimit: 1,
-        goalLimit: 2,
-      }),
+    server.use(
+      http.get(subscriptionPath, () =>
+        HttpResponse.json(
+          createPlusSubscription({
+            status: "free",
+            isPlus: false,
+            paidUntil: null,
+            activeDogId: "dog-1",
+            dogs: 2,
+            dogLimit: 1,
+            goalLimit: 2,
+          }),
+        ),
+      ),
     );
-    state.get.set("dogs/dog-1", () => ({ ...archivedDog, archivedAt: null }));
+    server.use(
+      http.get(profilePath, () =>
+        HttpResponse.json({ ...archivedDog, archivedAt: null }),
+      ),
+    );
     renderRoute("/dogs/dog-1");
 
     await user.click(
@@ -406,22 +412,29 @@ describe("dog archive", () => {
   });
 
   it("explains a Free archived dog that is missing from the archive instead of loading forever", async () => {
-    state.get.set("users/me/subscription", () =>
-      createPlusSubscription({
-        status: "free",
-        isPlus: false,
-        paidUntil: null,
-        dogs: 0,
-        dogLimit: 1,
-        goalLimit: 2,
-      }),
+    server.use(
+      http.get(subscriptionPath, () =>
+        HttpResponse.json(
+          createPlusSubscription({
+            status: "free",
+            isPlus: false,
+            paidUntil: null,
+            dogs: 0,
+            dogLimit: 1,
+            goalLimit: 2,
+          }),
+        ),
+      ),
     );
-    state.get.set("dogs/archived", () => []);
-    state.get.set("dogs/dog-1", () => {
-      throw Object.assign(new Error("Forbidden"), {
-        subscriptionCode: "dogArchived",
-      });
-    });
+    server.use(http.get(archivePath, () => HttpResponse.json([])));
+    server.use(
+      http.get(profilePath, () =>
+        HttpResponse.json(
+          { message: subscriptionErrorMessage, code: "dogArchived" },
+          { status: 403 },
+        ),
+      ),
+    );
     renderRoute("/dogs/dog-1");
     expect(
       await screen.findByText("The dog doesn't exist or was deleted."),

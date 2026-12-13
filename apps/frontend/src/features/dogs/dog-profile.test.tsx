@@ -8,31 +8,27 @@ import {
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError, type z } from "zod";
 
-import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
+import {
+  type DogProfile,
+  dogProfileQueryOptions,
+} from "@/entities/dog/api/dogProfileQueryOptions";
+import type {
+  ExerciseStatus,
+  GoalStatus,
+} from "@/entities/dog/schemas/statusSchema";
+import type { eventSchema } from "@/entities/event/api/eventsQueryOptions";
 import { ThemeController } from "@/hooks/useTheme";
 import { routeTree } from "@/routeTree.gen";
+import { endpoint } from "@/test/endpoint";
+import { createDisciplineDetail } from "@/test/fixtures/discipline";
+import { createOnboarding } from "@/test/fixtures/onboarding";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
+import { server } from "@/test/msw";
 
-const state = vi.hoisted(() => ({
-  get: new Map<string, () => unknown>(),
-  put: vi.fn<(path: string, options: unknown) => Promise<unknown>>(),
-  patch: vi.fn<(path: string, options: unknown) => Promise<unknown>>(),
-}));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: (path: string) => ({
-      json: async () => {
-        const response = state.get.get(path);
-        if (!response) throw new Error(`Unexpected GET ${path}`);
-        return response();
-      },
-    }),
-    put: (path: string, options: unknown) => state.put(path, options),
-    patch: (path: string, options: unknown) => state.patch(path, options),
-  },
-}));
 vi.mock("@/features/auth/lib/auth-client", () => ({
   authClient: {
     getSession: vi.fn(async () => ({
@@ -58,36 +54,11 @@ const emptyDog: DogProfile = {
   archivedAt: null,
   disciplines: [],
 };
-const discipline = {
-  id: "d1",
-  name: "Obedience",
-  description: null,
-  category: null,
-  catalogKey: null,
-  dogCount: 0,
-  dogs: [],
-  goals: [
-    {
-      id: "g1",
-      name: "Recall",
-      criterion: null,
-      dogCount: 0,
-      dogs: [],
-      exercises: [
-        { id: "e1", name: "Recall from play", procedure: null, dogCount: 0 },
-        { id: "e2", name: "Recall from toy", procedure: null, dogCount: 0 },
-      ],
-    },
-    {
-      id: "g2",
-      name: "Stay",
-      criterion: null,
-      dogCount: 0,
-      dogs: [],
-      exercises: [],
-    },
-  ],
-};
+const discipline = createDisciplineDetail();
+const dogPath = endpoint("dogs/dog-1");
+const disciplineDetailPath = endpoint("disciplines/d1");
+const selectionPath = endpoint("dogs/dog-1/disciplines/d1/selection");
+const goalPath = endpoint("dogs/dog-1/disciplines/d1/goals/g1");
 const summary = {
   averageRating: null,
   lastTrainingAt: null,
@@ -126,18 +97,25 @@ function renderRoute(path = "/dogs/dog-1?lng=en") {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  state.get = new Map<string, () => unknown>([
-    ["users/me/subscription", () => createPlusSubscription()],
-    ["events", () => []],
-    ["catalog", () => ({ categories: [] })],
-    ["dogs", () => [emptyDog]],
-    ["dogs/dog-1", () => emptyDog],
-    ["disciplines", () => [summary]],
-    ["disciplines/d1", () => discipline],
-    ["dogs/dog-1/disciplines/d1/selection", () => ({ goals: [] })],
-  ]);
-  state.put.mockResolvedValue({});
-  state.patch.mockResolvedValue({});
+  server.use(
+    http.get(endpoint("users/me/subscription"), () =>
+      HttpResponse.json(createPlusSubscription()),
+    ),
+    http.get(endpoint("events"), () => HttpResponse.json([])),
+    http.get(endpoint("dogs/:dogId/share"), () =>
+      HttpResponse.json({ share: null }),
+    ),
+    http.get(endpoint("onboarding"), () =>
+      HttpResponse.json(createOnboarding({ status: "dismissed" })),
+    ),
+    http.get(endpoint("catalog"), () => HttpResponse.json({ categories: [] })),
+    http.get(endpoint("dogs"), () => HttpResponse.json([emptyDog])),
+    http.get(endpoint("dogs/archived"), () => HttpResponse.json([])),
+    http.get(dogPath, () => HttpResponse.json(emptyDog)),
+    http.get(endpoint("disciplines"), () => HttpResponse.json([summary])),
+    http.get(disciplineDetailPath, () => HttpResponse.json(discipline)),
+    http.get(selectionPath, () => HttpResponse.json({ goals: [] })),
+  );
   vi.spyOn(window, "matchMedia").mockImplementation((media) => ({
     matches: false,
     media,
@@ -152,31 +130,53 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("dog profile", () => {
+  it("rejects a malformed dog profile without caching it", async () => {
+    server.use(
+      http.get(dogPath, () =>
+        HttpResponse.json({ ...emptyDog, disciplines: null }),
+      ),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const query = dogProfileQueryOptions("user-1", "dog-1");
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
+  });
+
   it("shows the discipline's 30-day average on its card and detail, preserving language", async () => {
-    state.get.set("dogs/dog-1", () => ({
-      ...emptyDog,
-      disciplines: [
-        {
-          ...summary,
-          completedGoalCount: 0,
-          averageRating: 11 / 3,
-          averageSuccessRate: 0.72,
-          lastTrainingAt: "2026-10-20T12:00:00Z",
-          exerciseTraining: [
-            { exerciseId: "e1", lastTrainingAt: "2026-10-20T12:00:00Z" },
+    server.use(
+      http.get(dogPath, () =>
+        HttpResponse.json({
+          ...emptyDog,
+          disciplines: [
+            {
+              ...summary,
+              completedGoalCount: 0,
+              averageRating: 11 / 3,
+              averageSuccessRate: 0.72,
+              lastTrainingAt: "2026-10-20T12:00:00Z",
+              exerciseTraining: [
+                { exerciseId: "e1", lastTrainingAt: "2026-10-20T12:00:00Z" },
+              ],
+            },
           ],
-        },
-      ],
-    }));
-    state.get.set("dogs/dog-1/disciplines/d1/selection", () => ({
-      goals: [
-        {
-          goalId: "g1",
-          status: "in_progress",
-          exercises: [{ exerciseId: "e1", status: "in_progress" }],
-        },
-      ],
-    }));
+        }),
+      ),
+    );
+    server.use(
+      http.get(selectionPath, () =>
+        HttpResponse.json({
+          goals: [
+            {
+              goalId: "g1",
+              status: "in_progress",
+              exercises: [{ exerciseId: "e1", status: "in_progress" }],
+            },
+          ],
+        }),
+      ),
+    );
     const user = userEvent.setup();
     const router = renderRoute();
     expect(await screen.findByText("3.7 / 5")).toBeInTheDocument();
@@ -205,10 +205,14 @@ describe("dog profile", () => {
   });
 
   it("keeps the empty rating states when a discipline has no recent rated training", async () => {
-    state.get.set("dogs/dog-1", () => ({
-      ...emptyDog,
-      disciplines: [{ ...summary, completedGoalCount: 0 }],
-    }));
+    server.use(
+      http.get(dogPath, () =>
+        HttpResponse.json({
+          ...emptyDog,
+          disciplines: [{ ...summary, completedGoalCount: 0 }],
+        }),
+      ),
+    );
     const user = userEvent.setup();
     renderRoute();
     expect(await screen.findByText("No ratings yet")).toBeInTheDocument();
@@ -223,11 +227,15 @@ describe("dog profile", () => {
   });
 
   it("counts this dog's weekly sessions instead of showing a placeholder", async () => {
-    state.get.set("dogs/dog-1", () => ({
-      ...emptyDog,
-      disciplines: [{ ...summary, completedGoalCount: 0 }],
-    }));
-    const session = {
+    server.use(
+      http.get(dogPath, () =>
+        HttpResponse.json({
+          ...emptyDog,
+          disciplines: [{ ...summary, completedGoalCount: 0 }],
+        }),
+      ),
+    );
+    const session: z.input<typeof eventSchema> = {
       id: "session-a",
       kind: "exercise",
       dogId: "dog-1",
@@ -250,10 +258,14 @@ describe("dog profile", () => {
         },
       },
     };
-    state.get.set("events", () => [
-      session,
-      { ...session, id: "other", dogId: "dog-2" },
-    ]);
+    server.use(
+      http.get(endpoint("events"), () =>
+        HttpResponse.json([
+          session,
+          { ...session, id: "other", dogId: "dog-2" },
+        ]),
+      ),
+    );
     renderRoute();
     const label = await screen.findByText("Training sessions this week");
     await waitFor(() =>
@@ -273,6 +285,21 @@ describe("dog profile", () => {
   });
 
   it("assigns only the selected goals and exercises from the two-step dialog", async () => {
+    const saveSelection = vi.fn();
+    server.use(
+      http.put(selectionPath, async ({ request }) => {
+        saveSelection(await request.json());
+        return HttpResponse.json({
+          goals: [
+            {
+              goalId: "g1",
+              status: "in_progress",
+              exercises: [{ exerciseId: "e1", status: "in_progress" }],
+            },
+          ],
+        });
+      }),
+    );
     const user = userEvent.setup();
     renderRoute();
     await user.click(
@@ -298,19 +325,16 @@ describe("dog profile", () => {
       }),
     );
     await waitFor(() =>
-      expect(state.put).toHaveBeenCalledWith(
-        "dogs/dog-1/disciplines/d1/selection",
-        { json: { goals: [{ goalId: "g1", exerciseIds: ["e1"] }] } },
-      ),
-    );
-    await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+    expect(saveSelection).toHaveBeenCalledExactlyOnceWith({
+      goals: [{ goalId: "g1", exerciseIds: ["e1"] }],
+    });
   });
 
   it("keeps the selection and displays an error when saving fails", async () => {
     const user = userEvent.setup();
-    state.put.mockRejectedValue(new Error("offline"));
+    server.use(http.put(selectionPath, () => HttpResponse.error()));
     renderRoute();
     await user.click(
       await screen.findByRole("button", { name: "Assign discipline" }),
@@ -341,25 +365,35 @@ describe("dog profile", () => {
 
   it("moves a completed goal into the done section and preserves language navigation", async () => {
     const user = userEvent.setup();
+    const success = vi.spyOn(toast, "success");
     const dog = {
       ...emptyDog,
       disciplines: [{ ...summary, completedGoalCount: 0 }],
     };
-    let status = "in_progress";
-    state.get.set("dogs/dog-1", () => dog);
-    state.get.set("dogs/dog-1/disciplines/d1/selection", () => ({
-      goals: [
-        {
-          goalId: "g1",
-          status,
-          exercises: [{ exerciseId: "e1", status: "in_progress" }],
+    let status: GoalStatus = "in_progress";
+    server.use(http.get(dogPath, () => HttpResponse.json(dog)));
+    server.use(
+      http.get(selectionPath, () =>
+        HttpResponse.json({
+          goals: [
+            {
+              goalId: "g1",
+              status,
+              exercises: [{ exerciseId: "e1", status: "in_progress" }],
+            },
+          ],
+        }),
+      ),
+    );
+    server.use(
+      http.patch<never, { status: GoalStatus }>(
+        goalPath,
+        async ({ request }) => {
+          ({ status } = await request.json());
+          return HttpResponse.json({ goalId: "g1", status });
         },
-      ],
-    }));
-    state.patch.mockImplementation(async () => {
-      status = "completed";
-      return {};
-    });
+      ),
+    );
     renderRoute("/dogs/dog-1/disciplines/d1?lng=en");
     expect(
       await screen.findByRole("heading", { level: 1, name: "Obedience" }),
@@ -371,23 +405,28 @@ describe("dog profile", () => {
       ),
     ).toHaveAttribute("href", "/dogs/dog-1?lng=en");
     await user.click(screen.getByRole("button", { name: "Mark as completed" }));
-    await waitFor(() =>
-      expect(state.patch).toHaveBeenCalledWith(
-        "dogs/dog-1/disciplines/d1/goals/g1",
-        { json: { status: "completed" } },
-      ),
-    );
     expect(
       await screen.findByRole("button", { name: "Completed goals (1)" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Mark as completed" }),
     ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith(
+        "Goal completed",
+        expect.objectContaining({
+          description: "Recall is now among the completed goals.",
+        }),
+      ),
+    );
   });
 });
 
 describe("goal status", () => {
-  const goal = (status: string, exercises: [string, string][] = []) => ({
+  const goal = (
+    status: GoalStatus,
+    exercises: [string, ExerciseStatus][] = [],
+  ) => ({
     status,
     exercises: exercises.map(([exerciseId, status]) => ({
       exerciseId,
@@ -418,33 +457,41 @@ describe("goal status", () => {
 
   it("offers each goal status the other two and shows exercise statuses by icon and text", async () => {
     const user = userEvent.setup();
-    state.get.set("disciplines/d1", () => ({
-      ...discipline,
-      goals: [
-        ...discipline.goals,
-        {
-          id: "g3",
-          name: "Heel",
-          criterion: null,
-          dogCount: 0,
-          dogs: [],
-          exercises: [],
-        },
-      ],
-    }));
-    state.get.set("dogs/dog-1/disciplines/d1/selection", () => ({
-      goals: [
-        {
-          goalId: "g1",
-          ...goal("in_progress", [
-            ["e1", "paused"],
-            ["e2", "mastered"],
-          ]),
-        },
-        { goalId: "g2", ...goal("paused") },
-        { goalId: "g3", ...goal("completed") },
-      ],
-    }));
+    server.use(
+      http.get(disciplineDetailPath, () =>
+        HttpResponse.json({
+          ...discipline,
+          goals: [
+            ...discipline.goals,
+            {
+              id: "g3",
+              name: "Heel",
+              criterion: null,
+              dogCount: 0,
+              dogs: [],
+              exercises: [],
+            },
+          ],
+        }),
+      ),
+    );
+    server.use(
+      http.get(selectionPath, () =>
+        HttpResponse.json({
+          goals: [
+            {
+              goalId: "g1",
+              ...goal("in_progress", [
+                ["e1", "paused"],
+                ["e2", "mastered"],
+              ]),
+            },
+            { goalId: "g2", ...goal("paused") },
+            { goalId: "g3", ...goal("completed") },
+          ],
+        }),
+      ),
+    );
     renderRoute(disciplinePath);
     expect(
       await screen.findByText(
@@ -486,27 +533,33 @@ describe("goal status", () => {
   it("pauses a goal at once, confirms after saving and keeps its exercises' own status", async () => {
     const user = userEvent.setup();
     const success = vi.spyOn(toast, "success");
-    let status = "in_progress";
-    state.get.set("dogs/dog-1/disciplines/d1/selection", () => ({
-      goals: [
-        {
-          goalId: "g1",
-          ...goal(status, [
-            ["e1", "in_progress"],
-            ["e2", "mastered"],
-          ]),
-        },
-      ],
-    }));
-    let save!: () => void;
-    state.patch.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          save = () => {
-            status = "paused";
-            resolve({});
-          };
+    let status: GoalStatus = "in_progress";
+    server.use(
+      http.get(selectionPath, () =>
+        HttpResponse.json({
+          goals: [
+            {
+              goalId: "g1",
+              ...goal(status, [
+                ["e1", "in_progress"],
+                ["e2", "mastered"],
+              ]),
+            },
+          ],
         }),
+      ),
+    );
+    const response = Promise.withResolvers<void>();
+    server.use(
+      http.patch<never, { status: GoalStatus }>(
+        goalPath,
+        async ({ request }) => {
+          const body = await request.json();
+          await response.promise;
+          status = body.status;
+          return HttpResponse.json({ goalId: "g1", status });
+        },
+      ),
     );
     renderRoute(disciplinePath);
     await user.click(
@@ -522,10 +575,6 @@ describe("goal status", () => {
       await screen.findByRole("button", { name: "Paused goals (1)" }),
     ).toBeInTheDocument();
     expect(success).not.toHaveBeenCalled();
-    expect(state.patch).toHaveBeenCalledExactlyOnceWith(
-      "dogs/dog-1/disciplines/d1/goals/g1",
-      { json: { status: "paused" } },
-    );
     // The paused goal shows its exercise in progress as paused; the mastered
     // one keeps its own status.
     expect(within(card("Recall")).getByText(/^Paused ·/)).toBeInTheDocument();
@@ -535,7 +584,7 @@ describe("goal status", () => {
       name: "More actions for goal Recall",
     });
     expect(menu).toBeDisabled();
-    save();
+    response.resolve();
     await waitFor(() =>
       expect(success).toHaveBeenCalledWith("Goal paused", {
         description: "Recall won't be offered when scheduling.",
@@ -550,11 +599,25 @@ describe("goal status", () => {
   it("restores the saved status and offers a retry when saving fails", async () => {
     const user = userEvent.setup();
     const danger = vi.spyOn(toast, "danger");
-    let status = "in_progress";
-    state.get.set("dogs/dog-1/disciplines/d1/selection", () => ({
-      goals: [{ goalId: "g1", ...goal(status, [["e1", "in_progress"]]) }],
-    }));
-    state.patch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const success = vi.spyOn(toast, "success");
+    let status: GoalStatus = "in_progress";
+    server.use(
+      http.get(selectionPath, () =>
+        HttpResponse.json({
+          goals: [{ goalId: "g1", ...goal(status, [["e1", "in_progress"]]) }],
+        }),
+      ),
+    );
+    server.use(
+      http.patch(goalPath, () => HttpResponse.error(), { once: true }),
+      http.patch<never, { status: GoalStatus }>(
+        goalPath,
+        async ({ request }) => {
+          ({ status } = await request.json());
+          return HttpResponse.json({ goalId: "g1", status });
+        },
+      ),
+    );
     renderRoute(disciplinePath);
     await user.click(
       await screen.findByRole("button", { name: "Mark as completed" }),
@@ -572,21 +635,28 @@ describe("goal status", () => {
     expect(
       screen.getByRole("button", { name: "Mark as completed" }),
     ).toBeInTheDocument();
-    state.patch.mockImplementation(async () => {
-      status = "completed";
-      return {};
-    });
     const retry = danger.mock.calls[0]![1]!.actionProps!;
     expect(retry.children).toBe("Try again");
     retry.onPress?.({} as never);
     expect(
       await screen.findByRole("button", { name: "Completed goals (1)" }),
     ).toBeInTheDocument();
-    expect(state.patch).toHaveBeenCalledTimes(2);
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith(
+        "Goal completed",
+        expect.objectContaining({
+          description: "Recall is now among the completed goals.",
+        }),
+      ),
+    );
   });
 
   it("offers creating a goal without status controls when the dog has no goals", async () => {
-    state.get.set("disciplines/d1", () => ({ ...discipline, goals: [] }));
+    server.use(
+      http.get(disciplineDetailPath, () =>
+        HttpResponse.json({ ...discipline, goals: [] }),
+      ),
+    );
     renderRoute(disciplinePath);
     expect(
       await screen.findByText(

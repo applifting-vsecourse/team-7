@@ -8,54 +8,72 @@ import {
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
-import { HTTPError } from "ky";
+import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError, type z } from "zod";
 
+import type { CatalogCategory } from "@/entities/catalog/api/catalogQueryOptions";
 import type {
   DisciplineDetail,
   DisciplineSummary,
 } from "@/entities/discipline/api/disciplinesQueryOptions";
 import { disciplineQueryOptions } from "@/entities/discipline/api/disciplinesQueryOptions";
+import type { dogSchema } from "@/entities/dog/api/dogsQueryOptions";
 import { ThemeController } from "@/hooks/useTheme";
 import i18n from "@/i18n";
-import { api } from "@/lib/api-client";
 import { routeTree } from "@/routeTree.gen";
+import { endpoint } from "@/test/endpoint";
+import { createOnboarding } from "@/test/fixtures/onboarding";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
+import { server } from "@/test/msw";
 
-const state = vi.hoisted(() => ({
-  responses: new Map<string, () => unknown>(),
-  post: vi.fn<(path: string, options: unknown) => unknown>(),
-  put: vi.fn<(path: string, options: unknown) => unknown>(),
-  delete: vi.fn<(path: string) => unknown>(),
-}));
+const disciplinePath = endpoint("disciplines/d1");
+const disciplinesPath = endpoint("disciplines");
+const exercisePath = endpoint("exercises/e1");
+const recallCopyPath = endpoint("catalog/recall/copy");
+const exerciseOrderPath = endpoint("goals/g1/exercise-order");
+const exerciseCreatePath = endpoint("goals/g1/exercises");
+const selectionPath = endpoint(
+  "dogs/:dogId/disciplines/:disciplineId/selection",
+);
+const observePost = vi.fn<(body: unknown) => void>();
+const observeSelection =
+  vi.fn<(dogId: string, disciplineId: string, body: unknown) => void>();
+const observeOrder = vi.fn<(body: unknown) => void>();
+let dogs: z.input<typeof dogSchema>[];
+let detail: DisciplineDetail;
+let disciplines: DisciplineSummary[];
 
-vi.mock("@/lib/api-client", async () => {
-  const { HTTPError } = await import("ky");
-  const respond = (path: string) => ({
-    json: async () => {
-      const response = state.responses.get(path);
-      if (!response) throw new Error(`Unexpected GET ${path}`);
-      return response();
-    },
-  });
-  return {
-    HTTPError,
-    api: {
-      get: vi.fn(respond),
-      post: vi.fn((path: string, options: unknown) => ({
-        json: async () => state.post(path, options),
-      })),
-      put: vi.fn(async (path: string, options: unknown) =>
-        state.put(path, options),
-      ),
-      // Like the API, a PATCH answers with the saved row.
-      patch: vi.fn((path: string) => ({
-        json: async () => ({ id: path.split("/").pop() }),
-      })),
-      delete: vi.fn(async (path: string) => state.delete(path)),
-    },
-  };
-});
+function hangDetail() {
+  server.use(
+    http.get(disciplinePath, async () => {
+      await delay("infinite");
+      return HttpResponse.json(detail);
+    }),
+  );
+}
+
+function mockCopy(id: string) {
+  server.use(
+    http.post(recallCopyPath, async ({ request }) => {
+      observePost(await request.json());
+      return HttpResponse.json({ id, created: true }, { status: 201 });
+    }),
+  );
+}
+
+function mockSelection() {
+  server.use(
+    http.put(selectionPath, async ({ params, request }) => {
+      observeSelection(
+        String(params.dogId),
+        String(params.disciplineId),
+        await request.json(),
+      );
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+}
 
 vi.mock("@/features/auth/lib/auth-client", () => ({
   authClient: {
@@ -80,7 +98,7 @@ const catalogDiscipline = (key: string, name: string) => ({
   description: `${name} step by step.`,
   goals: [{ name: "First goal", exercises: [{ name: "A" }, { name: "B" }] }],
 });
-const catalog = {
+const catalog: { categories: CatalogCategory[] } = {
   categories: [
     {
       key: "everyday",
@@ -199,13 +217,35 @@ describe("disciplines", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     toast.clear();
-    state.responses = new Map<string, () => unknown>([
-      ["users/me/subscription", () => createPlusSubscription()],
-      ["dogs", () => []],
-      ["disciplines", () => [poslusnost, agility]],
-      ["disciplines/d1", () => poslusnostDetail],
-      ["catalog", () => catalog],
-    ]);
+    dogs = [];
+    detail = poslusnostDetail;
+    disciplines = [poslusnost, agility];
+    server.use(
+      http.get(endpoint("users/me/subscription"), () =>
+        HttpResponse.json(createPlusSubscription()),
+      ),
+      http.get(endpoint("onboarding"), () =>
+        HttpResponse.json(createOnboarding({ status: "completed" })),
+      ),
+      http.get(endpoint("dogs"), () => HttpResponse.json(dogs)),
+      http.get(endpoint("dogs/archived"), () => HttpResponse.json([])),
+      http.get(endpoint("dogs/dog-3"), () => {
+        const dog = dogs.find(({ id }) => id === "dog-3");
+        return dog
+          ? HttpResponse.json({
+              breed: null,
+              birthDate: null,
+              avatarVersion: null,
+              archivedAt: null,
+              disciplines: [],
+              ...dog,
+            })
+          : HttpResponse.json({ message: "Dog not found" }, { status: 404 });
+      }),
+      http.get(disciplinesPath, () => HttpResponse.json(disciplines)),
+      http.get(disciplinePath, () => HttpResponse.json(detail)),
+      http.get(endpoint("catalog"), () => HttpResponse.json(catalog)),
+    );
     vi.spyOn(window, "matchMedia").mockImplementation((media) => ({
       matches: false,
       media,
@@ -251,9 +291,7 @@ describe("disciplines", () => {
   });
 
   it("uses Czech plural forms on the card", async () => {
-    state.responses.set("disciplines", () => [
-      { ...poslusnost, goalCount: 5, exerciseCount: 1 },
-    ]);
+    disciplines = [{ ...poslusnost, goalCount: 5, exerciseCount: 1 }];
     await i18n.changeLanguage("cs");
     try {
       renderRoute("/disciplines?lng=cs");
@@ -267,7 +305,7 @@ describe("disciplines", () => {
   });
 
   it("offers the ready-made disciplines before the handler has any", async () => {
-    state.responses.set("disciplines", () => []);
+    disciplines = [];
     renderRoute("/disciplines?lng=en");
 
     expect(
@@ -283,7 +321,7 @@ describe("disciplines", () => {
 
   it("copies a ready-made discipline silently when it is opened", async () => {
     const user = userEvent.setup();
-    state.post.mockResolvedValue({ id: "d1", created: true });
+    mockCopy("d1");
     const router = renderRoute("/disciplines?lng=en");
 
     await user.click(
@@ -294,14 +332,12 @@ describe("disciplines", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/disciplines/d1"),
     );
-    expect(state.post).toHaveBeenCalledWith("catalog/recall/copy", {
-      json: { lng: "en" },
-    });
+    expect(observePost).toHaveBeenCalledWith({ lng: "en" });
   });
 
   it("reports a failed copy and stays on the page", async () => {
     const user = userEvent.setup();
-    state.post.mockRejectedValue(new Error("offline"));
+    server.use(http.post(recallCopyPath, () => HttpResponse.error()));
     const router = renderRoute("/disciplines?lng=en");
 
     await user.click(
@@ -319,12 +355,22 @@ describe("disciplines", () => {
 
   it("adds a discipline to a dog that doesn't train it yet", async () => {
     const user = userEvent.setup();
-    state.responses.set("dogs", () => [
+    dogs = [
       { id: "dog-1", name: "Terminátor" },
       { id: "dog-2", name: "Mája" },
       { id: "dog-3", name: "Rex" },
-    ]);
-    state.post.mockResolvedValue({ id: "d9", created: true });
+    ];
+    mockCopy("d9");
+    const copy: DisciplineDetail = {
+      ...poslusnostDetail,
+      id: "d9",
+      name: "Reliable recall",
+      category: "everyday",
+      catalogKey: "recall",
+    };
+    server.use(
+      http.get(endpoint("disciplines/d9"), () => HttpResponse.json(copy)),
+    );
     renderRoute("/disciplines?lng=en");
 
     // Both dogs of Poslušnost train it: only Rex is left, so no picker.
@@ -345,16 +391,37 @@ describe("disciplines", () => {
     await user.click(within(dialog).getByRole("radio", { name: "Rex" }));
     await user.click(within(dialog).getByRole("button", { name: "Continue" }));
 
-    await waitFor(() =>
-      expect(state.post).toHaveBeenCalledWith("catalog/recall/copy", {
-        json: { lng: "en" },
+    expect(
+      await screen.findByText("Choose the goals and exercises Rex will train."),
+    ).toBeInTheDocument();
+    expect(
+      await within(screen.getByRole("dialog")).findByRole("heading", {
+        name: "Reliable recall",
       }),
-    );
+    ).toBeInTheDocument();
+    expect(observePost).toHaveBeenCalledWith({ lng: "en" });
   });
 
   it("validates, creates a discipline and opens its detail", async () => {
     const user = userEvent.setup();
-    state.post.mockResolvedValue({ id: "d1" });
+    server.use(
+      http.post(disciplinesPath, async ({ request }) => {
+        observePost(await request.json());
+        detail = {
+          ...poslusnostDetail,
+          id: "new-discipline",
+          name: "Agility",
+          description: "Obstacles",
+          goals: [],
+          dogs: [],
+          dogCount: 0,
+        };
+        return HttpResponse.json({ id: detail.id }, { status: 201 });
+      }),
+      http.get(endpoint("disciplines/new-discipline"), () =>
+        HttpResponse.json(detail),
+      ),
+    );
     const router = renderRoute("/disciplines?lng=en");
 
     await user.click(
@@ -365,7 +432,7 @@ describe("disciplines", () => {
       within(dialog).getByRole("button", { name: "Create discipline" }),
     );
     expect(await within(dialog).findByText("Enter a name")).toBeInTheDocument();
-    expect(state.post).not.toHaveBeenCalled();
+    expect(observePost).not.toHaveBeenCalled();
 
     await user.type(
       within(dialog).getByRole("textbox", { name: /Name/ }),
@@ -380,14 +447,18 @@ describe("disciplines", () => {
     );
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/disciplines/d1"),
+      expect(router.state.location.pathname).toBe(
+        "/disciplines/new-discipline",
+      ),
     );
-    expect(state.post).toHaveBeenCalledWith("disciplines", {
-      json: { name: "Agility", description: "Obstacles", category: null },
+    expect(observePost).toHaveBeenCalledWith({
+      name: "Agility",
+      description: "Obstacles",
+      category: null,
     });
     expect(router.state.location.search.lng).toBe("en");
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Poslušnost" }),
+      await screen.findByRole("heading", { level: 1, name: "Agility" }),
     ).toBeInTheDocument();
     expect(
       await screen.findByText("Discipline Agility was created"),
@@ -396,7 +467,12 @@ describe("disciplines", () => {
 
   it("deletes a discipline, returns to the list and confirms it", async () => {
     const user = userEvent.setup();
-    state.delete.mockResolvedValue(undefined);
+    server.use(
+      http.delete(disciplinePath, () => {
+        disciplines = [agility];
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
     const router = renderRoute("/disciplines/d1?lng=en");
 
     await user.click(
@@ -410,7 +486,6 @@ describe("disciplines", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/disciplines"),
     );
-    expect(state.delete).toHaveBeenCalledWith("disciplines/d1");
     expect(
       await screen.findByText("Discipline Poslušnost was deleted"),
     ).toBeInTheDocument();
@@ -449,13 +524,13 @@ describe("disciplines", () => {
 
   it.each([
     ["without goals", []],
-    ["whose goals have no exercises", [poslusnostDetail.goals[1]]],
+    ["whose goals have no exercises", [poslusnostDetail.goals[1]!]],
   ])("can't assign a discipline %s", async (_, goals) => {
-    state.responses.set("disciplines/d1", () => ({
+    detail = {
       ...poslusnostDetail,
       goals,
       dogs: [],
-    }));
+    };
     renderRoute("/disciplines/d1?lng=en");
 
     expect(
@@ -465,11 +540,17 @@ describe("disciplines", () => {
 
   it("assigns picked goals and exercises to a dog", async () => {
     const user = userEvent.setup();
-    state.responses.set("dogs", () => [
+    dogs = [
       { id: "dog-1", name: "Terminátor" },
       { id: "dog-3", name: "Degustátor", breed: "Border kolie" },
-    ]);
-    state.put.mockResolvedValue(undefined);
+    ];
+    server.use(
+      http.get(endpoint("events"), () => HttpResponse.json([])),
+      http.get(endpoint("dogs/dog-3/share"), () =>
+        HttpResponse.json({ share: null }),
+      ),
+    );
+    mockSelection();
     const router = renderRoute("/disciplines/d1?lng=en");
 
     await user.click(
@@ -517,15 +598,12 @@ describe("disciplines", () => {
       }),
     );
 
-    await waitFor(() =>
-      expect(state.put).toHaveBeenCalledWith(
-        "dogs/dog-3/disciplines/d1/selection",
-        { json: { goals: [{ goalId: "g1", exerciseIds: ["e1"] }] } },
-      ),
-    );
     expect(
       await screen.findByText("Discipline Poslušnost assigned to Degustátor"),
     ).toBeInTheDocument();
+    expect(observeSelection).toHaveBeenCalledWith("dog-3", "d1", {
+      goals: [{ goalId: "g1", exerciseIds: ["e1"] }],
+    });
     expect(
       screen.getByText("Added 1 goal and 1 exercise."),
     ).toBeInTheDocument();
@@ -541,7 +619,8 @@ describe("disciplines", () => {
 
   it("asks for at least one goal before assigning", async () => {
     const user = userEvent.setup();
-    state.responses.set("dogs", () => [{ id: "dog-3", name: "Degustátor" }]);
+    dogs = [{ id: "dog-3", name: "Degustátor" }];
+    mockSelection();
     renderRoute("/disciplines/d1?lng=en");
 
     await user.click(
@@ -564,12 +643,12 @@ describe("disciplines", () => {
     expect(
       within(dialog).getByText("Choose at least one goal."),
     ).toBeInTheDocument();
-    expect(state.put).not.toHaveBeenCalled();
+    expect(observeSelection).not.toHaveBeenCalled();
   });
 
   it("removes the discipline from a dog after confirmation", async () => {
     const user = userEvent.setup();
-    state.put.mockResolvedValue(undefined);
+    mockSelection();
     renderRoute("/disciplines/d1?lng=en");
 
     await user.click(
@@ -586,15 +665,10 @@ describe("disciplines", () => {
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
-    await waitFor(() =>
-      expect(state.put).toHaveBeenCalledWith(
-        "dogs/dog-1/disciplines/d1/selection",
-        { json: { goals: [] } },
-      ),
-    );
     expect(
       await screen.findByText("Discipline Poslušnost removed from Terminátor"),
     ).toBeInTheDocument();
+    expect(observeSelection).toHaveBeenCalledWith("dog-1", "d1", { goals: [] });
     // The toast is an alertdialog too, so look for the confirmation by name.
     await waitFor(() =>
       expect(
@@ -626,7 +700,18 @@ describe("disciplines", () => {
 
   it("confirms deleting an exercise and warns about affected dogs", async () => {
     const user = userEvent.setup();
-    state.delete.mockResolvedValue(undefined);
+    server.use(
+      http.delete(exercisePath, () => {
+        detail = {
+          ...detail,
+          goals: detail.goals.map((goal) => ({
+            ...goal,
+            exercises: goal.exercises.filter(({ id }) => id !== "e1"),
+          })),
+        };
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
     renderRoute("/disciplines/d1?lng=en");
 
     await user.click(
@@ -640,9 +725,6 @@ describe("disciplines", () => {
     expect(within(dialog).getByText(/2 dogs lose it\./)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-    await waitFor(() =>
-      expect(state.delete).toHaveBeenCalledWith("exercises/e1"),
-    );
     await waitFor(() =>
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
     );
@@ -662,9 +744,12 @@ describe("disciplines", () => {
 
   it("removes a deleted exercise without waiting for the refetch", async () => {
     const user = userEvent.setup();
-    state.delete.mockImplementation(() => {
-      state.responses.set("disciplines/d1", () => new Promise(() => {}));
-    });
+    server.use(
+      http.delete(exercisePath, () => {
+        hangDetail();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
     renderRoute("/disciplines/d1?lng=en");
 
     await openExerciseAction(user, "Delete");
@@ -679,25 +764,28 @@ describe("disciplines", () => {
 
   it("keeps the exercise when deleting it fails", async () => {
     const user = userEvent.setup();
-    state.delete.mockRejectedValue(new Error("offline"));
+    server.use(http.delete(exercisePath, () => HttpResponse.error()));
     renderRoute("/disciplines/d1?lng=en");
 
     await openExerciseAction(user, "Delete");
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-    await waitFor(() => expect(state.delete).toHaveBeenCalled());
+    expect(
+      await screen.findByText("Deleting failed. Please try again."),
+    ).toBeInTheDocument();
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
     expect(screen.getByText("Přivolání z 5 metrů")).toBeInTheDocument();
   });
 
   it("shows an edited exercise without waiting for the refetch", async () => {
     const user = userEvent.setup();
+    server.use(http.patch(exercisePath, () => HttpResponse.json({ id: "e1" })));
     renderRoute("/disciplines/d1?lng=en");
 
     await openExerciseAction(user, "Edit");
     const dialog = await screen.findByRole("dialog");
-    state.responses.set("disciplines/d1", () => new Promise(() => {}));
+    hangDetail();
     const [name] = within(dialog).getAllByRole("textbox");
     await user.clear(name!);
     await user.type(name!, "Přivolání z 10 metrů");
@@ -707,23 +795,31 @@ describe("disciplines", () => {
   });
 
   it("doesn't refetch a cached detail when its link is preloaded", async () => {
+    const refetchDetail = vi.fn();
+    server.use(
+      http.get(disciplinePath, () => {
+        refetchDetail();
+        return HttpResponse.json(detail);
+      }),
+    );
     const router = renderRoute("/disciplines?lng=en", poslusnostDetail);
     await screen.findByRole("button", { name: /^Obedience sports/ });
-    vi.mocked(api.get).mockClear();
 
     await router.preloadRoute({
       to: "/disciplines/$disciplineId",
       params: { disciplineId: "d1" },
     });
 
-    expect(vi.mocked(api.get).mock.calls.map(([path]) => path)).not.toContain(
-      "disciplines/d1",
-    );
+    expect(refetchDetail).not.toHaveBeenCalled();
   });
 
   it("shows a created exercise without waiting for the refetch", async () => {
     const user = userEvent.setup();
-    state.post.mockResolvedValue({ id: "e2" });
+    server.use(
+      http.post(exerciseCreatePath, () =>
+        HttpResponse.json({ id: "e2" }, { status: 201 }),
+      ),
+    );
     renderRoute("/disciplines/d1?lng=en");
 
     const goal = await screen.findByRole("article", {
@@ -733,7 +829,7 @@ describe("disciplines", () => {
       within(goal).getByRole("button", { name: "Add exercise" }),
     );
     const dialog = await screen.findByRole("dialog");
-    state.responses.set("disciplines/d1", () => new Promise(() => {}));
+    hangDetail();
     const [name] = within(dialog).getAllByRole("textbox");
     await user.type(name!, "Přivolání z 20 metrů");
     await user.click(
@@ -772,45 +868,48 @@ describe("disciplines", () => {
     // Moves a row two drop positions down (the first of three ends last).
     // React Aria's keyboard drag: Enter on the handle lifts the row, arrows
     // walk the drop positions, Enter drops.
-    async function moveTwoDown(
-      user: ReturnType<typeof userEvent.setup>,
-      name = "Z 5 metrů",
-    ) {
-      await screen.findByText(name);
-      const handle = screen.getByRole("button", {
-        name: `Move exercise ${name}`,
+    async function moveTwoDown(user: ReturnType<typeof userEvent.setup>) {
+      const handle = await screen.findByRole("button", {
+        name: "Move exercise Z 5 metrů",
       });
       act(() => handle.focus());
       await user.keyboard("{Enter}");
+      // React Aria focuses the first drop target on the next animation frame.
+      await waitFor(() => expect(handle).not.toHaveFocus());
       await user.keyboard("{ArrowDown}{ArrowDown}");
       await user.keyboard("{Enter}");
     }
 
     // Like the API: a saved order comes back on the next fetch.
-    const saveOrder = async (_path: string, options: unknown) => {
-      const { exerciseIds } = (options as { json: { exerciseIds: string[] } })
-        .json;
-      const [goal] = threeExercises.goals;
-      const saved = {
-        ...threeExercises,
-        goals: [
-          {
-            ...goal!,
-            exercises: exerciseIds.map((id) =>
-              goal!.exercises.find((exercise) => exercise.id === id)!,
-            ),
-          },
-        ],
-      };
-      state.responses.set("disciplines/d1", () => saved);
-    };
+    const saveOrder = http.put<never, { exerciseIds: string[] }>(
+      exerciseOrderPath,
+      async ({ request }) => {
+        const body = await request.json();
+        observeOrder(body);
+        const { exerciseIds } = body;
+        const [goal] = threeExercises.goals;
+        const saved = {
+          ...threeExercises,
+          goals: [
+            {
+              ...goal!,
+              exercises: exerciseIds.map((id) =>
+                goal!.exercises.find((exercise) => exercise.id === id)!,
+              ),
+            },
+          ],
+        };
+        detail = saved;
+        return new HttpResponse(null, { status: 204 });
+      },
+    );
 
     beforeEach(() => {
-      state.responses.set("disciplines/d1", () => threeExercises);
+      detail = threeExercises;
     });
 
     it("doesn't offer reordering a single exercise", async () => {
-      state.responses.set("disciplines/d1", () => poslusnostDetail);
+      detail = poslusnostDetail;
       renderRoute("/disciplines/d1?lng=en");
 
       await screen.findByText("Přivolání z 5 metrů");
@@ -821,24 +920,30 @@ describe("disciplines", () => {
 
     it("moves an exercise from the keyboard and saves the order", async () => {
       const user = userEvent.setup();
-      state.put.mockImplementation(saveOrder);
+      server.use(saveOrder);
       renderRoute("/disciplines/d1?lng=en");
 
       await moveTwoDown(user);
 
       await waitFor(() =>
-        expect(state.put).toHaveBeenCalledWith("goals/g1/exercise-order", {
-          json: { exerciseIds: ["e2", "e3", "e1"] },
-        }),
+        expect(rowNames()).toEqual(["Z 10 metrů", "Od hračky", "Z 5 metrů"]),
       );
       await waitFor(() =>
-        expect(rowNames()).toEqual(["Z 10 metrů", "Od hračky", "Z 5 metrů"]),
+        expect(observeOrder).toHaveBeenCalledWith({
+          exerciseIds: ["e2", "e3", "e1"],
+        }),
       );
     });
 
     it("shows the new order while saving it and holds further moves", async () => {
       const user = userEvent.setup();
-      state.put.mockReturnValue(new Promise(() => {}));
+      server.use(
+        http.put(exerciseOrderPath, async ({ request }) => {
+          observeOrder(await request.json());
+          await delay("infinite");
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
       renderRoute("/disciplines/d1?lng=en");
 
       await moveTwoDown(user);
@@ -847,14 +952,15 @@ describe("disciplines", () => {
         expect(rowNames()).toEqual(["Z 10 metrů", "Od hračky", "Z 5 metrů"]),
       );
 
-      // A second drag would race the first save; the handles wait for it.
-      await moveTwoDown(user, "Z 10 metrů");
-      expect(state.put).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByRole("button", { name: "Move exercise Z 10 metrů" }),
+      ).toBeDisabled();
+      expect(observeOrder).toHaveBeenCalledTimes(1);
     });
 
     it("restores the order and offers a retry when saving fails", async () => {
       const user = userEvent.setup();
-      state.put.mockRejectedValueOnce(new Error("offline"));
+      server.use(http.put(exerciseOrderPath, () => HttpResponse.error()));
       renderRoute("/disciplines/d1?lng=en");
 
       await moveTwoDown(user);
@@ -864,13 +970,9 @@ describe("disciplines", () => {
       ).toBeInTheDocument();
       expect(rowNames()).toEqual(["Z 5 metrů", "Z 10 metrů", "Od hračky"]);
 
-      state.put.mockImplementation(saveOrder);
+      server.use(saveOrder);
       await user.click(screen.getByRole("button", { name: "Try again" }));
 
-      await waitFor(() => expect(state.put).toHaveBeenCalledTimes(2));
-      expect(state.put).toHaveBeenLastCalledWith("goals/g1/exercise-order", {
-        json: { exerciseIds: ["e2", "e3", "e1"] },
-      });
       await waitFor(() =>
         expect(
           screen.queryByText("The exercise order couldn't be saved."),
@@ -879,15 +981,19 @@ describe("disciplines", () => {
       await waitFor(() =>
         expect(rowNames()).toEqual(["Z 10 metrů", "Od hračky", "Z 5 metrů"]),
       );
+      expect(observeOrder).toHaveBeenLastCalledWith({
+        exerciseIds: ["e2", "e3", "e1"],
+      });
     });
 
     it("asks to reorder again when the exercises changed elsewhere", async () => {
       const user = userEvent.setup();
-      state.put.mockRejectedValueOnce(
-        new HTTPError(
-          new Response(null, { status: 409 }),
-          new Request("http://localhost/api/goals/g1/exercise-order"),
-          {} as never,
+      server.use(
+        http.put(exerciseOrderPath, () =>
+          HttpResponse.json(
+            { message: "The exercises changed" },
+            { status: 409 },
+          ),
         ),
       );
       renderRoute("/disciplines/d1?lng=en");
@@ -906,7 +1012,7 @@ describe("disciplines", () => {
   });
 
   it("opens the detail on a slow connection without waiting for the data", async () => {
-    state.responses.set("disciplines/d1", () => new Promise(() => {}));
+    hangDetail();
     renderRoute("/disciplines/d1?lng=en");
 
     expect(
@@ -915,31 +1021,45 @@ describe("disciplines", () => {
   });
 
   it("shows a cached detail at once and revalidates it", async () => {
-    state.responses.set("disciplines/d1", () => new Promise(() => {}));
+    const refetchDetail = vi.fn();
+    server.use(
+      http.get(disciplinePath, async () => {
+        refetchDetail();
+        await delay("infinite");
+        return HttpResponse.json(detail);
+      }),
+    );
     renderRoute("/disciplines/d1?lng=en", poslusnostDetail);
 
     expect(await screen.findByText("Spolehlivé přivolání")).toBeInTheDocument();
-    expect(vi.mocked(api.get).mock.calls.map(([path]) => path)).toContain(
-      "disciplines/d1",
-    );
+    await waitFor(() => expect(refetchDetail).toHaveBeenCalled());
   });
 
   it("reports a discipline that does not exist", async () => {
-    state.responses.set("disciplines/missing", () => {
-      throw new HTTPError(
-        new Response(null, { status: 404 }),
-        new Request("http://localhost/api/disciplines/missing"),
-        {} as never,
-      );
-    });
+    server.use(
+      http.get(endpoint("disciplines/missing"), () =>
+        HttpResponse.json({ message: "Discipline not found" }, { status: 404 }),
+      ),
+    );
     renderRoute("/disciplines/missing?lng=en");
 
     expect(
       await screen.findByText("The discipline doesn't exist or was deleted."),
     ).toBeInTheDocument();
-    expect(vi.mocked(api.get)).toHaveBeenCalledWith(
-      "disciplines/missing",
-      expect.anything(),
+  });
+
+  it("rejects malformed detail data before caching it", async () => {
+    server.use(
+      http.get(disciplinePath, () =>
+        HttpResponse.json({ ...detail, goals: null }),
+      ),
     );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const query = disciplineQueryOptions("user-1", "d1");
+
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
   });
 });

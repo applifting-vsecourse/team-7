@@ -3,12 +3,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   clickerAtom,
   type ClickerSession,
 } from "@/entities/clicker/atoms/clickerAtom";
+import { endpoint } from "@/test/endpoint";
+import { createScheduledExercise } from "@/test/fixtures/events";
+import { createPlusSubscription } from "@/test/fixtures/subscription";
+import { server } from "@/test/msw";
 
 import { Clicker } from "@/features/clicker/components/Clicker";
 import { ScheduledExerciseDialog } from "@/features/events/components/ScheduledExerciseDialog";
@@ -23,14 +28,6 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/features/auth/hooks/useSession", () => ({
   useSession: () => ({ user: { id: "user-a" }, isPending: false }),
 }));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: () => ({ json: async () => [] }),
-    patch: vi.fn(async () => ({})),
-    post: () => ({ json: async () => ({}) }),
-    delete: () => ({ json: async () => ({}) }),
-  },
-}));
 vi.mock("@/features/clicker/lib/feedback", () => ({
   clickerFeedback: vi.fn(),
 }));
@@ -41,29 +38,7 @@ const review = (): ClickerSession => ({
   attempts: Array<boolean>(84).fill(true),
   elapsedSeconds: 226,
   view: "review",
-  event: {
-    id: "event-a",
-    kind: "exercise",
-    dogId: "dog-a",
-    startsAt: "2099-01-02T08:00:00Z",
-    durationMinutes: 10,
-    rating: null,
-    note: null,
-    completedAt: null,
-    paused: false,
-    hasVideo: false,
-    dog: { id: "dog-a", name: "Mája", avatarVersion: null },
-    exercise: {
-      id: "exercise-a",
-      name: "Recall",
-      procedure: null,
-      goal: {
-        id: "goal-a",
-        name: "Recall",
-        discipline: { id: "discipline-a", name: "Obedience" },
-      },
-    },
-  },
+  event: createScheduledExercise(),
 });
 
 function setup() {
@@ -84,6 +59,14 @@ function setup() {
 
 beforeEach(() => {
   toast.clear();
+  server.use(
+    http.get(endpoint("users/me/subscription"), () =>
+      HttpResponse.json(createPlusSubscription()),
+    ),
+    http.get(endpoint("dogs/dog-a/sessions/event-a/videos"), () =>
+      HttpResponse.json([]),
+    ),
+  );
 });
 afterEach(() => {
   cleanup();
