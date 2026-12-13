@@ -84,12 +84,14 @@ function testQueryClient() {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
 }
-function setup(value = event) {
+function setup(value = event, store = createStore()) {
   const close = vi.fn();
   const client = testQueryClient();
   const rendered = render(
     <QueryClientProvider client={client}>
-      <ScheduledExerciseDialog event={value} onClose={close} />
+      <Provider store={store}>
+        <ScheduledExerciseDialog event={value} onClose={close} />
+      </Provider>
     </QueryClientProvider>,
   );
   return { user: userEvent.setup(), close, client, ...rendered };
@@ -301,6 +303,32 @@ describe("scheduled exercise dialog", () => {
     await user.click(screen.getByRole("button", { name: "Mark as completed" }));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
     expect(saveResult).toHaveBeenCalledWith({ rating: 4, note: "Good recall" });
+  });
+  it("keeps an unsaved result after closing and drops it once saved", async () => {
+    const store = createStore();
+    const first = setup(event, store);
+    await first.user.click(
+      screen.getByRole("radio", { name: "3 out of 5 stars" }),
+    );
+    await first.user.type(screen.getByLabelText("Note"), "Half done");
+    await first.user.keyboard("{Escape}");
+    expect(first.close).toHaveBeenCalledOnce();
+    first.unmount();
+
+    const second = setup(event, store);
+    expect(screen.getByLabelText("Note")).toHaveValue("Half done");
+    expect(
+      screen.getByRole("radio", { name: "3 out of 5 stars" }),
+    ).toBeChecked();
+    await second.user.click(
+      screen.getByRole("button", { name: "Mark as completed" }),
+    );
+    await waitFor(() => expect(second.close).toHaveBeenCalledOnce());
+    expect(saveResult).toHaveBeenCalledWith({ rating: 3, note: "Half done" });
+    second.unmount();
+
+    setup(event, store);
+    expect(screen.getByLabelText("Note")).toHaveValue("");
   });
   it("preserves unsaved result edits while rescheduling and rejects past dates", async () => {
     const { user } = setup();
