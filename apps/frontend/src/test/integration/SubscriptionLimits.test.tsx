@@ -29,6 +29,8 @@ const onContinue = vi.fn();
 const onDismiss = vi.fn();
 const update = vi.fn();
 const chooseDog = vi.fn();
+const reconcileGoals = vi.fn();
+let choicePausedGoals: number;
 let hasSavedVideo: boolean;
 const playback = vi.fn();
 const subscriptionPath = endpoint("users/me/subscription");
@@ -90,6 +92,7 @@ describe("subscription UI boundaries", () => {
   beforeEach(() => {
     subscription = createFreeSubscription({ activeDogId: "a" });
     hasSavedVideo = true;
+    choicePausedGoals = 0;
     vi.clearAllMocks();
     server.use(
       http.get(subscriptionPath, () => HttpResponse.json(subscription)),
@@ -138,9 +141,18 @@ describe("subscription UI boundaries", () => {
             needsDogChoice: false,
             activeDogId: body.dogId,
           };
-          return HttpResponse.json(subscription);
+          return HttpResponse.json({
+            ...subscription,
+            pausedGoals: choicePausedGoals,
+          });
         },
       ),
+      http.post(endpoint("users/me/subscription/reconcile-goals"), () => {
+        reconcileGoals();
+        const pausedGoals = subscription.goals;
+        subscription = { ...subscription, goals: 0 };
+        return HttpResponse.json({ ...subscription, pausedGoals });
+      }),
       http.get(endpoint("dogs/a/sessions/s/videos"), () =>
         HttpResponse.json(hasSavedVideo ? [createExerciseVideo("v1")] : []),
       ),
@@ -223,7 +235,7 @@ describe("subscription UI boundaries", () => {
   });
   it("tells the handler once when Free paused their goals and refetches the plans", async () => {
     const info = vi.spyOn(toast, "info");
-    subscription = { ...subscription, goals: 0, pausedGoals: 4 };
+    subscription = { ...subscription, goals: 4 };
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -239,6 +251,7 @@ describe("subscription UI boundaries", () => {
       true,
     );
     expect(info).toHaveBeenCalledTimes(1);
+    expect(reconcileGoals).toHaveBeenCalledOnce();
     info.mockRestore();
   });
   it("never shows the video lock while the plan is still loading", async () => {
@@ -356,7 +369,9 @@ describe("subscription UI boundaries", () => {
       ),
     ).toBeVisible();
   });
-  it("requires a choice again after remount and persists the selected dog", async () => {
+  it("requires a choice after remount and reports goals paused by the choice", async () => {
+    const info = vi.spyOn(toast, "info");
+    choicePausedGoals = 4;
     subscription = {
       ...subscription,
       needsDogChoice: true,
@@ -390,6 +405,10 @@ describe("subscription UI boundaries", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
     expect(chooseDog).toHaveBeenCalledWith({ dogId: "b" });
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      "The Free plan allows at most 2 goals in progress, so we paused all of them. Resume the ones you want to train.",
+    );
+    info.mockRestore();
   });
   it("clears cached dog details on downgrade before refetching restricted data", async () => {
     subscription = { ...subscription, isPlus: true, status: "active" };

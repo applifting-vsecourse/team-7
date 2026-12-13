@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Post,
   UseGuards,
   UsePipes,
@@ -10,6 +12,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
+  ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -21,6 +24,7 @@ import { Identity } from "@/shared/auth/domain/identity";
 import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.guard";
 import {
   ActiveDogDto,
+  DogChoiceDto,
   SubscriptionActionDto,
   SubscriptionDto,
 } from "./dto/subscription.dto";
@@ -43,7 +47,7 @@ export class SubscriptionController {
   @Get()
   @ApiOperation({ summary: "Get the signed-in user's mock subscription" })
   @ApiOkResponse({ type: SubscriptionDto })
-  get(@User() user: Identity) {
+  get(@User() user: Identity): Promise<SubscriptionDto> {
     return this.subscriptions.current(user.id);
   }
 
@@ -51,7 +55,8 @@ export class SubscriptionController {
   @ApiOperation({
     summary: "List the minimal dog choices required after Plus expires",
   })
-  dogChoices(@User() user: Identity) {
+  @ApiOkResponse({ type: [DogChoiceDto] })
+  dogChoices(@User() user: Identity): Promise<DogChoiceDto[]> {
     return this.subscriptions.dogChoices(user.id);
   }
 
@@ -60,18 +65,35 @@ export class SubscriptionController {
     summary:
       "Choose the single active dog after Plus expires; selection lasts until Plus is restored",
   })
-  @ApiOkResponse({ type: SubscriptionDto })
-  chooseDog(@User() user: Identity, @Body() body: ActiveDogDto) {
+  @ApiCreatedResponse({ type: SubscriptionDto })
+  chooseDog(
+    @User() user: Identity,
+    @Body() body: ActiveDogDto,
+  ): Promise<SubscriptionDto> {
     return this.subscriptions.chooseDog(user.id, body.dogId);
+  }
+
+  @Post("reconcile-goals")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "Pause in-progress goals when the active dog exceeds the Free limit",
+  })
+  @ApiOkResponse({ type: SubscriptionDto })
+  reconcileGoals(@User() user: Identity): Promise<SubscriptionDto> {
+    return this.subscriptions.reconcileGoals(user.id);
   }
 
   @Post()
   @ApiOperation({ summary: "Simulate a subscription action (no real payment)" })
-  @ApiOkResponse({ type: SubscriptionDto })
+  @ApiCreatedResponse({ type: SubscriptionDto })
   @ApiBadRequestResponse({
     description: "Invalid action or subscription state",
   })
-  update(@User() user: Identity, @Body() body: SubscriptionActionDto) {
+  update(
+    @User() user: Identity,
+    @Body() body: SubscriptionActionDto,
+  ): Promise<SubscriptionDto> {
     return this.subscriptions.update(user.id, body.action, body.billingPeriod);
   }
 }

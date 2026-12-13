@@ -6,6 +6,13 @@ import type {
 } from "@/shared/domain/library";
 import { ExerciseStepDto } from "./library-input.dto";
 
+export class LibraryItemRefDto {
+  @ApiProperty()
+  id!: string;
+  @ApiProperty()
+  name!: string;
+}
+
 export class LibraryDisciplineBaseDto {
   @ApiProperty()
   id!: string;
@@ -23,8 +30,6 @@ export class LibraryDisciplineDto
   extends LibraryDisciplineBaseDto
   implements LibraryDiscipline
 {
-  @ApiProperty()
-  userId!: string;
   @ApiProperty({ type: String, format: "date-time" })
   createdAt!: Date;
   @ApiProperty({ type: String, format: "date-time" })

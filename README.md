@@ -156,7 +156,7 @@ running services and Chromium.
 
 ## Linting and formatting
 
-Oxlint uses the root `oxlint.config.mts` with the standard correctness category, built-in TypeScript/React/accessibility/import plugins, and app-specific overrides. Type-aware checks are provided by `oxlint-tsgolint`. Explicit rules retain TanStack Query/Router checks, promise handling, unsafe-type checks, import cycles, restricted imports, and backend explicit-return-type warnings. Generated clients, generated routes, and build output are excluded. This uses Oxlint's defaults rather than an exact copy of the old ESLint presets.
+Oxlint uses the root `oxlint.config.mts` with the standard correctness category, built-in TypeScript/React/accessibility/import plugins, and app-specific overrides. Type-aware checks are provided by `oxlint-tsgolint`. Explicit rules retain TanStack Query/Router checks, promise handling, unsafe-type checks, import cycles and restricted imports. Generated clients, generated routes, and build output are excluded. This uses Oxlint's defaults rather than an exact copy of the old ESLint presets.
 
 TanStack's ESLint-named plugins are loaded directly by Oxlint; there is no separate ESLint pass. The old custom feature/shared-layer boundaries, double-negation ban, boolean naming, and separate React deprecation/config/gating checks are no longer enforced. TypeScript checks unresolved imports; parent-relative import restrictions and backend DTO boundaries remain lint rules.
 
@@ -166,7 +166,7 @@ Install the recommended Oxc VS Code extension for formatting and lint fixes on s
 
 ## Deployment
 
-The [GitHub Actions deployment workflow](.github/workflows/deploy.yml) bakes SMTP settings into the backend image from repository secrets. Set `SMTP_HOST`, `SMTP_USERNAME` (also the sender address), and `SMTP_PASSWORD`. Optional `SMTP_PORT` and `SMTP_SECURE` default to `465` and `true`; for STARTTLS use `587` and `false`. Missing required SMTP secrets fail the workflow before building. SMTP takes priority over an existing Resend key. Changing SMTP secrets requires rebuilding and redeploying the image; Coolify runtime overrides take precedence over baked values.
+The [GitHub Actions deployment workflow](.github/workflows/deploy.yml) bakes SMTP settings into the backend image from repository secrets. Set `SMTP_HOST`, `SMTP_USERNAME` (also the sender address), and `SMTP_PASSWORD`. Optional `SMTP_PORT` and `SMTP_SECURE` default to `465` and `true`; for STARTTLS use `587` and `false`. Missing required SMTP secrets fail the workflow before building. Resend takes priority when configured. Remove `RESEND_API_KEY` from the backend environment to use SMTP. Changing SMTP secrets requires rebuilding and redeploying the image; Coolify runtime overrides take precedence over baked values.
 
 The whole app ships as one Docker Compose stack — Postgres, the backend, and the frontend (built to static files, served by nginx). See [`docker-compose.yml`](docker-compose.yml).
 

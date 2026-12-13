@@ -2,6 +2,8 @@ import { ApiProperty } from "@nestjs/swagger";
 import { IsIn, IsOptional, IsString, MaxLength } from "class-validator";
 import {
   subscriptionActions,
+  subscriptionStatuses,
+  type SubscriptionStatus,
   type SubscriptionAction,
 } from "@/modules/users/domain/subscription";
 
@@ -26,8 +28,8 @@ export class ActiveDogDto {
 }
 
 export class SubscriptionDto {
-  @ApiProperty({ enum: ["free", "trial", "active", "cancelled", "pastDue"] })
-  status!: "free" | "trial" | "active" | "cancelled" | "pastDue";
+  @ApiProperty({ enum: subscriptionStatuses })
+  status!: SubscriptionStatus;
   @ApiProperty({ nullable: true, type: String })
   trialEndsAt!: Date | null;
   @ApiProperty({ nullable: true, type: String })
@@ -67,4 +69,17 @@ export class SubscriptionDto {
   activeDogId!: string | null;
   @ApiProperty({ enum: ["yearly", "monthly"] })
   billingPeriod!: "yearly" | "monthly";
+}
+
+export class DogChoiceDto {
+  @ApiProperty()
+  id!: string;
+  @ApiProperty()
+  name!: string;
+  @ApiProperty({ nullable: true, type: String })
+  breed!: string | null;
+  @ApiProperty({ nullable: true, type: String })
+  avatarVersion!: string | null;
+  @ApiProperty()
+  unfinishedGoals!: number;
 }

@@ -88,12 +88,12 @@ describe("event flags", () => {
     );
     expect(prisma.exerciseSeries.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        include: {
+        select: expect.objectContaining({
           occurrences: {
             where: { deletedAt: null, dog: { userId: "user-a" } },
             select: { startsAt: true, completedAt: true },
           },
-        },
+        }),
       }),
     );
   });

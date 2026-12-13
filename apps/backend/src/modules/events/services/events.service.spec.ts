@@ -562,7 +562,13 @@ describe("scheduled exercise actions", () => {
         durationMinutes: 30,
         timeZone: "Europe/Prague",
       }),
-    ).rejects.toThrow("cannot be moved");
+    ).rejects.toMatchObject({
+      status: 409,
+      response: {
+        code: "completed",
+        message: "Completed exercises cannot be moved",
+      },
+    });
   });
   it("reschedules a missed unfinished exercise to today", async () => {
     prisma.scheduledExercise.findFirst.mockResolvedValue({
@@ -574,10 +580,12 @@ describe("scheduled exercise actions", () => {
       durationMinutes: 20,
       timeZone: "Europe/Prague",
     });
-    expect(prisma.scheduledExercise.update).toHaveBeenCalledWith({
-      where: { id: event.id },
-      data: expect.objectContaining({ startsAt: now, durationMinutes: 20 }),
-    });
+    expect(prisma.scheduledExercise.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: event.id },
+        data: expect.objectContaining({ startsAt: now, durationMinutes: 20 }),
+      }),
+    );
   });
   it("rejects moving onto a time where the dog already has the same exercise, not just the same day", async () => {
     const move = (startsAt: string) =>

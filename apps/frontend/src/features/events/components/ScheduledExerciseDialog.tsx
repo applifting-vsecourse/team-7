@@ -92,7 +92,9 @@ export function ScheduledExerciseDialog(props: ScheduledExerciseDialogProps) {
                 <p role="alert" className="text-sm text-danger-soft-foreground">
                   {dialog.duplicateTime
                     ? t(($) => $.training.duplicateTime)
-                    : t(($) => $.training.error)}
+                    : dialog.completedMove
+                      ? t(($) => $.training.completedMove)
+                      : t(($) => $.training.error)}
                 </p>
               )}
             </Modal.Body>

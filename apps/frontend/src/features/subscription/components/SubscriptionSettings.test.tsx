@@ -5,6 +5,8 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 
+import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
+import { eventsKey } from "@/entities/event/api/eventsQueryOptions";
 import {
   subscriptionQueryOptions,
   type Subscription,
@@ -159,9 +161,17 @@ describe("subscription settings", () => {
 
   it("refreshes every plan-gated query after starting Plus from Settings", async () => {
     const { user, client } = setup();
-    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const planKeys = [dogProfileKey("owner"), eventsKey("owner")];
+    for (const key of planKeys) client.setQueryData(key, []);
     await user.click(await screen.findByRole("button", { name: "Try Plus" }));
-    await waitFor(() => expect(invalidate).toHaveBeenCalledWith());
+    await waitFor(() => {
+      for (const key of planKeys) {
+        expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+      }
+    });
+    expect(
+      client.getQueryData(subscriptionQueryOptions("owner").queryKey),
+    ).toMatchObject({ status: "trial" });
   });
 
   it("keeps the payment dialog open on a declined first payment and charges nothing", async () => {

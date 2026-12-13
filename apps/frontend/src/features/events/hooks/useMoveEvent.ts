@@ -9,15 +9,16 @@ import { eventsKey } from "@/entities/event/api/eventsQueryOptions";
 import { useSession } from "@/features/auth/hooks/useSession";
 import { moveEvent } from "@/features/events/api/eventMutations";
 
-/**
- * The API answers 409 with code `duplicateTime` when the dog already has the
- * same exercise at that time (#156); the api client copies the code onto the
- * error as `subscriptionCode`.
- */
-export const isDuplicateTimeError = (error: unknown) =>
+const hasScheduleErrorCode = (error: unknown, code: string) =>
   error instanceof HTTPError &&
   (error as HTTPError & { subscriptionCode?: string }).subscriptionCode ===
-    "duplicateTime";
+    code;
+
+export const isDuplicateTimeError = (error: unknown) =>
+  hasScheduleErrorCode(error, "duplicateTime");
+
+export const isCompletedMoveError = (error: unknown) =>
+  hasScheduleErrorCode(error, "completed");
 
 /** Reschedules a training without a dialog, e.g. after a calendar drop. */
 export function useMoveEvent() {
@@ -37,7 +38,9 @@ export function useMoveEvent() {
       toast.danger(
         isDuplicateTimeError(error)
           ? t(($) => $.training.duplicateTime)
-          : t(($) => $.training.error),
+          : isCompletedMoveError(error)
+            ? t(($) => $.training.completedMove)
+            : t(($) => $.training.error),
       );
     },
   });

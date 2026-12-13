@@ -11,6 +11,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
 import type { Request, Response } from "express";
@@ -63,6 +64,14 @@ export class SharedDogController {
 
   @Get("avatar")
   @ApiOperation({ summary: "Get a shared dog's avatar" })
+  @ApiOkResponse({
+    content: {
+      "image/webp": { schema: { type: "string", format: "binary" } },
+      "image/png": { schema: { type: "string", format: "binary" } },
+      "image/jpeg": { schema: { type: "string", format: "binary" } },
+    },
+  })
+  @ApiResponse({ status: 304, description: "Avatar unchanged" })
   async getAvatar(
     @Param("token") token: string,
     @Headers("if-none-match") ifNoneMatch: string | undefined,

@@ -94,6 +94,11 @@ export async function applySubscription(
   userId: string,
   data: Subscription,
 ) {
-  client.setQueryData(subscriptionQueryOptions(userId).queryKey, data);
-  await client.invalidateQueries();
+  const { queryKey } = subscriptionQueryOptions(userId);
+  await client.cancelQueries({ queryKey, exact: true });
+  client.setQueryData(queryKey, data);
+  // Keep the write's one-time pausedGoals count until the next regular read.
+  await client.invalidateQueries({
+    predicate: (query) => query.queryKey[0] !== queryKey[0],
+  });
 }

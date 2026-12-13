@@ -6,7 +6,13 @@ import {
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common";
-import { ApiCookieAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import {
+  ApiCookieAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from "@nestjs/swagger";
+import { OverviewResponseDto } from "@/modules/overview/controllers/dto/overview-response.dto";
 import { OverviewService } from "@/modules/overview/services/overview.service";
 import { User } from "@/shared/auth/decorators/user.decorator";
 import { Identity } from "@/shared/auth/domain/identity";
@@ -32,7 +38,11 @@ export class OverviewController {
     summary:
       "Get weekly statistics, today, tomorrow, all overdue exercises and disciplines without training this week for owned active dogs",
   })
-  get(@User() user: Identity, @Query() query: OverviewQueryDto) {
+  @ApiOkResponse({ type: OverviewResponseDto })
+  get(
+    @User() user: Identity,
+    @Query() query: OverviewQueryDto,
+  ): Promise<OverviewResponseDto> {
     return this.overview.get(user.id, query);
   }
 }

@@ -44,7 +44,7 @@ export class EmailChangeController {
   @Get()
   @ApiOperation({ summary: "Get the signed-in user's pending email change" })
   @ApiOkResponse({ type: PendingEmailChangeResponseDto })
-  async get(@User() user: Identity) {
+  async get(@User() user: Identity): Promise<PendingEmailChangeResponseDto> {
     return { pendingEmailChange: await this.changes.pending(user.id) };
   }
 
@@ -58,7 +58,10 @@ export class EmailChangeController {
     description:
       "The request has already completed, been cancelled or replaced",
   })
-  cancel(@User() user: Identity, @Param() params: EmailChangeIdDto) {
+  cancel(
+    @User() user: Identity,
+    @Param() params: EmailChangeIdDto,
+  ): Promise<void> {
     return this.changes.cancel(user.id, params.id);
   }
 }

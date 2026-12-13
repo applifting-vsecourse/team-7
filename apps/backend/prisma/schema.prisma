@@ -57,6 +57,7 @@ model Dog {
   goals         DogGoal[]
   videos        Video[]
   shares        DogShare?
+  activeSubscriptions Subscription[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @default(now()) @updatedAt
 
@@ -172,6 +173,7 @@ model Video {
 
   @@index([status, createdAt])
   @@index([dogId, exerciseId, createdAt])
+  @@index([exerciseId])
   @@index([sessionId, createdAt])
   // Created by hand in the video_sessions migration; declared here so Prisma
   // keeps it now that it compares partial indexes.
@@ -367,6 +369,13 @@ model ScheduledExercise {
   @@map("scheduled_exercise")
 }
 
+enum BillingPeriod {
+  yearly
+  monthly
+
+  @@map("billing_period")
+}
+
 // Mock billing only. No payment credentials or real charges.
 model Subscription {
   userId String @id
@@ -377,10 +386,12 @@ model Subscription {
   paymentFailed Boolean @default(false)
   retryAt DateTime?
   activeDogId String?
-  billingPeriod String @default("yearly")
+  activeDog Dog? @relation(fields: [activeDogId], references: [id], onDelete: SetNull)
+  billingPeriod BillingPeriod @default(yearly)
   trialReminderSentAt DateTime?
   cardLast4 String @default("4242")
 
+  @@index([activeDogId])
   @@map("subscription")
 }
 

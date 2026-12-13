@@ -31,7 +31,7 @@ describe("dog discipline selections API", () => {
     $transaction: vi.fn(),
     dog: { findFirst: vi.fn() },
     discipline: { findFirst: vi.fn() },
-    goal: { findMany: vi.fn() },
+    goal: { findMany: vi.fn(), create: vi.fn() },
     exercise: { aggregate: vi.fn(), create: vi.fn() },
     dogDiscipline: {
       findUnique: vi.fn(),
@@ -535,6 +535,26 @@ describe("dog discipline selections API", () => {
       expect.objectContaining({
         create: { dogId: "dog-a", goalId: "g1", exerciseId: "e9" },
       }),
+    );
+  });
+
+  it("creates a library goal and assigns it to the owned dog", async () => {
+    const goal = {
+      id: "g1",
+      name: "Recall",
+      criterion: null,
+      disciplineId: "d1",
+    };
+    prisma.goal.create.mockResolvedValue(goal);
+
+    const response = await request("POST", "/library-goals", {
+      name: " Recall ",
+    });
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual(goal);
+    expect(prisma.dogGoal.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ create: { dogId: "dog-a", goalId: "g1" } }),
     );
   });
 

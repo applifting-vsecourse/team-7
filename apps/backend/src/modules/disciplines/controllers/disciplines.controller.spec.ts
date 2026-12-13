@@ -169,8 +169,12 @@ describe("discipline library API", () => {
   });
 
   it("creates a discipline for the session user with trimmed text", async () => {
-    prisma.discipline.create.mockImplementation(({ data }) =>
-      Promise.resolve({ id: "d1", ...data }),
+    prisma.discipline.create.mockImplementation(({ data, select }) =>
+      Promise.resolve(
+        Object.fromEntries(
+          Object.entries({ id: "d1", ...data }).filter(([key]) => select[key]),
+        ),
+      ),
     );
 
     const response = await request("POST", "/disciplines", {
@@ -179,6 +183,11 @@ describe("discipline library API", () => {
     });
 
     expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({
+      id: "d1",
+      name: "Agility",
+      description: null,
+    });
     expect(prisma.discipline.create).toHaveBeenCalledWith({
       select: libraryDisciplineSelect,
       data: { name: "Agility", description: null, userId: "user-a" },
@@ -186,8 +195,12 @@ describe("discipline library API", () => {
   });
 
   it("stores a catalog category, clears it with null and keeps it when omitted", async () => {
-    prisma.discipline.create.mockImplementation(({ data }) =>
-      Promise.resolve({ id: "d1", ...data }),
+    prisma.discipline.create.mockImplementation(({ data, select }) =>
+      Promise.resolve(
+        Object.fromEntries(
+          Object.entries({ id: "d1", ...data }).filter(([key]) => select[key]),
+        ),
+      ),
     );
     prisma.discipline.updateManyAndReturn.mockResolvedValue([{ id: "d1" }]);
 

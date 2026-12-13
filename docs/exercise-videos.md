@@ -1,8 +1,8 @@
 # Exercise videos (backend)
 
-Videos belong to a handler's dog and exercise. They remain available after the
-exercise is unassigned, like the existing exercise history. Both the dog and the
-exercise's discipline must belong to the authenticated, verified handler.
+Videos belong to an exercise training session. They remain available after the
+exercise is unassigned, along with the session's history. The caller needs
+access to the dog and the session. Uploads and playback require Plus.
 
 ## Setup
 
@@ -30,7 +30,7 @@ A sleeping free-tier backend processes pending work when it wakes up.
 
 ## HTTP API
 
-Base: `/api/dogs/:dogId/exercises/:exerciseId/videos`.
+Base: `/api/dogs/:dogId/sessions/:sessionId/videos`.
 All routes require the existing BetterAuth session cookie and verified email.
 
 | Method | Path                | Result                                                                                   |
@@ -43,7 +43,7 @@ All routes require the existing BetterAuth session cookie and verified email.
 Example upload (replace IDs and cookie with your own):
 
 ```sh
-curl -X POST 'http://localhost:4050/api/dogs/DOG_ID/exercises/EXERCISE_ID/videos' \
+curl -X POST 'http://localhost:4050/api/dogs/DOG_ID/sessions/SESSION_ID/videos' \
   -H 'Cookie: better-auth.session_token=YOUR_SESSION_COOKIE' \
   -F 'file=@clip.mp4;type=video/mp4'
 ```
@@ -54,14 +54,11 @@ as a full Buffer, and streamed to Supabase. At most two uploads run per backend
 process, and queue admission is serialized in PostgreSQL with a maximum of ten
 active jobs across instances (429 when full). Saturated upload slots return 503.
 
-Each dog/exercise pair can have at most **three videos** (400 when full).
-Uploading, queued, processing, completed and failed videos all occupy a slot;
-requesting deletion frees it immediately. Admission allocates a free slot under
-the existing transaction lock. A database check restricts slots to 1–3 and a
-partial unique index prevents duplicate slots for non-deleting videos, including
-concurrent database writes. The limit migration backfills existing slots and
-refuses to apply if any pair already has more than three non-deleting videos;
-remove excess videos through the API before retrying the migration.
+Each session can have at most **three videos** (400 when full). Uploading,
+queued, processing, completed and failed videos all occupy a slot. Requesting
+deletion frees the slot immediately. Admission allocates a free slot under a
+transaction lock. A database check restricts slots to 1–3, and a partial unique
+index prevents duplicate slots for non-deleting videos within a session.
 
 The worker probes the actual media, independently of the claimed MIME type. It
 rejects missing/invalid video, unknown/nonfinite duration, duration above 60
@@ -69,8 +66,8 @@ seconds, and dimensions beyond 4K (8,294,400 pixels; neither side above 4096).
 Validation happens asynchronously: a successful POST means queued, not playable.
 
 Error codes are `uploadFailed`, `invalidVideo`, and `processingFailed`. They are
-stable machine-readable values; future UI should translate them. Failed jobs can
-be deleted and uploaded again. There is no automatic retry of invalid media.
+stable machine-readable values. The UI displays a localized message for a
+failed job and lets the handler delete the job and upload a new file. There is no automatic retry of invalid media.
 Playback URLs expire after one hour and should be requested again as needed.
 Possession of a signed URL grants access until it expires, even after deletion
 was requested and before the worker removes the object.
@@ -115,11 +112,11 @@ Restart recovery requeues `processing` jobs only after obtaining the global lock
 Stale local job directories are removed under that same lock, and abandoned
 upload files older than one hour are removed as well.
 
-Deleting a dog, exercise, discipline or user nulls the video parent reference
-rather than cascading away its job, allowing the worker to delete the remote
-objects before removing the row. A concurrent video deletion cannot be
+Deleting a dog, exercise, or session clears the corresponding video parent
+reference. Account and other cascading deletions can clear these references as
+well. The worker keeps the job until it removes its remote objects. A concurrent video deletion cannot be
 reversed by a processing job completing.
 
-No frontend is implemented here. When added, it must reject files above 30 MiB
-or 60 seconds **before** sending the upload, display job status, and poll while
-uploading/pending/processing. The server's independent limits remain in place.
+The frontend checks file size and duration before upload, shows job status, and
+polls while a video is uploading, pending or processing. The server enforces its
+limits independently.

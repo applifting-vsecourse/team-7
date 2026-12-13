@@ -6,7 +6,7 @@ import {
   Req,
   Res,
 } from "@nestjs/common";
-import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { fromNodeHeaders } from "better-auth/node";
 import { Request, Response } from "express";
 import {
@@ -36,11 +36,15 @@ export class EmailChangeConfirmationController {
   @ApiOperation({
     summary: "Confirm an active email change using its emailed link",
   })
+  @ApiResponse({
+    status: 303,
+    description: "Redirect to account settings with the confirmation result",
+  })
   async confirm(
     @Query() query: EmailChangeConfirmationDto,
     @Req() request: Request,
     @Res() response: Response,
-  ) {
+  ): Promise<void> {
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("Referrer-Policy", "no-referrer");
     const failure = new URL("/settings", this.config.frontendUrl);
