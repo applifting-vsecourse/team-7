@@ -95,26 +95,15 @@ describe("mock subscriptions API", () => {
       return { count };
     });
 
-    for (let attempt = 0; attempt < 2; attempt++) {
-      expect(await (await fetch(url)).json()).toMatchObject({
-        goals: 5,
-        goalLimit: 2,
-        pausedGoals: 0,
-      });
-    }
-    expect(prisma.dogGoal.updateMany).not.toHaveBeenCalled();
-
-    const reconcile = () => fetch(`${url}/reconcile-goals`, { method: "POST" });
-    const response = await reconcile();
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ goals: 0, pausedGoals: 5 });
+    const read = async () => (await fetch(url)).json();
+    expect(await read()).toMatchObject({ goals: 0, pausedGoals: 5 });
     expect(prisma.dogGoal.updateMany).toHaveBeenCalledWith({
       where: { dogId: "dog", status: "in_progress" },
       data: { status: "paused" },
     });
     // Resumed up to the limit, nothing is paused again.
     inProgress = 2;
-    expect(await (await reconcile()).json()).toMatchObject({ pausedGoals: 0 });
+    expect(await read()).toMatchObject({ pausedGoals: 0 });
     expect(prisma.dogGoal.updateMany).toHaveBeenCalledTimes(1);
   });
 
@@ -366,9 +355,6 @@ describe("mock subscriptions API", () => {
     );
     vi.mocked(getSessionFromRequest).mockResolvedValue(null);
     expect((await fetch(url)).status).toBe(401);
-    expect(
-      (await fetch(`${url}/reconcile-goals`, { method: "POST" })).status,
-    ).toBe(401);
     expect((await post({ action: "pay" })).status).toBe(401);
   });
 });

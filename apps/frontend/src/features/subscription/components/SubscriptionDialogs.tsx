@@ -13,7 +13,6 @@ import { plusOfferAtom } from "@/entities/subscription/atoms/plusOfferAtom";
 import { useSubscription } from "@/entities/subscription/hooks/useSubscription";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { useReconcileSubscriptionGoals } from "@/features/subscription/hooks/useSubscriptionMutations";
 
 import { ActiveDogDialog } from "./ActiveDogDialog";
 import { PlusOfferDialog } from "./PlusOfferDialog";
@@ -65,20 +64,12 @@ export function SubscriptionDialogs() {
       activeDogId: access.activeDogId,
     };
   }, [access, client, user, selectDogs]);
-  const { mutate: reconcileGoals } = useReconcileSubscriptionGoals();
-  const needsReconciliation = Boolean(
-    access?.activeDogId &&
-    access.goalLimit !== null &&
-    access.goals > access.goalLimit,
-  );
-  const userId = user?.id;
-  const { dataUpdatedAt } = query;
-  useEffect(() => {
-    if (userId && needsReconciliation && dataUpdatedAt) reconcileGoals(userId);
-  }, [userId, needsReconciliation, dataUpdatedAt, reconcileGoals]);
   // Free over the goal limit: the backend just paused every goal in progress.
-  // Say so once and refetch the plans that still show them in progress.
+  // Say so once per response and refetch the plans that still show them in
+  // progress. Keyed on dataUpdatedAt too: two pauses in a row can report the
+  // same count.
   const pausedGoals = access?.pausedGoals ?? 0;
+  const { dataUpdatedAt } = query;
   useEffect(() => {
     if (!pausedGoals || !access?.goalLimit) return;
     toast.info(
@@ -87,7 +78,7 @@ export function SubscriptionDialogs() {
     void client.invalidateQueries({
       predicate: (query) => restrictedKeys.has(String(query.queryKey[0])),
     });
-  }, [pausedGoals, access?.goalLimit, client, t]);
+  }, [pausedGoals, dataUpdatedAt, access?.goalLimit, client, t]);
   if (!user || !access) return null;
   const saved = (data: Subscription) =>
     applySubscription(client, user.id, data);

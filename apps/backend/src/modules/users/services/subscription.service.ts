@@ -245,11 +245,20 @@ export class SubscriptionService {
     });
   }
 
+  /**
+   * The subscription as the app sees it. Free allows FREE_GOAL_LIMIT goals in
+   * progress; an account over it (a lapsed Plus, a newly chosen active dog)
+   * gets every goal in progress paused here on the server, whichever client
+   * reads it. `pausedGoals` says how many just were.
+   */
   async current(userId: string) {
-    return { ...(await this.get(userId)), pausedGoals: 0 };
-  }
-
-  reconcileGoals(userId: string) {
+    const data = await this.get(userId);
+    if (
+      !data.activeDogId ||
+      data.goalLimit === null ||
+      data.goals <= data.goalLimit
+    )
+      return { ...data, pausedGoals: 0 };
     return this.prisma.$transaction(async (tx) => {
       await lockSubscription(tx, userId);
       return this.pauseExcessGoals(tx, userId);

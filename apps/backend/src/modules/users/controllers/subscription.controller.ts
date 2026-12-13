@@ -2,8 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  HttpCode,
-  HttpStatus,
   Post,
   UseGuards,
   UsePipes,
@@ -71,17 +69,6 @@ export class SubscriptionController {
     @Body() body: ActiveDogDto,
   ): Promise<SubscriptionDto> {
     return this.subscriptions.chooseDog(user.id, body.dogId);
-  }
-
-  @Post("reconcile-goals")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary:
-      "Pause in-progress goals when the active dog exceeds the Free limit",
-  })
-  @ApiOkResponse({ type: SubscriptionDto })
-  reconcileGoals(@User() user: Identity): Promise<SubscriptionDto> {
-    return this.subscriptions.reconcileGoals(user.id);
   }
 
   @Post()
