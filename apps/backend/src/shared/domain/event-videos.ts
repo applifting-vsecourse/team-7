@@ -1,6 +1,11 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { withPaused } from "./exercise-status";
 
+/** Videos the handler sees: failed uploads and ones being deleted are hidden. */
+export const visibleVideo = {
+  status: { notIn: ["failed", "deleting"] },
+} satisfies Prisma.VideoWhereInput;
+
 /**
  * Sessions with a video to watch (Figma Event `Show video`), scoped like the
  * session's video list. Failed uploads and videos being deleted don't count;
@@ -16,7 +21,7 @@ async function sessionsWithVideo(
     where: {
       userId,
       sessionId: { in: events.map(({ id }) => id) },
-      status: { notIn: ["failed", "deleting"] },
+      ...visibleVideo,
     },
     select: { sessionId: true, dogId: true },
   });

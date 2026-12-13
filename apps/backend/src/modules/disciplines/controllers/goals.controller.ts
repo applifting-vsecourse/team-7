@@ -69,7 +69,10 @@ export class GoalsController {
 
   @Delete(":id")
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: "Delete a goal with its exercises and dog picks" })
+  @ApiOperation({
+    summary:
+      "Delete an untrained goal with its exercises, dog picks and untrained plans; 409 hasHistory otherwise",
+  })
   @ApiNoContentResponse({ description: "Goal deleted" })
   @ApiNotFoundResponse({ description: "Goal not found" })
   @ApiConflictResponse({

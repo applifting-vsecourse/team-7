@@ -108,7 +108,8 @@ export class DisciplinesController {
   @Delete(":id")
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: "Delete a discipline with its goals, exercises and dog picks",
+    summary:
+      "Delete an untrained discipline with its goals, exercises, dog picks and untrained plans; 409 hasHistory otherwise",
   })
   @ApiNoContentResponse({ description: "Discipline deleted" })
   @ApiNotFoundResponse({ description: "Discipline not found" })

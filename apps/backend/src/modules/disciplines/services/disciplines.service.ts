@@ -20,6 +20,7 @@ import {
 } from "@/modules/disciplines/domain/discipline-details";
 import {
   hasHistory,
+  completedGoal,
   isForeignKeyViolation,
   trainingHistory,
 } from "@/modules/disciplines/domain/training-history";
@@ -35,6 +36,12 @@ import type {
 } from "@/shared/domain/library";
 import { subscriptionAccess } from "@/shared/subscription/subscription-access";
 import { optionalText } from "@/shared/utils/optional-text";
+
+/** The exercises (and for a goal or discipline, the goals) a delete takes. */
+type HistoryScope = {
+  exercises: Prisma.ExerciseWhereInput;
+  goals?: Prisma.GoalWhereInput;
+};
 
 @Injectable()
 export class DisciplinesService {
@@ -117,8 +124,9 @@ export class DisciplinesService {
   }
 
   deleteDiscipline(userId: string, id: string): Promise<void> {
+    const goals = { discipline: { id, userId } };
     return this.deleteKeepingHistory(
-      { goal: { discipline: { id, userId } } },
+      { exercises: { goal: goals }, goals },
       (tx) => tx.discipline.deleteMany({ where: { id, userId } }),
       "Discipline not found",
     );
@@ -166,9 +174,10 @@ export class DisciplinesService {
   }
 
   deleteGoal(userId: string, id: string): Promise<void> {
+    const goals = { id, discipline: { userId } };
     return this.deleteKeepingHistory(
-      { goal: { id, discipline: { userId } } },
-      (tx) => tx.goal.deleteMany({ where: { id, discipline: { userId } } }),
+      { exercises: { goal: goals }, goals },
+      (tx) => tx.goal.deleteMany({ where: goals }),
       "Goal not found",
     );
   }
@@ -258,37 +267,55 @@ export class DisciplinesService {
   deleteExercise(userId: string, id: string): Promise<void> {
     const where = { id, goal: { discipline: { userId } } };
     return this.deleteKeepingHistory(
-      where,
+      { exercises: where },
       (tx) => tx.exercise.deleteMany({ where }),
       "Exercise not found",
     );
   }
 
   /** Every library delete goes through here, so training history survives:
-   * 409 `hasHistory` when any affected exercise was trained (#155). */
+   * 409 `hasHistory` when any affected exercise or goal has history (#155). */
   private async deleteKeepingHistory(
-    exercises: Prisma.ExerciseWhereInput,
+    scope: HistoryScope,
     remove: (tx: Prisma.TransactionClient) => Promise<{ count: number }>,
     notFound: string,
   ): Promise<void> {
     try {
       await this.prisma.$transaction(async (tx) => {
-        const trained = await tx.scheduledExercise.findFirst({
-          where: { exercise: exercises, ...trainingHistory },
-          select: { id: true },
-        });
-        if (trained) throw hasHistory();
-        // Plans not yet trained go with the item. A session completed in the
+        if (await this.findHistory(tx, scope)) throw hasHistory();
+        // Plans not yet trained go with the item; their videos lose the
+        // exercise, so the video worker removes them. A session trained in the
         // meantime stays and trips the foreign key instead.
         await tx.scheduledExercise.deleteMany({
-          where: { exercise: exercises, NOT: trainingHistory },
+          where: { exercise: scope.exercises, NOT: trainingHistory },
         });
         const { count } = await remove(tx);
         if (count === 0) throw new NotFoundException(notFound);
       });
     } catch (error) {
-      if (isForeignKeyViolation(error)) throw hasHistory();
-      throw error;
+      if (!isForeignKeyViolation(error)) throw error;
+      // A plan created meanwhile trips the key too: only history says why.
+      if (await this.findHistory(this.prisma, scope)) throw hasHistory();
+      throw new ConflictException("The item changed meanwhile; try again");
     }
+  }
+
+  private async findHistory(
+    db: Prisma.TransactionClient,
+    { exercises, goals }: HistoryScope,
+  ): Promise<boolean> {
+    const [session, goal] = await Promise.all([
+      db.scheduledExercise.findFirst({
+        where: { exercise: exercises, ...trainingHistory },
+        select: { id: true },
+      }),
+      goals
+        ? db.dogGoal.findFirst({
+            where: { goal: goals, ...completedGoal },
+            select: { dogId: true },
+          })
+        : null,
+    ]);
+    return Boolean(session ?? goal);
   }
 }

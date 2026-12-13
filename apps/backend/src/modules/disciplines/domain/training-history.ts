@@ -1,15 +1,25 @@
 import { ConflictException } from "@nestjs/common";
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
+import { visibleVideo } from "@/shared/domain/event-videos";
 
-// A recorded result or a kept video is training history (#155). Deleting a
-// library item never takes it along; plans not yet trained may go.
+// Training history (#155) that deleting a library item never takes along:
+// a recorded result, one still waiting for undo (session deleted or result
+// cleared), or a video the handler sees. Untrained plans may go.
 export const trainingHistory = {
-  deletedAt: null,
   OR: [
-    { completedAt: { not: null } },
-    { videos: { some: { status: { not: "deleting" } } } },
+    { deletedAt: null, completedAt: { not: null } },
+    {
+      undoToken: { not: null },
+      undoState: { path: ["completedAt"], not: Prisma.JsonNull },
+    },
+    { deletedAt: null, videos: { some: visibleVideo } },
   ],
 } satisfies Prisma.ScheduledExerciseWhereInput;
+
+// A dog's recorded goal completion is history of the goal too.
+export const completedGoal = {
+  completedAt: { not: null },
+} satisfies Prisma.DogGoalWhereInput;
 
 export const hasHistory = () =>
   new ConflictException({
