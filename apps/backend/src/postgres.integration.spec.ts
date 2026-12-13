@@ -24,6 +24,8 @@ vi.mock("@/shared/auth/auth.module", () => ({
 
 describe.skipIf(!process.env.DATABASE_URL)(
   "PostgreSQL write guarantees",
+  // Lock waits and Serializable retries can exceed Vitest's default 5 s.
+  { timeout: 15_000 },
   () => {
     let app: INestApplication;
     let prisma: PrismaService;
@@ -102,6 +104,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
           // Wait for both transactions to reach the row lock before releasing it.
           // A waiter can be queued behind the other waiter, so follow the lock chain.
+          // The locked row belongs to this test's fresh user, so other sessions cannot join the chain.
           await expect
             .poll(
               async () => {
@@ -238,19 +241,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       UPDATE "scheduled_exercise"
       SET "successfulAttempts" = 1
       WHERE id = ${result.id}
-    `).rejects.toMatchObject({
-        code: "P2010",
-        meta: {
-          driverAdapterError: {
-            cause: {
-              originalCode: "23514",
-              originalMessage: expect.stringContaining(
-                "scheduled_exercise_measurement_check",
-              ),
-            },
-          },
-        },
-      });
+    `).rejects.toThrow(
+        // SQLSTATE 23514 = check_violation; Prisma keeps the code and Postgres's message in the error text.
+        /23514[\s\S]*scheduled_exercise_measurement_check/,
+      );
       await expect(
         prisma.scheduledExercise.findUniqueOrThrow({
           where: { id: result.id },

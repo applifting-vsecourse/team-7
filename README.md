@@ -117,8 +117,10 @@ pnpm backend migrate
 pnpm test --project backend postgres.integration.spec.ts
 ```
 
-The suite creates and cleans up its own fixtures. It skips when `DATABASE_URL`
-is unset. See the [PostgreSQL concurrency ADR](docs/adr/0001-postgres-concurrency.md).
+The suite creates and cleans up its own fixtures. It is reported as skipped when
+`DATABASE_URL` is unset, which is the usual local case because Vitest does not
+load `apps/backend/.env`. Point it at a separate test database, not the dev one.
+See the [PostgreSQL concurrency ADR](https://github.com/applifting-vsecourse/team-7/blob/docs/Docs/ADR/0002-postgres-concurrency.md).
 
 ## Browser tests
 
