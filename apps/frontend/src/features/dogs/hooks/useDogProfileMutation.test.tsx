@@ -1,11 +1,24 @@
 import type { ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { Provider, useAtomValue } from "jotai";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 
+import { disciplinesKey } from "@/entities/discipline/api/disciplinesQueryOptions";
+import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
+import { dogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
+import {
+  eventsKey,
+  planningExercisesKey,
+} from "@/entities/event/api/eventsQueryOptions";
+import { onboardingKey } from "@/entities/onboarding/api/onboardingQueryOptions";
+import { subscriptionQueryOptions } from "@/entities/subscription/api/subscriptionQueryOptions";
 import { plusOfferAtom } from "@/entities/subscription/atoms/plusOfferAtom";
 import { saveDisciplineSelection } from "@/lib/api/dogSelection";
 import { endpoint } from "@/test/endpoint";
@@ -13,6 +26,8 @@ import { server } from "@/test/msw";
 
 import { addDog } from "@/features/dogs/api/dogMutations";
 
+import { useAssignExercise } from "./useDogDisciplineMutations";
+import { useUpdateDog } from "./useDogMutations";
 import { useDogProfileMutation } from "./useDogProfileMutation";
 
 vi.mock("@/features/auth/hooks/useSession", () => ({
@@ -31,21 +46,45 @@ const limit = {
 };
 
 function setup<T>(action: () => Promise<T>) {
+  return render(() => ({
+    save: useDogProfileMutation(action, []),
+    offer: useAtomValue(plusOfferAtom),
+  }));
+}
+
+function render<R>(hook: () => R) {
   const client = new QueryClient();
-  const { result } = renderHook(
-    () => ({
-      save: useDogProfileMutation(action),
-      offer: useAtomValue(plusOfferAtom),
-    }),
-    {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <Provider>
-          <QueryClientProvider client={client}>{children}</QueryClientProvider>
-        </Provider>
-      ),
-    },
-  );
+  const { result } = renderHook(hook, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <Provider>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </Provider>
+    ),
+  });
   return { result, client };
+}
+
+const cached: Record<string, QueryKey> = {
+  subscription: subscriptionQueryOptions("owner").queryKey,
+  dog: [...dogProfileKey("owner"), "dog-1"],
+  dogs: dogsQueryOptions("owner").queryKey,
+  onboarding: onboardingKey("owner"),
+  events: [...eventsKey("owner"), { from: "a", to: "b" }],
+  planning: planningExercisesKey("owner", "dog-1"),
+  library: disciplinesKey("owner"),
+};
+
+/** Which cached queries a write marked stale. */
+async function invalidatedBy(
+  hook: () => { mutateAsync: (input: never) => Promise<unknown> },
+  input: unknown,
+) {
+  const { result, client } = render(hook);
+  for (const key of Object.values(cached)) client.setQueryData(key, {});
+  await act(() => result.current.mutateAsync(input as never));
+  return Object.entries(cached)
+    .filter(([, key]) => client.getQueryState(key)?.isInvalidated)
+    .map(([name]) => name);
 }
 
 describe("useDogProfileMutation", () => {
@@ -119,5 +158,34 @@ describe("useDogProfileMutation", () => {
       );
     });
     expect(client.getMutationCache().getAll()[0]?.state.data).toBeUndefined();
+  });
+
+  it("renaming a dog refreshes only the views that show its details", async () => {
+    server.use(
+      http.patch(endpoint("dogs/dog-1"), () => new HttpResponse(null)),
+    );
+    await expect(
+      invalidatedBy(() => useUpdateDog("dog-1"), {
+        name: "Rex",
+        breed: "",
+        birthDate: "",
+        photo: null,
+      }),
+    ).resolves.toEqual(["dog", "dogs", "events", "library"]);
+  });
+
+  it("assigning an exercise refreshes the plan, limits and tour", async () => {
+    server.use(
+      http.post(
+        endpoint("dogs/dog-1/disciplines/d1/goals/g1/exercises"),
+        () => new HttpResponse(null, { status: 201 }),
+      ),
+    );
+    await expect(
+      invalidatedBy(() => useAssignExercise("dog-1", "d1"), {
+        goalId: "g1",
+        exerciseId: "e1",
+      }),
+    ).resolves.toEqual(Object.keys(cached));
   });
 });
