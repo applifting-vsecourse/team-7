@@ -330,6 +330,125 @@ describe("scheduled exercise dialog", () => {
     setup(event, store);
     expect(screen.getByLabelText("Note")).toHaveValue("");
   });
+  it("keeps the draft of another user apart and after a failed save", async () => {
+    server.use(
+      http.patch(resultPath, () => HttpResponse.error(), { once: true }),
+    );
+    const store = createStore();
+    const first = setup(event, store);
+    await first.user.click(
+      screen.getByRole("radio", { name: "4 out of 5 stars" }),
+    );
+    await first.user.type(screen.getByLabelText("Note"), "Not saved");
+    await first.user.click(
+      screen.getByRole("button", { name: "Mark as completed" }),
+    );
+    await screen.findByRole("alert");
+    first.unmount();
+    auth.user = { id: "user-b" };
+    try {
+      const other = setup(event, store);
+      expect(screen.getByLabelText("Note")).toHaveValue("");
+      other.unmount();
+    } finally {
+      auth.user = { id: "user-a" };
+    }
+    setup(event, store);
+    expect(screen.getByLabelText("Note")).toHaveValue("Not saved");
+  });
+  it("keeps the draft after rescheduling", async () => {
+    const store = createStore();
+    const first = setup(event, store);
+    await first.user.type(screen.getByLabelText("Note"), "After the move");
+    await first.user.click(
+      screen.getByRole("button", { name: "Training actions" }),
+    );
+    await first.user.click(
+      await screen.findByRole("menuitem", { name: "Edit schedule" }),
+    );
+    fireEvent.change(screen.getByLabelText("Date"), {
+      target: { value: "2099-02-03" },
+    });
+    await first.user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(first.close).toHaveBeenCalledOnce());
+    first.unmount();
+    setup(event, store);
+    expect(screen.getByLabelText("Note")).toHaveValue("After the move");
+  });
+  it("hands the latest draft over when the clicker starts", async () => {
+    const store = createStore();
+    const first = setup(event, store);
+    await first.user.click(
+      screen.getByRole("radio", { name: "2 out of 5 stars" }),
+    );
+    await first.user.keyboard("{Escape}");
+    first.unmount();
+    const second = setup(event, store);
+    await second.user.click(
+      screen.getByRole("radio", { name: "5 out of 5 stars" }),
+    );
+    await second.user.type(screen.getByLabelText("Note"), "Before clicker");
+    await second.user.click(
+      screen.getByRole("button", { name: "Start exercise" }),
+    );
+    expect(store.get(clickerAtom)?.resultDraft).toEqual({
+      rating: 5,
+      note: "Before clicker",
+    });
+    second.unmount();
+    store.set(clickerAtom, null);
+    setup(event, store);
+    expect(screen.getByLabelText("Note")).toHaveValue("Before clicker");
+    expect(
+      screen.getByRole("radio", { name: "5 out of 5 stars" }),
+    ).toBeChecked();
+  });
+  it("drops a draft once the result changed or was returned to planned", async () => {
+    server.use(
+      http.post(`${eventPath}/reopen`, () =>
+        HttpResponse.json({ token: "undo-token" }),
+      ),
+    );
+    const completed = {
+      ...event,
+      rating: 5,
+      note: "Done",
+      completedAt: "2026-10-22T08:00Z",
+    };
+    const store = createStore();
+    const first = setup(completed, store);
+    await first.user.click(
+      screen.getByRole("radio", { name: "3 out of 5 stars" }),
+    );
+    await first.user.keyboard("{Escape}");
+    first.unmount();
+    const second = setup(completed, store);
+    expect(
+      screen.getByRole("radio", { name: "3 out of 5 stars" }),
+    ).toBeChecked();
+    await second.user.click(
+      screen.getByRole("button", { name: "Training actions" }),
+    );
+    await second.user.click(
+      await screen.findByRole("menuitem", { name: "Return to planned" }),
+    );
+    await waitFor(() => expect(second.close).toHaveBeenCalledOnce());
+    second.unmount();
+    const third = setup(completed, store);
+    expect(
+      screen.getByRole("radio", { name: "5 out of 5 stars" }),
+    ).toBeChecked();
+    // A result saved elsewhere outranks the draft written against the old one.
+    await third.user.click(
+      screen.getByRole("radio", { name: "3 out of 5 stars" }),
+    );
+    await third.user.keyboard("{Escape}");
+    third.unmount();
+    setup({ ...completed, rating: 4 }, store);
+    expect(
+      screen.getByRole("radio", { name: "4 out of 5 stars" }),
+    ).toBeChecked();
+  });
   it("preserves unsaved result edits while rescheduling and rejects past dates", async () => {
     const { user } = setup();
     await user.click(screen.getByRole("radio", { name: "3 out of 5 stars" }));
