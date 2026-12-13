@@ -15,7 +15,7 @@ New features follow the `events` pattern: Prisma model → seed → service → 
 
 - `pnpm dev` — everything: env files, Postgres (Docker), migrate, seed, both dev servers
 - `pnpm check` — lint + type-check
-- `pnpm check-all` — lint + type-check + tests + build + format check (same as CI)
+- `pnpm check-all` — lint + type-check + tests + build + format check (same as CI, except the PostgreSQL integration suite, which skips without `DATABASE_URL`; see README)
 - `pnpm test` — backend + frontend tests (vitest); add `--project backend` or `--project frontend` to select one app
 - `pnpm test:watch` / `pnpm test:cov` — watch tests / generate workspace coverage
 - `pnpm backend prisma:migrations:run` — create/apply migrations after schema changes
