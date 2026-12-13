@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAtom } from "jotai";
@@ -12,7 +12,6 @@ import {
 import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 
 import { useSession } from "@/features/auth/hooks/useSession";
-import { resultDraftsAtom } from "@/features/events/atoms/resultDraftsAtom";
 import {
   eventMeasurement,
   measurementAttempts,
@@ -22,6 +21,8 @@ import {
   type EventResultValues,
 } from "@/features/events/schemas/eventResultSchema";
 
+import { useResultDraft } from "./useResultDraft";
+
 export function useScheduledExerciseResult(
   event: ScheduledEvent,
   initialMeasurement?: Measurement,
@@ -29,7 +30,7 @@ export function useScheduledExerciseResult(
   const { t } = useTranslation();
   const { user } = useSession();
   const [activeClicker, setActiveClicker] = useAtom(clickerAtom);
-  const [drafts, setDrafts] = useAtom(resultDraftsAtom);
+  const draft = useResultDraft(event);
   const [measurement, setMeasurement] = useState(
     () => initialMeasurement ?? eventMeasurement(event),
   );
@@ -39,12 +40,15 @@ export function useScheduledExerciseResult(
   const form = useForm<EventResultValues>({
     resolver: zodResolver(eventResultSchema),
     defaultValues: (initialMeasurement && session?.resultDraft) ||
-      drafts[event.id] || {
+      draft.values || {
         rating: event.rating ?? 0,
         note: event.note ?? "",
       },
   });
   const rating = useWatch({ control: form.control, name: "rating" });
+  // Esc, back navigation or starting the clicker: whatever unmounts the dialog keeps the draft.
+  const keepDraft = useEffectEvent(() => draft.keep(form.getValues()));
+  useEffect(() => () => keepDraft(), []);
 
   // Stars that change animate one after another, counted from the previous rating.
   const [shownRating, setShownRating] = useState(rating);
@@ -54,17 +58,8 @@ export function useScheduledExerciseResult(
     setShownRating(rating);
   }
 
-  const clearDraft = () => setDrafts(({ [event.id]: _, ...rest }) => rest);
-
-  // Closing keeps an unsaved rating and note until the dialog is reopened.
   const storeDraft = () => {
     const resultDraft = form.getValues();
-    if (
-      resultDraft.rating === (event.rating ?? 0) &&
-      resultDraft.note === (event.note ?? "")
-    ) {
-      clearDraft();
-    } else setDrafts((current) => ({ ...current, [event.id]: resultDraft }));
     // Closing a review after deleting its attempts discards the clicker session.
     const discardClicker = Boolean(initialMeasurement) && !measurement;
     setActiveClicker((current) => {
@@ -139,7 +134,7 @@ export function useScheduledExerciseResult(
     activeClicker,
     clickerBlocked,
     storeDraft,
-    clearDraft,
+    discardDraft: draft.discard,
     startClicker,
     removeMeasurement,
   };

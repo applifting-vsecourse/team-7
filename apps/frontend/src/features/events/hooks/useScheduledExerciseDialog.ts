@@ -38,11 +38,12 @@ export function useScheduledExerciseDialog({
   );
   const [scope, setScope] = useState<EventScope>("single");
   const [videosBusy, setVideosBusy] = useState(false);
-  const actions = useScheduledEventActions(event.id, () => {
+  const result = useScheduledExerciseResult(event, initialMeasurement);
+  const actions = useScheduledEventActions(event.id, (resultSettled) => {
+    if (resultSettled) result.discardDraft();
     onSaved?.();
     onClose();
   });
-  const result = useScheduledExerciseResult(event, initialMeasurement);
   const reschedule = useEventRescheduleForm(event);
   const { schedule, ruleChanged } = reschedule;
   const busy = actions.isPending || videosBusy;
@@ -100,8 +101,6 @@ export function useScheduledExerciseDialog({
     } else {
       void result.form.handleSubmit((values) => {
         actions.reset();
-        // A failed save leaves the dialog open; closing it stores the draft again.
-        result.clearDraft();
         actions.saveResult.mutate(
           eventResultPayload(
             values,
