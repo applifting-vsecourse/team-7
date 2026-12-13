@@ -59,7 +59,10 @@ export class ExercisesController {
 
   @Delete(":id")
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: "Delete an exercise and its dog picks" })
+  @ApiOperation({
+    summary:
+      "Delete an untrained exercise with its dog picks and untrained plans; 409 hasHistory otherwise",
+  })
   @ApiNoContentResponse({ description: "Exercise deleted" })
   @ApiNotFoundResponse({ description: "Exercise not found" })
   @ApiConflictResponse({
