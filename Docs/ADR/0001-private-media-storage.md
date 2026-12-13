@@ -1,6 +1,6 @@
 # ADR 0001: Private media storage with backend-managed access
 
-- **Status:** Accepted
+- **Status:** Partially superseded by [ADR 0003](0003-multipart-video-uploads.md) for video uploads; private storage and signed playback still apply.
 - **Date:** 2026-10-09
 
 ## Context
