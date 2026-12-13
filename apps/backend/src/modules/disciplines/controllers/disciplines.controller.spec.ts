@@ -15,6 +15,7 @@ import {
   libraryExerciseSelect,
 } from "@/core/prisma/library.select";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import { trainingHistory } from "@/modules/disciplines/domain/training-history";
 import { DisciplinesService } from "@/modules/disciplines/services/disciplines.service";
 import { getSessionFromRequest } from "@/shared/auth/utils/get-session-from-request";
 import { DisciplinesController } from "./disciplines.controller";
@@ -53,6 +54,10 @@ describe("discipline library API", () => {
       create: vi.fn(),
       updateMany: vi.fn(),
       updateManyAndReturn: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+    scheduledExercise: {
+      findFirst: vi.fn(),
       deleteMany: vi.fn(),
     },
   };
@@ -369,6 +374,75 @@ describe("discipline library API", () => {
     expect(prisma.exercise.deleteMany).toHaveBeenCalledWith({
       where: { id: "e1", goal: { discipline: { userId: "user-a" } } },
     });
+  });
+
+  it("refuses to delete an exercise with training history", async () => {
+    prisma.scheduledExercise.findFirst.mockResolvedValue({ id: "s1" });
+
+    const response = await request("DELETE", "/exercises/e1");
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "hasHistory" });
+    expect(prisma.scheduledExercise.findFirst).toHaveBeenCalledWith({
+      where: {
+        exercise: { id: "e1", goal: { discipline: { userId: "user-a" } } },
+        ...trainingHistory,
+      },
+      select: { id: true },
+    });
+    expect(prisma.scheduledExercise.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.exercise.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses to delete a goal or discipline whose exercises were trained", async () => {
+    prisma.scheduledExercise.findFirst.mockResolvedValue({ id: "s1" });
+
+    const goal = await request("DELETE", "/goals/g1");
+    const discipline = await request("DELETE", "/disciplines/d1");
+
+    expect([goal.status, discipline.status]).toEqual([409, 409]);
+    expect(prisma.scheduledExercise.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          exercise: { goal: { id: "g1", discipline: { userId: "user-a" } } },
+        }),
+      }),
+    );
+    expect(prisma.scheduledExercise.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          exercise: { goal: { discipline: { id: "d1", userId: "user-a" } } },
+        }),
+      }),
+    );
+    expect(prisma.goal.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.discipline.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("deletes an untrained exercise with its not yet trained plans", async () => {
+    prisma.scheduledExercise.findFirst.mockResolvedValue(null);
+    prisma.exercise.deleteMany.mockResolvedValue({ count: 1 });
+
+    const response = await request("DELETE", "/exercises/e1");
+
+    expect(response.status).toBe(204);
+    expect(prisma.scheduledExercise.deleteMany).toHaveBeenCalledWith({
+      where: {
+        exercise: { id: "e1", goal: { discipline: { userId: "user-a" } } },
+        NOT: trainingHistory,
+      },
+    });
+    expect(prisma.exercise.deleteMany).toHaveBeenCalled();
+  });
+
+  it("answers hasHistory when the database restricts the delete", async () => {
+    prisma.scheduledExercise.findFirst.mockResolvedValue(null);
+    prisma.goal.deleteMany.mockRejectedValue({ code: "P2003" });
+
+    const response = await request("DELETE", "/goals/g1");
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "hasHistory" });
   });
 
   it("adds an exercise to the end of an owned goal", async () => {

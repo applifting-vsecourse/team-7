@@ -9,6 +9,7 @@ import {
   libraryExerciseSelect,
 } from "@/core/prisma/library.select";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import type { Prisma } from "@/generated/prisma/client";
 import {
   disciplineDetailInclude,
   disciplineSummaryInclude,
@@ -17,6 +18,11 @@ import {
   type DisciplineDetail,
   type DisciplineSummary,
 } from "@/modules/disciplines/domain/discipline-details";
+import {
+  hasHistory,
+  isForeignKeyViolation,
+  trainingHistory,
+} from "@/modules/disciplines/domain/training-history";
 import { nextExercisePosition } from "@/shared/domain/exercise-order";
 import { exerciseSteps } from "@/shared/domain/exercise-steps";
 import type {
@@ -110,12 +116,12 @@ export class DisciplinesService {
     return discipline;
   }
 
-  async deleteDiscipline(userId: string, id: string): Promise<void> {
-    const { count } = await this.prisma.discipline.deleteMany({
-      where: { id, userId },
-    });
-
-    if (count === 0) throw new NotFoundException("Discipline not found");
+  deleteDiscipline(userId: string, id: string): Promise<void> {
+    return this.deleteKeepingHistory(
+      { goal: { discipline: { id, userId } } },
+      (tx) => tx.discipline.deleteMany({ where: { id, userId } }),
+      "Discipline not found",
+    );
   }
 
   async createGoal(
@@ -159,12 +165,12 @@ export class DisciplinesService {
     return goal;
   }
 
-  async deleteGoal(userId: string, id: string): Promise<void> {
-    const { count } = await this.prisma.goal.deleteMany({
-      where: { id, discipline: { userId } },
-    });
-
-    if (count === 0) throw new NotFoundException("Goal not found");
+  deleteGoal(userId: string, id: string): Promise<void> {
+    return this.deleteKeepingHistory(
+      { goal: { id, discipline: { userId } } },
+      (tx) => tx.goal.deleteMany({ where: { id, discipline: { userId } } }),
+      "Goal not found",
+    );
   }
 
   async createExercise(
@@ -249,11 +255,40 @@ export class DisciplinesService {
     return exercise;
   }
 
-  async deleteExercise(userId: string, id: string): Promise<void> {
-    const { count } = await this.prisma.exercise.deleteMany({
-      where: { id, goal: { discipline: { userId } } },
-    });
+  deleteExercise(userId: string, id: string): Promise<void> {
+    const where = { id, goal: { discipline: { userId } } };
+    return this.deleteKeepingHistory(
+      where,
+      (tx) => tx.exercise.deleteMany({ where }),
+      "Exercise not found",
+    );
+  }
 
-    if (count === 0) throw new NotFoundException("Exercise not found");
+  /** Every library delete goes through here, so training history survives:
+   * 409 `hasHistory` when any affected exercise was trained (#155). */
+  private async deleteKeepingHistory(
+    exercises: Prisma.ExerciseWhereInput,
+    remove: (tx: Prisma.TransactionClient) => Promise<{ count: number }>,
+    notFound: string,
+  ): Promise<void> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const trained = await tx.scheduledExercise.findFirst({
+          where: { exercise: exercises, ...trainingHistory },
+          select: { id: true },
+        });
+        if (trained) throw hasHistory();
+        // Plans not yet trained go with the item. A session completed in the
+        // meantime stays and trips the foreign key instead.
+        await tx.scheduledExercise.deleteMany({
+          where: { exercise: exercises, NOT: trainingHistory },
+        });
+        const { count } = await remove(tx);
+        if (count === 0) throw new NotFoundException(notFound);
+      });
+    } catch (error) {
+      if (isForeignKeyViolation(error)) throw hasHistory();
+      throw error;
+    }
   }
 }
