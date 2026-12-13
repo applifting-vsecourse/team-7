@@ -34,7 +34,7 @@ const keys = {
   onboarding: onboardingKey,
   // Includes the overview, which lives under the events key.
   events: eventsKey,
-  planning: planningExercisesKey,
+  planning: (userId?: string) => planningExercisesKey(userId),
   library: disciplinesKey,
 };
 export type DogQuery = keyof typeof keys;
@@ -62,14 +62,27 @@ export const DOG_GOALS: DogQuery[] = [
 ];
 /** Removals also drop the future sessions of what is no longer assigned. */
 export const DOG_PLAN_REMOVAL: DogQuery[] = [...DOG_GOALS, "events"];
-/** Archiving, restoring or deleting changes every list the dog appears in. */
+export const EXERCISE_REMOVAL: DogQuery[] = [...DOG_PLAN, "events"];
+/** Either status pauses or resumes the dog's sessions. */
+export const EXERCISE_STATUS: DogQuery[] = ["dog", "planning", "events"];
+/** A goal's status also changes the Free goal count and completed goals. */
+export const GOAL_STATUS: DogQuery[] = [
+  ...EXERCISE_STATUS,
+  "library",
+  "subscription",
+  "dogChoices",
+];
+/**
+ * Archiving, restoring or deleting changes every list the dog appears in.
+ * On Free it can change the active dog, so call it without a `dogId`.
+ */
 export const DOG_LIFECYCLE: DogQuery[] = [
   ...DOG_PLAN_REMOVAL,
   "dogs",
   "archive",
 ];
 
-/** `dogId` narrows the planning exercises to that dog. */
+/** `dogId` narrows the dog's own queries and planning exercises to that dog. */
 export function invalidateDogQueries(
   client: QueryClient,
   userId: string | undefined,
@@ -80,8 +93,8 @@ export function invalidateDogQueries(
     affects.map((query) =>
       client.invalidateQueries({
         queryKey:
-          query === "planning"
-            ? planningExercisesKey(userId, dogId)
+          dogId && (query === "dog" || query === "planning")
+            ? [...keys[query](userId), dogId]
             : keys[query](userId),
       }),
     ),

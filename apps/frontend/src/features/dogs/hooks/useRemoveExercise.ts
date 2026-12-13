@@ -9,7 +9,10 @@ import {
 } from "@/features/dogs/api/dogDisciplineMutations";
 
 import { useAssignExercise } from "./useDogDisciplineMutations";
-import { DOG_PLAN, invalidateDogQueries } from "./useDogProfileMutation";
+import {
+  EXERCISE_REMOVAL,
+  invalidateDogQueries,
+} from "./useDogProfileMutation";
 
 export function useRemoveExercise(
   dogId: string,
@@ -50,13 +53,7 @@ export function useRemoveExercise(
           },
         },
       );
-      // The exercise's future sessions are dropped; the goal count stays.
-      await invalidateDogQueries(
-        client,
-        user?.id,
-        [...DOG_PLAN, "events"],
-        dogId,
-      );
+      await invalidateDogQueries(client, user?.id, EXERCISE_REMOVAL, dogId);
       await onRemoved();
     },
   });
