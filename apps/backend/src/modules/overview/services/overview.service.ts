@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import { calendarEventSelect } from "@/core/prisma/scheduled-exercise.select";
 import type { Prisma } from "@/generated/prisma/client";
 import { trainingStats } from "@/modules/overview/domain/training-stats";
 import { upcomingEvents } from "@/modules/overview/domain/upcoming-events";
@@ -135,25 +136,7 @@ export class OverviewService {
           },
         ],
       },
-      omit: { undoToken: true, undoState: true, deletedAt: true },
-      include: {
-        dog: { select: { id: true, name: true, avatarVersion: true } },
-        exercise: {
-          select: {
-            id: true,
-            name: true,
-            procedure: true,
-            steps: true,
-            goal: {
-              select: {
-                id: true,
-                name: true,
-                discipline: { select: { id: true, name: true } },
-              },
-            },
-          },
-        },
-      },
+      select: calendarEventSelect,
       orderBy: [{ startsAt: "asc" }, { id: "asc" }],
     });
   }

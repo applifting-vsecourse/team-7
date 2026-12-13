@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import { calendarEventSelect } from "@/core/prisma/scheduled-exercise.select";
 import { withEventFlags } from "@/shared/domain/event-videos";
 import { assertDogAccess } from "@/shared/subscription/subscription-access";
 
@@ -37,25 +38,7 @@ export class DogExerciseDetailsService {
     if (!exercise) throw new NotFoundException("Exercise not found");
     const events = await this.prisma.scheduledExercise.findMany({
       where: { dogId, exerciseId, deletedAt: null },
-      omit: { undoToken: true, undoState: true, deletedAt: true },
-      include: {
-        dog: { select: { id: true, name: true, avatarVersion: true } },
-        exercise: {
-          select: {
-            id: true,
-            name: true,
-            procedure: true,
-            steps: true,
-            goal: {
-              select: {
-                id: true,
-                name: true,
-                discipline: { select: { id: true, name: true } },
-              },
-            },
-          },
-        },
-      },
+      select: calendarEventSelect,
       orderBy: [{ startsAt: "asc" }, { id: "asc" }],
     });
     const { dogs, ...details } = exercise;

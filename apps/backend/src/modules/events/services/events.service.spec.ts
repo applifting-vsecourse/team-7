@@ -6,6 +6,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import { PrismaService } from "@/core/prisma/prisma.service";
+import { calendarEventSelect } from "@/core/prisma/scheduled-exercise.select";
 import { EventsService } from "./events.service";
 
 describe("exercise scheduling", () => {
@@ -154,7 +155,7 @@ describe("exercise scheduling", () => {
             },
           ],
         },
-        omit: { undoToken: true, undoState: true, deletedAt: true },
+        select: calendarEventSelect,
       }),
     );
   });
@@ -385,12 +386,22 @@ describe("scheduled exercise actions", () => {
       ...event,
       startsAt: past,
     });
-    await service.complete("user-a", event.id, { rating: 5 });
+    await service.complete("user-a", event.id, { rating: 5, note: " " });
     expect(prisma.scheduledExercise.update).toHaveBeenLastCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ completedAt: past, note: null }),
       }),
     );
+  });
+  it("keeps the saved note when a result edit leaves it out", async () => {
+    prisma.scheduledExercise.findFirst.mockResolvedValue({
+      ...event,
+      completedAt: new Date("2026-10-22T08:00Z"),
+      note: "Keep me",
+    });
+    await service.complete("user-a", event.id, { rating: 2 });
+    const [args] = prisma.scheduledExercise.update.mock.lastCall!;
+    expect(args.data).not.toHaveProperty("note");
   });
   it("keeps the completion date when editing a result", async () => {
     const completedAt = new Date("2026-10-22T08:00Z");
@@ -673,7 +684,6 @@ describe("scheduled exercise actions", () => {
         data: expect.objectContaining({
           completedAt: now,
           rating: null,
-          note: null,
         }),
       }),
     );
