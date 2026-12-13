@@ -2,13 +2,6 @@ import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { disciplinesKey } from "@/entities/discipline/api/disciplinesQueryOptions";
-import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
-import {
-  eventsKey,
-  planningExercisesKey,
-} from "@/entities/event/api/eventsQueryOptions";
-
 import { useSession } from "@/features/auth/hooks/useSession";
 import {
   removeExercise,
@@ -16,6 +9,7 @@ import {
 } from "@/features/dogs/api/dogDisciplineMutations";
 
 import { useAssignExercise } from "./useDogDisciplineMutations";
+import { DOG_PLAN, invalidateDogQueries } from "./useDogProfileMutation";
 
 export function useRemoveExercise(
   dogId: string,
@@ -56,14 +50,13 @@ export function useRemoveExercise(
           },
         },
       );
-      await Promise.all([
-        client.invalidateQueries({ queryKey: dogProfileKey(user?.id) }),
-        client.invalidateQueries({ queryKey: eventsKey(user?.id) }),
-        client.invalidateQueries({ queryKey: disciplinesKey(user?.id) }),
-        client.invalidateQueries({
-          queryKey: planningExercisesKey(user?.id, dogId),
-        }),
-      ]);
+      // The exercise's future sessions are dropped; the goal count stays.
+      await invalidateDogQueries(
+        client,
+        user?.id,
+        [...DOG_PLAN, "events"],
+        dogId,
+      );
       await onRemoved();
     },
   });

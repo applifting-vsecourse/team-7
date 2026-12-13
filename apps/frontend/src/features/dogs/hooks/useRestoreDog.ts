@@ -26,11 +26,12 @@ export function useRestoreDog() {
       // Calendar and library counts refresh in the background; the caller only
       // waits for what the current page shows, so its button doesn't stay
       // pending on unrelated queries (nor invite a second restore meanwhile).
-      void invalidateDogQueries(client, user?.id, [
-        "events",
-        "planning",
-        "library",
-      ]);
+      void invalidateDogQueries(
+        client,
+        user?.id,
+        ["events", "planning", "library"],
+        dog.id,
+      );
       // Dog counts drive the limits (Add dog / Restore), so refresh them too.
       await invalidateDogQueries(client, user?.id, [
         "dog",
@@ -38,6 +39,7 @@ export function useRestoreDog() {
         "onboarding",
         "archive",
         "subscription",
+        "dogChoices",
       ]);
     },
   });

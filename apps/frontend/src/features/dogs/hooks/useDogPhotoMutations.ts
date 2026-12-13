@@ -12,9 +12,15 @@ import { invalidateDogQueries } from "./useDogProfileMutation";
 function useRefreshDogs() {
   const { user } = useSession();
   const client = useQueryClient();
-  // The calendar shows the dog's avatar too.
-  return () =>
-    invalidateDogQueries(client, user?.id, ["dog", "dogs", "events"]);
+  return () => {
+    // The calendar shows the avatar too; it refreshes in the background.
+    void invalidateDogQueries(client, user?.id, ["events"]);
+    return invalidateDogQueries(client, user?.id, [
+      "dog",
+      "dogs",
+      "dogChoices",
+    ]);
+  };
 }
 
 export function useUpdateDogPhoto(dogId: string, onSaved: () => void) {
