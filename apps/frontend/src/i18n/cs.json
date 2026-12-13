@@ -404,7 +404,8 @@
       },
       "irreversible": "Akci nelze vrátit.",
       "confirm": "Smazat",
-      "error": "Smazání se nepodařilo. Zkuste to znovu."
+      "error": "Smazání se nepodařilo. Zkuste to znovu.",
+      "hasHistory": "Nejde smazat, protože už má odtrénovanou historii. Výsledky tréninků i videa zůstávají uložené."
     },
     "discardDialog": {
       "title": "Zahodit neuložené změny?",

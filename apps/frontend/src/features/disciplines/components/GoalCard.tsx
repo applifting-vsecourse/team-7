@@ -7,6 +7,7 @@ import type { Goal } from "@/entities/discipline/api/disciplinesQueryOptions";
 
 import { useDialogState } from "@/features/disciplines/hooks/useDialogState";
 import { useDeleteGoal } from "@/features/disciplines/hooks/useLibraryMutations";
+import { hasHistory } from "@/features/disciplines/lib/hasHistory";
 
 import { ExerciseDialog } from "./ExerciseDialog";
 import { ExerciseList } from "./ExerciseList";
@@ -82,6 +83,11 @@ export function GoalCard({
         affectedDogCount={goal.dogCount}
         isPending={remove.isPending}
         isError={remove.isError}
+        errorMessage={
+          hasHistory(remove.error)
+            ? t(($) => $.disciplines.deleteDialog.hasHistory)
+            : undefined
+        }
         onConfirm={() => remove.mutate(goal.id, { onSuccess: close })}
       />
     </article>

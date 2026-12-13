@@ -778,6 +778,28 @@ describe("disciplines", () => {
     expect(screen.getByText("Přivolání z 5 metrů")).toBeInTheDocument();
   });
 
+  it("explains that an exercise with training history can't be deleted", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.delete(exercisePath, () =>
+        HttpResponse.json(
+          { code: "hasHistory", message: "has history", statusCode: 409 },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderRoute("/disciplines/d1?lng=en");
+
+    await openExerciseAction(user, "Delete");
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "This can't be deleted because it already has training history.",
+    );
+    expect(screen.getByText("Přivolání z 5 metrů")).toBeInTheDocument();
+  });
+
   it("shows an edited exercise without waiting for the refetch", async () => {
     const user = userEvent.setup();
     server.use(http.patch(exercisePath, () => HttpResponse.json({ id: "e1" })));

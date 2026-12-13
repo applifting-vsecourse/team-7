@@ -17,6 +17,7 @@ import {
   useReorderExercises,
 } from "@/features/disciplines/hooks/useLibraryMutations";
 import { moveIds, sortByIds } from "@/features/disciplines/lib/exerciseOrder";
+import { hasHistory } from "@/features/disciplines/lib/hasHistory";
 
 import { ExerciseDialog } from "./ExerciseDialog";
 import { ExerciseRow } from "./ExerciseRow";
@@ -92,6 +93,11 @@ export function ExerciseList({ goal }: { goal: Goal }) {
         affectedDogCount={selected.dogCount}
         isPending={remove.isPending}
         isError={remove.isError}
+        errorMessage={
+          hasHistory(remove.error)
+            ? t(($) => $.disciplines.deleteDialog.hasHistory)
+            : undefined
+        }
         onConfirm={() => remove.mutate(selected.id, { onSuccess: close })}
       />
     </>
