@@ -100,6 +100,8 @@ export function useScheduledExerciseDialog({
     } else {
       void result.form.handleSubmit((values) => {
         actions.reset();
+        // A failed save leaves the dialog open; closing it stores the draft again.
+        result.clearDraft();
         actions.saveResult.mutate(
           eventResultPayload(
             values,

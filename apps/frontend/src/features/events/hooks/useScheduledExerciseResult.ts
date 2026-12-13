@@ -12,6 +12,7 @@ import {
 import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 
 import { useSession } from "@/features/auth/hooks/useSession";
+import { resultDraftsAtom } from "@/features/events/atoms/resultDraftsAtom";
 import {
   eventMeasurement,
   measurementAttempts,
@@ -28,6 +29,7 @@ export function useScheduledExerciseResult(
   const { t } = useTranslation();
   const { user } = useSession();
   const [activeClicker, setActiveClicker] = useAtom(clickerAtom);
+  const [drafts, setDrafts] = useAtom(resultDraftsAtom);
   const [measurement, setMeasurement] = useState(
     () => initialMeasurement ?? eventMeasurement(event),
   );
@@ -36,10 +38,11 @@ export function useScheduledExerciseResult(
   const clickerBlocked = Boolean(activeClicker && !review);
   const form = useForm<EventResultValues>({
     resolver: zodResolver(eventResultSchema),
-    defaultValues: (initialMeasurement && session?.resultDraft) || {
-      rating: event.rating ?? 0,
-      note: event.note ?? "",
-    },
+    defaultValues: (initialMeasurement && session?.resultDraft) ||
+      drafts[event.id] || {
+        rating: event.rating ?? 0,
+        note: event.note ?? "",
+      },
   });
   const rating = useWatch({ control: form.control, name: "rating" });
 
@@ -51,8 +54,17 @@ export function useScheduledExerciseResult(
     setShownRating(rating);
   }
 
+  const clearDraft = () => setDrafts(({ [event.id]: _, ...rest }) => rest);
+
+  // Closing keeps an unsaved rating and note until the dialog is reopened.
   const storeDraft = () => {
     const resultDraft = form.getValues();
+    if (
+      resultDraft.rating === (event.rating ?? 0) &&
+      resultDraft.note === (event.note ?? "")
+    ) {
+      clearDraft();
+    } else setDrafts((current) => ({ ...current, [event.id]: resultDraft }));
     // Closing a review after deleting its attempts discards the clicker session.
     const discardClicker = Boolean(initialMeasurement) && !measurement;
     setActiveClicker((current) => {
@@ -127,6 +139,7 @@ export function useScheduledExerciseResult(
     activeClicker,
     clickerBlocked,
     storeDraft,
+    clearDraft,
     startClicker,
     removeMeasurement,
   };
