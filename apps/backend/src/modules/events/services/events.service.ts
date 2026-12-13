@@ -30,6 +30,7 @@ import {
   atLocalTime,
   type RepeatInput,
 } from "@/shared/domain/recurrence";
+import { undoExpired } from "@/shared/domain/undo-window";
 import {
   assertDogAccess,
   subscriptionAccess,
@@ -788,6 +789,8 @@ export class EventsService {
       note: event.note,
       completedAt: event.completedAt?.toISOString() ?? null,
       deletedAt: event.deletedAt?.toISOString() ?? null,
+      // Starts the undo window (shared/domain/undo-window).
+      undoneAt: new Date().toISOString(),
       ...(metadata?.seriesUndo ? { seriesUndo: metadata.seriesUndo } : {}),
       ...(metadata?.undoIds ? { undoIds: metadata.undoIds } : {}),
     };
@@ -878,6 +881,7 @@ export class EventsService {
         )?.undoIds;
         if (
           !anchorMatches ||
+          undoExpired(event.undoState, event.deletedAt) ||
           (undoIds &&
             (events.length !== undoIds.length ||
               events.some((item) => !undoIds.includes(item.id))))

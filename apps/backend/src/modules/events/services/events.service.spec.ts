@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { calendarEventSelect } from "@/core/prisma/scheduled-exercise.select";
+import { UNDO_WINDOW_MS } from "@/shared/domain/undo-window";
 import { EventsService } from "./events.service";
 
 describe("exercise scheduling", () => {
@@ -498,7 +499,7 @@ describe("scheduled exercise actions", () => {
         expect.objectContaining({
           data: expect.objectContaining({
             undoToken: token,
-            undoState: snapshot,
+            undoState: { ...snapshot, undoneAt: expect.any(String) },
             ...(action === "reopen"
               ? { rating: null, note: null, completedAt: null }
               : { deletedAt: expect.any(Date) }),
@@ -508,7 +509,7 @@ describe("scheduled exercise actions", () => {
       prisma.scheduledExercise.findFirst.mockResolvedValue({
         ...event,
         undoToken: token,
-        undoState: snapshot,
+        undoState: { ...snapshot, undoneAt: new Date().toISOString() },
       });
       await expect(service.undo("user-a", event.id, token)).resolves.toEqual({
         restored: true,
@@ -531,6 +532,21 @@ describe("scheduled exercise actions", () => {
       );
     },
   );
+  it("rejects an undo after the undo window", async () => {
+    prisma.scheduledExercise.findFirst.mockResolvedValue({
+      ...event,
+      undoToken: "token",
+      undoState: {
+        rating: 4,
+        completedAt: "2026-10-22T08:00:00.000Z",
+        undoneAt: new Date(Date.now() - UNDO_WINDOW_MS - 1000).toISOString(),
+      },
+    });
+    await expect(service.undo("user-a", event.id, "token")).rejects.toThrow(
+      "no longer be undone",
+    );
+    expect(prisma.scheduledExercise.updateMany).not.toHaveBeenCalled();
+  });
   it("rejects stale undo tokens", async () => {
     await expect(service.undo("user-a", event.id, "stale")).rejects.toThrow(
       "no longer be undone",
@@ -906,6 +922,7 @@ describe("recurring occurrences", () => {
         deletedAt: null,
         completedAt: null,
         undoIds: ["anchor"],
+        undoneAt: new Date().toISOString(),
       },
     };
     prisma.scheduledExercise.findFirst.mockResolvedValue(shifted as never);
