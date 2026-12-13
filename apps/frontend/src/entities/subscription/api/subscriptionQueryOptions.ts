@@ -1,6 +1,13 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { disciplinesKey } from "@/entities/discipline/api/disciplinesQueryOptions";
+import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
+import {
+  archivedDogsQueryOptions,
+  dogsQueryOptions,
+} from "@/entities/dog/api/dogsQueryOptions";
+import { eventsKey } from "@/entities/event/api/eventsQueryOptions";
 import { api } from "@/lib/api-client";
 
 export const subscriptionSchema = z.object({
@@ -86,8 +93,8 @@ export const dogChoicesQueryOptions = (userId: string | undefined) =>
   });
 
 /**
- * After any subscription change: store the new state and refetch everything,
- * because dogs, plans, videos and stats are all gated by the plan.
+ * After any subscription change: store the new state and refetch what the
+ * plan gates — dogs, plans and stats, goal statuses, videos and dog choices.
  */
 export async function applySubscription(
   client: QueryClient,
@@ -96,9 +103,19 @@ export async function applySubscription(
 ) {
   const { queryKey } = subscriptionQueryOptions(userId);
   await client.cancelQueries({ queryKey, exact: true });
-  client.setQueryData(queryKey, data);
   // Keep the write's one-time pausedGoals count until the next regular read.
-  await client.invalidateQueries({
-    predicate: (query) => query.queryKey[0] !== queryKey[0],
-  });
+  client.setQueryData(queryKey, data);
+  const gated = [
+    dogsQueryOptions(userId).queryKey,
+    archivedDogsQueryOptions(userId).queryKey,
+    dogProfileKey(userId),
+    eventsKey(userId),
+    disciplinesKey(userId),
+    dogChoicesQueryOptions(userId).queryKey,
+    ["sessionVideos", userId],
+    ["videoPlayback", userId],
+  ];
+  await Promise.all(
+    gated.map((key) => client.invalidateQueries({ queryKey: key })),
+  );
 }

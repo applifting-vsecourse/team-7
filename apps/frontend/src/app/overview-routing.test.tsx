@@ -437,6 +437,7 @@ describe("overview routing", () => {
     await user.type(screen.getByRole("textbox", { name: "Name" }), "Buddy");
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Buddy");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
     expect(
       await screen.findByRole("dialog", { name: "Main navigation" }),
     ).toBeInTheDocument();
@@ -559,7 +560,14 @@ describe("overview routing", () => {
       "Unable to add your dog",
     );
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Buddy");
+    // Unsaved input asks first; keeping it leaves the draft in place.
     await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Keep editing" }),
+    );
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Buddy");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );

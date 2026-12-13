@@ -1,8 +1,7 @@
-import { useState } from "react";
 import { Modal } from "@heroui/react";
-import { useTranslation } from "react-i18next";
 
-import { DeleteDialog } from "@/components/DeleteDialog";
+import { DiscardChangesDialog } from "@/components/DiscardChangesDialog";
+import { useDiscardGuard } from "@/hooks/useDiscardGuard";
 import { cn } from "@/lib/utils";
 
 import {
@@ -22,13 +21,7 @@ export function LibraryItemDialog({
   isPending,
   ...formProps
 }: LibraryItemDialogProps) {
-  const { t } = useTranslation();
-  const [isDirty, setIsDirty] = useState(false);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const requestClose = () => {
-    if (isDirty) setConfirmDiscard(true);
-    else onOpenChange(false);
-  };
+  const guard = useDiscardGuard(() => onOpenChange(false));
 
   return (
     <Modal.Backdrop
@@ -36,7 +29,7 @@ export function LibraryItemDialog({
       onOpenChange={(open) => {
         if (isPending) return;
         if (open) onOpenChange(true);
-        else requestClose();
+        else guard.requestClose();
       }}
       isDismissable={!isPending}
       isKeyboardDismissDisabled={isPending}
@@ -58,25 +51,11 @@ export function LibraryItemDialog({
             <LibraryItemForm
               {...formProps}
               isPending={isPending}
-              onCancel={requestClose}
-              onDirtyChange={setIsDirty}
+              onCancel={guard.requestClose}
+              onDirtyChange={guard.setIsDirty}
             />
           ) : null}
-          <DeleteDialog
-            isOpen={confirmDiscard}
-            onOpenChange={setConfirmDiscard}
-            title={t(($) => $.disciplines.discardDialog.title)}
-            body={t(($) => $.disciplines.discardDialog.body)}
-            affectedDogCount={0}
-            confirmLabel={t(($) => $.disciplines.discardDialog.confirm)}
-            cancelLabel={t(($) => $.disciplines.discardDialog.keepEditing)}
-            isPending={false}
-            isError={false}
-            onConfirm={() => {
-              setConfirmDiscard(false);
-              onOpenChange(false);
-            }}
-          />
+          <DiscardChangesDialog {...guard.discard} />
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>
