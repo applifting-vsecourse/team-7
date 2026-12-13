@@ -12,13 +12,19 @@ import { ZodError } from "zod";
 
 import { disciplinesKey } from "@/entities/discipline/api/disciplinesQueryOptions";
 import { dogProfileKey } from "@/entities/dog/api/dogProfileQueryOptions";
-import { dogsQueryOptions } from "@/entities/dog/api/dogsQueryOptions";
+import {
+  archivedDogsQueryOptions,
+  dogsQueryOptions,
+} from "@/entities/dog/api/dogsQueryOptions";
 import {
   eventsKey,
   planningExercisesKey,
 } from "@/entities/event/api/eventsQueryOptions";
 import { onboardingKey } from "@/entities/onboarding/api/onboardingQueryOptions";
-import { subscriptionQueryOptions } from "@/entities/subscription/api/subscriptionQueryOptions";
+import {
+  dogChoicesQueryOptions,
+  subscriptionQueryOptions,
+} from "@/entities/subscription/api/subscriptionQueryOptions";
 import { plusOfferAtom } from "@/entities/subscription/atoms/plusOfferAtom";
 import { saveDisciplineSelection } from "@/lib/api/dogSelection";
 import { endpoint } from "@/test/endpoint";
@@ -26,8 +32,8 @@ import { server } from "@/test/msw";
 
 import { addDog } from "@/features/dogs/api/dogMutations";
 
-import { useAssignExercise } from "./useDogDisciplineMutations";
-import { useUpdateDog } from "./useDogMutations";
+import { useAssignExercise, useRemoveGoal } from "./useDogDisciplineMutations";
+import { useArchiveDog, useUpdateDog } from "./useDogMutations";
 import { useDogProfileMutation } from "./useDogProfileMutation";
 
 vi.mock("@/features/auth/hooks/useSession", () => ({
@@ -66,11 +72,14 @@ function render<R>(hook: () => R) {
 
 const cached: Record<string, QueryKey> = {
   subscription: subscriptionQueryOptions("owner").queryKey,
+  dogChoices: dogChoicesQueryOptions("owner").queryKey,
   dog: [...dogProfileKey("owner"), "dog-1"],
   dogs: dogsQueryOptions("owner").queryKey,
+  archive: archivedDogsQueryOptions("owner").queryKey,
   onboarding: onboardingKey("owner"),
   events: [...eventsKey("owner"), { from: "a", to: "b" }],
   planning: planningExercisesKey("owner", "dog-1"),
+  otherDogPlanning: planningExercisesKey("owner", "dog-2"),
   library: disciplinesKey("owner"),
 };
 
@@ -171,10 +180,10 @@ describe("useDogProfileMutation", () => {
         birthDate: "",
         photo: null,
       }),
-    ).resolves.toEqual(["dog", "dogs", "events", "library"]);
+    ).resolves.toEqual(["dogChoices", "dog", "dogs", "events", "library"]);
   });
 
-  it("assigning an exercise refreshes the plan, limits and tour", async () => {
+  it("assigning an exercise refreshes this dog's plan and the tour", async () => {
     server.use(
       http.post(
         endpoint("dogs/dog-1/disciplines/d1/goals/g1/exercises"),
@@ -186,6 +195,40 @@ describe("useDogProfileMutation", () => {
         goalId: "g1",
         exerciseId: "e1",
       }),
-    ).resolves.toEqual(Object.keys(cached));
+    ).resolves.toEqual(["dog", "onboarding", "planning", "library"]);
+  });
+
+  it("removing a goal also refreshes the goal limit and dropped sessions", async () => {
+    server.use(
+      http.delete(
+        endpoint("dogs/dog-1/disciplines/d1/goals/g1"),
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    await expect(
+      invalidatedBy(() => useRemoveGoal("dog-1", "d1"), { goalId: "g1" }),
+    ).resolves.toEqual([
+      "subscription",
+      "dogChoices",
+      "dog",
+      "onboarding",
+      "events",
+      "planning",
+      "library",
+    ]);
+  });
+
+  it("archiving a dog refreshes every list it appears in", async () => {
+    server.use(
+      http.post(
+        endpoint("dogs/dog-1/archive"),
+        () => new HttpResponse(null, { status: 201 }),
+      ),
+    );
+    await expect(
+      invalidatedBy(() => useArchiveDog("dog-1"), undefined),
+    ).resolves.toEqual(
+      Object.keys(cached).filter((name) => name !== "otherDogPlanning"),
+    );
   });
 });
