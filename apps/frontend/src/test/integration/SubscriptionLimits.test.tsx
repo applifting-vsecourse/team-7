@@ -29,7 +29,6 @@ const onContinue = vi.fn();
 const onDismiss = vi.fn();
 const update = vi.fn();
 const chooseDog = vi.fn();
-const reconcileGoals = vi.fn();
 let choicePausedGoals: number;
 let hasSavedVideo: boolean;
 const playback = vi.fn();
@@ -147,12 +146,6 @@ describe("subscription UI boundaries", () => {
           });
         },
       ),
-      http.post(endpoint("users/me/subscription/reconcile-goals"), () => {
-        reconcileGoals();
-        const pausedGoals = subscription.goals;
-        subscription = { ...subscription, goals: 0 };
-        return HttpResponse.json({ ...subscription, pausedGoals });
-      }),
       http.get(endpoint("dogs/a/sessions/s/videos"), () =>
         HttpResponse.json(hasSavedVideo ? [createExerciseVideo("v1")] : []),
       ),
@@ -235,6 +228,14 @@ describe("subscription UI boundaries", () => {
   });
   it("tells the handler once when Free paused their goals and refetches the plans", async () => {
     const info = vi.spyOn(toast, "info");
+    server.use(
+      http.get(subscriptionPath, () => {
+        // The server pauses the goals on the first read over the Free limit.
+        const pausedGoals = subscription.goals;
+        subscription = { ...subscription, goals: 0 };
+        return HttpResponse.json({ ...subscription, pausedGoals });
+      }),
+    );
     subscription = { ...subscription, goals: 4 };
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -251,7 +252,6 @@ describe("subscription UI boundaries", () => {
       true,
     );
     expect(info).toHaveBeenCalledTimes(1);
-    expect(reconcileGoals).toHaveBeenCalledOnce();
     info.mockRestore();
   });
   it("never shows the video lock while the plan is still loading", async () => {
