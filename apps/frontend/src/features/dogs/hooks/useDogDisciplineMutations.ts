@@ -19,11 +19,12 @@ import {
   type ExerciseAssignment,
 } from "@/features/dogs/api/dogDisciplineMutations";
 
-import { useDogProfileMutation } from "./useDogProfileMutation";
+import { DOG_PLAN, useDogProfileMutation } from "./useDogProfileMutation";
 
 export function useCreateDogDiscipline(dogId: string) {
-  return useDogProfileMutation((values: LibraryItemValues) =>
-    createDogDiscipline(dogId, values),
+  return useDogProfileMutation(
+    (values: LibraryItemValues) => createDogDiscipline(dogId, values),
+    DOG_PLAN,
   );
 }
 
@@ -36,11 +37,15 @@ export function useSaveDisciplineSelection(dogId: string) {
       disciplineId: string;
       goals: GoalSelection[];
     }) => saveDisciplineSelection({ dogId, disciplineId, goals }),
+    DOG_PLAN,
   );
 }
 
 export function useRemoveDiscipline(dogId: string, disciplineId: string) {
-  return useDogProfileMutation(() => removeDiscipline(dogId, disciplineId));
+  return useDogProfileMutation(
+    () => removeDiscipline(dogId, disciplineId),
+    DOG_PLAN,
+  );
 }
 
 export function useAssignGoal(dogId: string, disciplineId: string) {
@@ -56,24 +61,27 @@ export function useAssignGoal(dogId: string, disciplineId: string) {
       goalId,
       exerciseIds: goal?.exercises.map((item) => item.id) ?? [],
     });
-  });
+  }, DOG_PLAN);
 }
 
 export function useRemoveGoal(dogId: string, disciplineId: string) {
-  return useDogProfileMutation((input: { goalId: string }) =>
-    removeGoal(dogId, disciplineId, input),
+  return useDogProfileMutation(
+    (input: { goalId: string }) => removeGoal(dogId, disciplineId, input),
+    DOG_PLAN,
   );
 }
 
 export function useAssignExercise(dogId: string, disciplineId: string) {
-  return useDogProfileMutation((input: ExerciseAssignment) =>
-    assignExercise(dogId, disciplineId, input),
+  return useDogProfileMutation(
+    (input: ExerciseAssignment) => assignExercise(dogId, disciplineId, input),
+    DOG_PLAN,
   );
 }
 
 export function useCreateDogGoal(dogId: string, disciplineId: string) {
-  return useDogProfileMutation((values: LibraryItemValues) =>
-    createDogGoal(dogId, disciplineId, values),
+  return useDogProfileMutation(
+    (values: LibraryItemValues) => createDogGoal(dogId, disciplineId, values),
+    DOG_PLAN,
   );
 }
 
@@ -81,5 +89,6 @@ export function useCreateDogExercise(dogId: string, disciplineId: string) {
   return useDogProfileMutation(
     ({ goalId, values }: { goalId: string; values: LibraryItemValues }) =>
       createDogExercise(dogId, disciplineId, goalId, values),
+    DOG_PLAN,
   );
 }

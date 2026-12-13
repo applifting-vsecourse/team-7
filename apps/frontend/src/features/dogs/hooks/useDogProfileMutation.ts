@@ -21,51 +21,61 @@ import { usePlusOffer } from "@/entities/subscription/hooks/useSubscription";
 
 import { useSession } from "@/features/auth/hooks/useSession";
 
-/** The dog's own queries: what a dog page and the sidebar show. */
-export function invalidateDog(client: QueryClient, userId?: string) {
-  return Promise.all([
-    client.invalidateQueries({ queryKey: dogProfileKey(userId) }),
-    client.invalidateQueries({ queryKey: dogsQueryOptions(userId).queryKey }),
-    // The tour follows the dog's setup (e.g. the first exercise of an own discipline).
-    client.invalidateQueries({ queryKey: onboardingKey(userId) }),
-  ]);
+const keys = {
+  subscription: (userId?: string) => subscriptionQueryOptions(userId).queryKey,
+  dog: dogProfileKey,
+  dogs: (userId?: string) => dogsQueryOptions(userId).queryKey,
+  archive: (userId?: string) => archivedDogsQueryOptions(userId).queryKey,
+  // The tour follows the dog's setup (e.g. the first exercise of an own discipline).
+  onboarding: onboardingKey,
+  // Includes the overview, which lives under the events key.
+  events: eventsKey,
+  planning: (userId?: string) => planningExercisesKey(userId),
+  library: disciplinesKey,
+};
+export type DogQuery = keyof typeof keys;
+
+/** Name, breed, birth date: the calendar and library show the dog's name too. */
+export const DOG_DETAILS: DogQuery[] = ["dog", "dogs", "events", "library"];
+/**
+ * Disciplines, goals, exercises and their statuses: removals drop future
+ * sessions, goals count towards the Free limits and the tour follows them.
+ */
+export const DOG_PLAN: DogQuery[] = [
+  "subscription",
+  "dog",
+  "dogs",
+  "onboarding",
+  "events",
+  "planning",
+  "library",
+];
+/** Archiving or deleting also changes the archive list. */
+export const DOG_LIFECYCLE: DogQuery[] = [...DOG_PLAN, "archive"];
+
+export function invalidateDogQueries(
+  client: QueryClient,
+  userId: string | undefined,
+  affects: DogQuery[],
+) {
+  return Promise.all(
+    affects.map((query) =>
+      client.invalidateQueries({ queryKey: keys[query](userId) }),
+    ),
+  );
 }
 
-/** Queries that only list the dog: its calendar events and library counts. */
-export function invalidateDogListings(client: QueryClient, userId?: string) {
-  return Promise.all([
-    client.invalidateQueries({ queryKey: eventsKey(userId) }),
-    client.invalidateQueries({ queryKey: planningExercisesKey(userId) }),
-    client.invalidateQueries({ queryKey: disciplinesKey(userId) }),
-  ]);
-}
-
-/** Archiving, restoring or deleting also changes the archive list. */
-export function invalidateArchivedDogs(client: QueryClient, userId?: string) {
-  return client.invalidateQueries({
-    queryKey: archivedDogsQueryOptions(userId).queryKey,
-  });
-}
-
-/** All profile writes refresh both the dog and the library's assignment counts. */
+/** A dog write that refreshes only the queries it `affects`. */
 export function useDogProfileMutation<T = void, TResult = unknown>(
   action: (variables: T) => Promise<TResult>,
-  { changesArchive = false } = {},
+  affects: DogQuery[],
 ) {
   const { user } = useSession();
   const client = useQueryClient();
   const offer = usePlusOffer();
   const mutation = useMutation({
     mutationFn: action,
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({
-          queryKey: subscriptionQueryOptions(user?.id).queryKey,
-        }),
-        invalidateDog(client, user?.id),
-        invalidateDogListings(client, user?.id),
-        changesArchive && invalidateArchivedDogs(client, user?.id),
-      ]),
+    onSuccess: () => invalidateDogQueries(client, user?.id, affects),
   });
   // A limit error opens the Plus offer; getting Plus retries inside the
   // caller's promise, so its follow-up (toast, closing, tour) still runs.
