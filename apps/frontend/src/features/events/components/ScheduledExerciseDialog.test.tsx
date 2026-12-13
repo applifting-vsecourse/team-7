@@ -375,6 +375,21 @@ describe("scheduled exercise dialog", () => {
     setup(event, store);
     expect(screen.getByLabelText("Note")).toHaveValue("After the move");
   });
+  it("keeps the draft of a deleted training for its Undo", async () => {
+    const store = createStore();
+    const first = setup(event, store);
+    await first.user.type(screen.getByLabelText("Note"), "Deleted by mistake");
+    await first.user.click(
+      screen.getByRole("button", { name: "Training actions" }),
+    );
+    await first.user.click(
+      await screen.findByRole("menuitem", { name: "Delete exercise" }),
+    );
+    await waitFor(() => expect(first.close).toHaveBeenCalledOnce());
+    first.unmount();
+    setup(event, store);
+    expect(screen.getByLabelText("Note")).toHaveValue("Deleted by mistake");
+  });
   it("hands the latest draft over when the clicker starts", async () => {
     const store = createStore();
     const first = setup(event, store);
