@@ -20,6 +20,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
+import { useReportDirty } from "@/hooks/useDiscardGuard";
 import { messageSelectors, translateMessage } from "@/i18n/messages";
 import { capitalizeFirst } from "@/lib/utils";
 
@@ -63,6 +64,7 @@ export function AddDogForm({
   submitLabel,
   errorLabel,
   showPhoto = true,
+  onDirtyChange,
 }: {
   onSubmit: (values: AddDogValues) => Promise<void>;
   onCancel: () => void;
@@ -71,6 +73,7 @@ export function AddDogForm({
   submitLabel?: string;
   errorLabel?: string;
   showPhoto?: boolean;
+  onDirtyChange?: (isDirty: boolean) => void;
 }) {
   const { t } = useTranslation();
   const [maxBirthDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
@@ -83,6 +86,7 @@ export function AddDogForm({
       photo: null,
     },
   });
+  useReportDirty(form.formState.isDirty, onDirtyChange);
   const isSubmitting = isPending || form.formState.isSubmitting;
   const errorText = (message: string | undefined) =>
     message ? translateMessage(t, message) : undefined;
