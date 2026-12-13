@@ -39,9 +39,10 @@ export function useScheduledExerciseDialog({
   const [scope, setScope] = useState<EventScope>("single");
   const [videosBusy, setVideosBusy] = useState(false);
   const result = useScheduledExerciseResult(event, initialMeasurement);
-  const actions = useScheduledEventActions(event.id, (resultSettled) => {
-    if (resultSettled) result.discardDraft();
-    onSaved?.();
+  const actions = useScheduledEventActions(event.id, (action) => {
+    if (action !== "reschedule") result.discardDraft();
+    // Moving a training leaves its result, e.g. the clicker's attempts, unsaved.
+    if (action !== "reschedule") onSaved?.();
     onClose();
   });
   const reschedule = useEventRescheduleForm(event);

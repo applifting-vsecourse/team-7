@@ -156,24 +156,26 @@ function useReopenEvent(id: string, { onSaved, showUndo }: EventFeedback) {
   );
 }
 
-/** `onClose` learns whether the unsaved result still applies afterwards. */
+export type EventAction = "saveResult" | "reschedule" | "remove" | "reopen";
+
+/** `onClose` learns which action succeeded. */
 export function useScheduledEventActions(
   id: string,
-  onClose: (resultSettled: boolean) => void,
+  onClose: (action: EventAction) => void,
 ) {
   const refresh = useRefreshEvents();
   const showUndo = useEventUndoToast(id);
-  const feedback = (resultSettled: boolean): EventFeedback => ({
+  const feedback = (action: EventAction): EventFeedback => ({
     showUndo,
     onSaved: async () => {
-      onClose(resultSettled);
+      onClose(action);
       await refresh();
     },
   });
-  const saveResult = useSaveEventResult(id, feedback(true));
-  const reschedule = useRescheduleEvent(id, feedback(false));
-  const remove = useDeleteEvent(id, feedback(true));
-  const reopen = useReopenEvent(id, feedback(true));
+  const saveResult = useSaveEventResult(id, feedback("saveResult"));
+  const reschedule = useRescheduleEvent(id, feedback("reschedule"));
+  const remove = useDeleteEvent(id, feedback("remove"));
+  const reopen = useReopenEvent(id, feedback("reopen"));
   const mutations = [saveResult, reschedule, remove, reopen];
   return {
     saveResult,
