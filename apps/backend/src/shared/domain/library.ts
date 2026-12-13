@@ -26,7 +26,6 @@ export type LibraryDiscipline = {
   description: string | null;
   category: string | null;
   catalogKey: string | null;
-  userId: string;
   createdAt: Date;
   updatedAt: Date;
 };

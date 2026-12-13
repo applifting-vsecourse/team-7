@@ -45,7 +45,17 @@ export async function withEventFlags<
   const series = seriesIds.length
     ? await prisma.exerciseSeries.findMany({
         where: { id: { in: seriesIds } },
-        include: {
+        select: {
+          id: true,
+          dogId: true,
+          days: true,
+          endType: true,
+          weeks: true,
+          until: true,
+          timeZone: true,
+          time: true,
+          durationMinutes: true,
+          startsAt: true,
           occurrences: {
             where: { deletedAt: null, dog: { userId } },
             select: { startsAt: true, completedAt: true },
@@ -55,11 +65,25 @@ export async function withEventFlags<
     : [];
   return paused.map((event) => {
     const rule = series.find((item) => item.id === event.seriesId);
-    const { occurrences = [], ...details } = rule ?? {};
+    const occurrences = rule?.occurrences ?? [];
     return {
       ...event,
       seriesId: event.seriesId ?? null,
-      series: rule ? details : null,
+      series: rule
+        ? {
+            id: rule.id,
+            dogId: rule.dogId,
+            days: rule.days,
+            endType:
+              rule.endType === "date" ? ("date" as const) : ("weeks" as const),
+            weeks: rule.weeks,
+            until: rule.until,
+            timeZone: rule.timeZone,
+            time: rule.time,
+            durationMinutes: rule.durationMinutes,
+            startsAt: rule.startsAt,
+          }
+        : null,
       seriesRemainingCount: occurrences.filter(
         (item) =>
           !item.completedAt &&

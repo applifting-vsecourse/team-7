@@ -5,7 +5,10 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import type { AnalyticsEventType, Prisma } from "@/generated/prisma/client";
-import type { SubscriptionAction } from "@/modules/users/domain/subscription";
+import type {
+  SubscriptionAction,
+  SubscriptionStatus,
+} from "@/modules/users/domain/subscription";
 import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import {
   lockSubscription,
@@ -59,19 +62,20 @@ export class SubscriptionService {
     const now = new Date();
     const paid = !!subscription?.paidUntil && subscription.paidUntil > now;
     const trial = !!subscription?.trialEndsAt && subscription.trialEndsAt > now;
+    const status: SubscriptionStatus =
+      // A failed renewal is pastDue only while the paid period runs; after
+      // it ends the account is simply Free again and can pay or trial.
+      subscription?.paymentFailed && !subscription.cancelled && paid
+        ? "pastDue"
+        : paid
+          ? subscription?.cancelled
+            ? "cancelled"
+            : "active"
+          : trial
+            ? "trial"
+            : "free";
     return {
-      status:
-        // A failed renewal is pastDue only while the paid period runs; after
-        // it ends the account is simply Free again and can pay or trial.
-        subscription?.paymentFailed && !subscription.cancelled && paid
-          ? "pastDue"
-          : paid
-            ? subscription?.cancelled
-              ? "cancelled"
-              : "active"
-            : trial
-              ? "trial"
-              : "free",
+      status,
       ...access,
       billingPeriod: subscription?.billingPeriod ?? "yearly",
       trialEndsAt: subscription?.trialEndsAt ?? null,
@@ -219,7 +223,7 @@ export class SubscriptionService {
   }
 
   async chooseDog(userId: string, dogId: string) {
-    await this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
       await lockSubscription(tx, userId);
       const access = await subscriptionAccess(tx, userId);
       if (
@@ -237,38 +241,35 @@ export class SubscriptionService {
         create: { userId, activeDogId: dogId },
         update: { activeDogId: dogId },
       });
+      return this.pauseExcessGoals(tx, userId);
     });
-    return this.current(userId);
   }
 
-  /**
-   * The subscription as the app sees it. Free allows FREE_GOAL_LIMIT goals in
-   * progress; an account over it (a Plus that lapsed, an account from before
-   * Plus, a newly chosen active dog) gets every goal in progress paused, and
-   * the handler resumes up to the limit. `pausedGoals` says how many just were.
-   */
   async current(userId: string) {
-    const data = await this.get(userId);
-    if (data.goalLimit === null || data.goals <= data.goalLimit) {
-      return { ...data, pausedGoals: 0 };
-    }
+    return { ...(await this.get(userId)), pausedGoals: 0 };
+  }
+
+  reconcileGoals(userId: string) {
     return this.prisma.$transaction(async (tx) => {
       await lockSubscription(tx, userId);
-      const access = await subscriptionAccess(tx, userId);
-      let pausedGoals = 0;
-      if (!access.isPlus && access.activeDogId) {
-        const where = {
-          dogId: access.activeDogId,
-          status: "in_progress" as const,
-        };
-        if ((await tx.dogGoal.count({ where })) > FREE_GOAL_LIMIT) {
-          ({ count: pausedGoals } = await tx.dogGoal.updateMany({
-            where,
-            data: { status: "paused" },
-          }));
-        }
-      }
-      return { ...(await this.get(userId, tx)), pausedGoals };
+      return this.pauseExcessGoals(tx, userId);
     });
+  }
+
+  // The caller holds the account lock for the entire check and update.
+  private async pauseExcessGoals(tx: Prisma.TransactionClient, userId: string) {
+    const data = await this.get(userId, tx);
+    if (
+      !data.activeDogId ||
+      data.goalLimit === null ||
+      data.goals <= data.goalLimit
+    ) {
+      return { ...data, pausedGoals: 0 };
+    }
+    const { count } = await tx.dogGoal.updateMany({
+      where: { dogId: data.activeDogId, status: "in_progress" },
+      data: { status: "paused" },
+    });
+    return { ...(await this.get(userId, tx)), pausedGoals: count };
   }
 }

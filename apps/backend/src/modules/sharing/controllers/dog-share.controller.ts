@@ -11,6 +11,7 @@ import {
 import {
   ApiConflictResponse,
   ApiCookieAuth,
+  ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -49,7 +50,7 @@ export class DogShareController {
       "Share an owned dog's progress via a public read-only link (returns the existing link if there is one)",
   })
   @ApiConflictResponse({ description: "Dog is archived" })
-  @ApiOkResponse({ type: DogShareDto })
+  @ApiCreatedResponse({ type: DogShareDto })
   create(
     @User() user: Identity,
     @Param("id") id: string,

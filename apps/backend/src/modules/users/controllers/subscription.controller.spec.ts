@@ -95,18 +95,26 @@ describe("mock subscriptions API", () => {
       return { count };
     });
 
-    expect(await (await fetch(url)).json()).toMatchObject({
-      goals: 0,
-      goalLimit: 2,
-      pausedGoals: 5,
-    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect(await (await fetch(url)).json()).toMatchObject({
+        goals: 5,
+        goalLimit: 2,
+        pausedGoals: 0,
+      });
+    }
+    expect(prisma.dogGoal.updateMany).not.toHaveBeenCalled();
+
+    const reconcile = () => fetch(`${url}/reconcile-goals`, { method: "POST" });
+    const response = await reconcile();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ goals: 0, pausedGoals: 5 });
     expect(prisma.dogGoal.updateMany).toHaveBeenCalledWith({
       where: { dogId: "dog", status: "in_progress" },
       data: { status: "paused" },
     });
     // Resumed up to the limit, nothing is paused again.
     inProgress = 2;
-    expect(await (await fetch(url)).json()).toMatchObject({ pausedGoals: 0 });
+    expect(await (await reconcile()).json()).toMatchObject({ pausedGoals: 0 });
     expect(prisma.dogGoal.updateMany).toHaveBeenCalledTimes(1);
   });
 
@@ -273,6 +281,55 @@ describe("mock subscriptions API", () => {
     expect(await (await fetch(url)).json()).toMatchObject({ status: "free" });
   });
 
+  it("lists choices and pauses only the selected dog's goals in the same write", async () => {
+    const choices = [
+      {
+        id: "a",
+        name: "Rex",
+        breed: null,
+        avatarVersion: null,
+        _count: { goals: 4 },
+      },
+      {
+        id: "b",
+        name: "Bára",
+        breed: null,
+        avatarVersion: null,
+        _count: { goals: 3 },
+      },
+    ];
+    prisma.dog.findMany.mockResolvedValue(choices);
+    prisma.dog.findFirst.mockResolvedValue({ id: "a" });
+    prisma.dogGoal.count.mockResolvedValue(4);
+    prisma.dogGoal.updateMany.mockImplementation(async () => {
+      prisma.dogGoal.count.mockResolvedValue(0);
+      return { count: 4 };
+    });
+    const listed = await fetch(`${url}/dog-choices`);
+    expect(listed.status).toBe(200);
+    expect(await listed.json()).toEqual(
+      choices.map(({ _count, ...dog }) => ({
+        ...dog,
+        unfinishedGoals: _count.goals,
+      })),
+    );
+    const chosen = await fetch(`${url}/active-dog`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dogId: "a" }),
+    });
+    expect(chosen.status).toBe(201);
+    expect(await chosen.json()).toMatchObject({
+      activeDogId: "a",
+      goals: 0,
+      pausedGoals: 4,
+    });
+    expect(prisma.dogGoal.updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: { dogId: "a", status: "in_progress" },
+      data: { status: "paused" },
+    });
+  });
+
   it("persists the expiry dog choice and rejects changing it or choosing someone else's dog", async () => {
     prisma.dog.findMany.mockResolvedValue([{ id: "a" }, { id: "b" }]);
     prisma.dog.findFirst.mockImplementation(async ({ where }) =>
@@ -309,6 +366,9 @@ describe("mock subscriptions API", () => {
     );
     vi.mocked(getSessionFromRequest).mockResolvedValue(null);
     expect((await fetch(url)).status).toBe(401);
+    expect(
+      (await fetch(`${url}/reconcile-goals`, { method: "POST" })).status,
+    ).toBe(401);
     expect((await post({ action: "pay" })).status).toBe(401);
   });
 });

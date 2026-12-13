@@ -634,6 +634,7 @@
     "ratingRequired": "Vyberte hodnocení od 1 do 5 hvězd.",
     "noteTooLong": "Poznámka může obsahovat nejvýše 1000 znaků.",
     "futureDate": "Vyberte dnešek nebo pozdější datum.",
+    "completedMove": "Dokončený trénink nelze přesunout.",
     "duplicateTime": "Tento pes má ve stejný čas stejné cvičení už naplánované.",
     "noProcedure": "K tomuto cvičení zatím nebyl přidán postup.",
     "procedure": "Popis cvičení",

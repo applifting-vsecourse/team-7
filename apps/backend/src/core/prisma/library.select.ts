@@ -6,7 +6,6 @@ export const libraryDisciplineSelect = {
   description: true,
   category: true,
   catalogKey: true,
-  userId: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.DisciplineSelect;

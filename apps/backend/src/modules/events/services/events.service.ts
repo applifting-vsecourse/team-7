@@ -25,6 +25,23 @@ import {
   subscriptionAccess,
 } from "@/shared/subscription/subscription-access";
 
+const sessionResultSelect = {
+  id: true,
+  createdAt: true,
+  dogId: true,
+  exerciseId: true,
+  completedAt: true,
+  seriesId: true,
+  kind: true,
+  startsAt: true,
+  durationMinutes: true,
+  rating: true,
+  successfulAttempts: true,
+  totalAttempts: true,
+  elapsedSeconds: true,
+  note: true,
+} satisfies Prisma.ScheduledExerciseSelect;
+
 const duplicateTime = () =>
   new ConflictException({
     code: "duplicateTime",
@@ -471,6 +488,7 @@ export class EventsService {
       )
         await recordAnalyticsEvent(tx, userId, "clicker_used");
       return tx.scheduledExercise.update({
+        select: sessionResultSelect,
         where: { id },
         data: {
           rating: result.rating ?? null,
@@ -515,7 +533,10 @@ export class EventsService {
     const write = this.prisma.$transaction(async (tx) => {
       const event = await this.owned(tx, userId, id);
       if (event.completedAt)
-        throw new ConflictException("Completed exercises cannot be moved");
+        throw new ConflictException({
+          code: "completed",
+          message: "Completed exercises cannot be moved",
+        });
       const series = event.seriesId
         ? await tx.exerciseSeries.findUnique({ where: { id: event.seriesId } })
         : null;
@@ -541,6 +562,7 @@ export class EventsService {
         [id],
       );
       return tx.scheduledExercise.update({
+        select: sessionResultSelect,
         where: { id },
         data: {
           startsAt,

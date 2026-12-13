@@ -55,9 +55,10 @@ export class VideoWorkerService implements OnModuleInit, OnModuleDestroy {
   /** Local guard plus a PostgreSQL lock: one encoder across backend replicas. */
   async tick(): Promise<void> {
     if (this.running || this.stopping || !this.storage.enabled) return;
-    this.running = this.runLocked().catch(() => {
+    this.running = this.runLocked().catch((error: unknown) => {
       this.logger.error(
         "Video worker interrupted; unfinished jobs will be recovered",
+        error,
       );
     });
     try {
@@ -193,7 +194,7 @@ export class VideoWorkerService implements OnModuleInit, OnModuleDestroy {
         error instanceof InvalidVideoError
           ? "invalidVideo"
           : "processingFailed";
-      this.logger.warn(`Video job ${job.id} failed (${code})`);
+      this.logger.warn(`Video job ${job.id} failed (${code})`, error);
       await this.prisma.video.updateMany({
         where: { id: job.id, status: "processing" },
         data: { status: "failed", error: code },

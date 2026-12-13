@@ -348,17 +348,16 @@ describe("scheduled exercise dialog", () => {
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   });
-  it("explains a move onto a time that already has the same exercise", async () => {
+  it.each([
+    [
+      "duplicateTime",
+      "This dog already has this exercise planned at that time.",
+    ],
+    ["completed", "Completed sessions cannot be moved."],
+  ])("explains the %s move conflict", async (code, message) => {
     server.use(
       http.patch(schedulePath, () =>
-        HttpResponse.json(
-          {
-            message:
-              "This dog already has this exercise scheduled at that time",
-            code: "duplicateTime",
-          },
-          { status: 409 },
-        ),
+        HttpResponse.json({ code, message }, { status: 409 }),
       ),
     );
     const { user, close } = setup();
@@ -370,9 +369,7 @@ describe("scheduled exercise dialog", () => {
       target: { value: "2099-02-03" },
     });
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This dog already has this exercise planned at that time.",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(close).not.toHaveBeenCalled();
   });
   it("allows a missed session to be rescheduled", async () => {

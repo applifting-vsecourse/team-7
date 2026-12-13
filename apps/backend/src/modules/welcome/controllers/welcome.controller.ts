@@ -1,5 +1,6 @@
 import { Controller, Get, UsePipes, ValidationPipe } from "@nestjs/common";
-import { ApiOperation } from "@nestjs/swagger";
+import { ApiOkResponse, ApiOperation } from "@nestjs/swagger";
+import { HealthResponseDto } from "@/modules/welcome/controllers/dto/welcome-response.dto";
 import { Config } from "@/shared/config/config.service";
 import { WelcomeDto } from "./dto/welcome.dto";
 
@@ -19,6 +20,7 @@ export class WelcomeController {
     description:
       "Welcome message including name, description, version and useful links",
   })
+  @ApiOkResponse({ type: WelcomeDto })
   async getWelcomeMessage(): Promise<WelcomeDto> {
     return {
       message: `Welcome to ${this.config.name}`,
@@ -34,7 +36,8 @@ export class WelcomeController {
 
   @Get("/health")
   @ApiOperation({ summary: "Health check" })
-  async getHealth(): Promise<{ status: string }> {
+  @ApiOkResponse({ type: HealthResponseDto })
+  async getHealth(): Promise<HealthResponseDto> {
     return { status: "ok" };
   }
 }

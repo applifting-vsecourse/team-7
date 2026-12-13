@@ -90,7 +90,7 @@ const isWriteConflict = (error: unknown) => {
  * Adds the discipline to the dog's plan unless it is already there. Only a new
  * assignment counts as a created plan in product analytics (#39).
  */
-async function assignDogDiscipline(
+export async function assignDogDiscipline(
   tx: Prisma.TransactionClient,
   scope: DogSelectionScope,
 ) {

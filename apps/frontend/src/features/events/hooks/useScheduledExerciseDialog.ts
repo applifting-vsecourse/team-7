@@ -12,7 +12,7 @@ import {
 } from "@/features/events/lib/scheduledEvent";
 
 import { useEventRescheduleForm } from "./useEventRescheduleForm";
-import { isDuplicateTimeError } from "./useMoveEvent";
+import { isCompletedMoveError, isDuplicateTimeError } from "./useMoveEvent";
 import { useScheduledEventActions } from "./useScheduledEventActions";
 import { useScheduledExerciseResult } from "./useScheduledExerciseResult";
 
@@ -130,6 +130,7 @@ export function useScheduledExerciseDialog({
     pending: actions.isPending,
     error: actions.isError,
     duplicateTime: isDuplicateTimeError(actions.reschedule.error),
+    completedMove: isCompletedMoveError(actions.reschedule.error),
     startClicker: () => result.startClicker(onStartClicker ?? onClose),
     backFromScope: () => {
       actions.reset();

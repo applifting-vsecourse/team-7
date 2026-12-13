@@ -13,12 +13,15 @@ import {
 import { FileInterceptor } from "@nestjs/platform-express";
 import {
   ApiCookieAuth,
+  ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import type { Response } from "express";
 import type {} from "multer";
+import { DogDetailsDto } from "@/modules/dogs/controllers/dto/dog-response.dto";
 import type { DogDetails } from "@/modules/dogs/domain/dog-details";
 import { User } from "@/shared/auth/decorators/user.decorator";
 import { Identity } from "@/shared/auth/domain/identity";
@@ -37,6 +40,14 @@ export class DogAvatarsController {
 
   @Get()
   @ApiOperation({ summary: "Get an owned dog's avatar" })
+  @ApiOkResponse({
+    content: {
+      "image/webp": { schema: { type: "string", format: "binary" } },
+      "image/png": { schema: { type: "string", format: "binary" } },
+      "image/jpeg": { schema: { type: "string", format: "binary" } },
+    },
+  })
+  @ApiResponse({ status: 304, description: "Avatar unchanged" })
   async getAvatar(
     @User() user: Identity,
     @Param("id") id: string,
@@ -57,6 +68,7 @@ export class DogAvatarsController {
       limits: { fileSize: AVATAR_UPLOAD_LIMIT, files: 1, fields: 0 },
     }),
   )
+  @ApiOkResponse({ type: DogDetailsDto })
   uploadAvatar(
     @User() user: Identity,
     @Param("id") id: string,
@@ -67,6 +79,7 @@ export class DogAvatarsController {
 
   @Delete()
   @ApiOperation({ summary: "Remove an owned dog's avatar" })
+  @ApiOkResponse({ type: DogDetailsDto })
   removeAvatar(
     @User() user: Identity,
     @Param("id") id: string,

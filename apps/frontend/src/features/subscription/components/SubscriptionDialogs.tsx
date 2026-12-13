@@ -13,6 +13,7 @@ import { plusOfferAtom } from "@/entities/subscription/atoms/plusOfferAtom";
 import { useSubscription } from "@/entities/subscription/hooks/useSubscription";
 
 import { useSession } from "@/features/auth/hooks/useSession";
+import { useReconcileSubscriptionGoals } from "@/features/subscription/hooks/useSubscriptionMutations";
 
 import { ActiveDogDialog } from "./ActiveDogDialog";
 import { PlusOfferDialog } from "./PlusOfferDialog";
@@ -64,6 +65,17 @@ export function SubscriptionDialogs() {
       activeDogId: access.activeDogId,
     };
   }, [access, client, user, selectDogs]);
+  const { mutate: reconcileGoals } = useReconcileSubscriptionGoals();
+  const needsReconciliation = Boolean(
+    access?.activeDogId &&
+    access.goalLimit !== null &&
+    access.goals > access.goalLimit,
+  );
+  const userId = user?.id;
+  const { dataUpdatedAt } = query;
+  useEffect(() => {
+    if (userId && needsReconciliation && dataUpdatedAt) reconcileGoals(userId);
+  }, [userId, needsReconciliation, dataUpdatedAt, reconcileGoals]);
   // Free over the goal limit: the backend just paused every goal in progress.
   // Say so once and refetch the plans that still show them in progress.
   const pausedGoals = access?.pausedGoals ?? 0;

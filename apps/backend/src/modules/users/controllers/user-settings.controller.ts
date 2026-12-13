@@ -40,7 +40,7 @@ export class UserSettingsController {
   @Get()
   @ApiOperation({ summary: "Get the signed-in user's settings" })
   @ApiOkResponse({ type: UserSettingsDto })
-  get(@User() user: Identity) {
+  get(@User() user: Identity): Promise<UserSettingsDto> {
     return this.settings.get(user.id);
   }
 
@@ -49,7 +49,7 @@ export class UserSettingsController {
     summary: "Count the signed-in user's data before account deletion",
   })
   @ApiOkResponse({ type: AccountSummaryDto })
-  summary(@User() user: Identity) {
+  summary(@User() user: Identity): Promise<AccountSummaryDto> {
     return this.settings.summary(user.id);
   }
 
@@ -57,7 +57,10 @@ export class UserSettingsController {
   @ApiOperation({ summary: "Update the signed-in user's settings" })
   @ApiOkResponse({ type: UserSettingsDto })
   @ApiBadRequestResponse({ description: "Invalid settings" })
-  update(@User() user: Identity, @Body() body: UserSettingsDto) {
+  update(
+    @User() user: Identity,
+    @Body() body: UserSettingsDto,
+  ): Promise<UserSettingsDto> {
     return this.settings.update(user.id, body);
   }
 }
