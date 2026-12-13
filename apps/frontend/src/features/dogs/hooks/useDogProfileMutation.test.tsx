@@ -34,7 +34,14 @@ import { addDog } from "@/features/dogs/api/dogMutations";
 
 import { useAssignExercise, useRemoveGoal } from "./useDogDisciplineMutations";
 import { useArchiveDog, useUpdateDog } from "./useDogMutations";
+import { useRemoveDogPhoto } from "./useDogPhotoMutations";
 import { useDogProfileMutation } from "./useDogProfileMutation";
+import { useRemoveExercise } from "./useRemoveExercise";
+import { useRestoreDog } from "./useRestoreDog";
+import {
+  useUpdateExerciseStatus,
+  useUpdateGoalStatus,
+} from "./useStatusMutation";
 
 vi.mock("@/features/auth/hooks/useSession", () => ({
   useSession: () => ({ user: { id: "owner" } }),
@@ -74,6 +81,7 @@ const cached: Record<string, QueryKey> = {
   subscription: subscriptionQueryOptions("owner").queryKey,
   dogChoices: dogChoicesQueryOptions("owner").queryKey,
   dog: [...dogProfileKey("owner"), "dog-1"],
+  otherDog: [...dogProfileKey("owner"), "dog-2"],
   dogs: dogsQueryOptions("owner").queryKey,
   archive: archivedDogsQueryOptions("owner").queryKey,
   onboarding: onboardingKey("owner"),
@@ -227,8 +235,88 @@ describe("useDogProfileMutation", () => {
     );
     await expect(
       invalidatedBy(() => useArchiveDog("dog-1"), undefined),
-    ).resolves.toEqual(
-      Object.keys(cached).filter((name) => name !== "otherDogPlanning"),
+    ).resolves.toEqual(Object.keys(cached));
+  });
+
+  it("restoring a dog refreshes every list it appears in", async () => {
+    server.use(
+      http.post(
+        endpoint("dogs/dog-1/restore"),
+        () => new HttpResponse(null, { status: 201 }),
+      ),
     );
+    await expect(
+      invalidatedBy(() => useRestoreDog(), { id: "dog-1", name: "Rex" }),
+    ).resolves.toEqual(Object.keys(cached));
+  });
+
+  it("removing a photo refreshes the views that show this dog's avatar", async () => {
+    server.use(
+      http.delete(endpoint("dogs/dog-1/avatar"), () =>
+        HttpResponse.json({ id: "dog-1", name: "Rex" }),
+      ),
+    );
+    await expect(
+      invalidatedBy(() => useRemoveDogPhoto("dog-1", () => {}), undefined),
+    ).resolves.toEqual(["dogChoices", "dog", "dogs", "events"]);
+  });
+
+  it("removing an exercise refreshes this dog's plan and dropped sessions", async () => {
+    server.use(
+      http.delete(
+        endpoint("dogs/dog-1/disciplines/d1/goals/g1/exercises/e1"),
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    await expect(
+      invalidatedBy(() => useRemoveExercise("dog-1", "d1", () => {}), {
+        goalId: "g1",
+        exerciseId: "e1",
+      }),
+    ).resolves.toEqual(["dog", "onboarding", "events", "planning", "library"]);
+  });
+
+  it("a goal status refreshes the goal limit, sessions and library", async () => {
+    server.use(
+      http.patch(
+        endpoint("dogs/dog-1/disciplines/d1/goals/g1"),
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    await expect(
+      invalidatedBy(() => useUpdateGoalStatus("dog-1"), {
+        kind: "goal",
+        disciplineId: "d1",
+        goalId: "g1",
+        name: "Sit",
+        status: "paused",
+      }),
+    ).resolves.toEqual([
+      "subscription",
+      "dogChoices",
+      "dog",
+      "events",
+      "planning",
+      "library",
+    ]);
+  });
+
+  it("an exercise status refreshes only this dog and its sessions", async () => {
+    server.use(
+      http.patch(
+        endpoint("dogs/dog-1/disciplines/d1/goals/g1/exercises/e1"),
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    await expect(
+      invalidatedBy(() => useUpdateExerciseStatus("dog-1"), {
+        kind: "exercise",
+        disciplineId: "d1",
+        goalId: "g1",
+        exerciseId: "e1",
+        name: "Sit",
+        status: "paused",
+      }),
+    ).resolves.toEqual(["dog", "events", "planning"]);
   });
 });
