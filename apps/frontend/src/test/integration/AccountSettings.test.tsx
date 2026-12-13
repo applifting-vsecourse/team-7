@@ -1,8 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 
+import { endpoint } from "@/test/endpoint";
+import { createFreeSubscription } from "@/test/fixtures/subscription";
+import { server } from "@/test/msw";
+
+import { pendingEmailChangeQueryOptions } from "@/features/settings/api/pendingEmailChangeQueryOptions";
 import { AccountSettings } from "@/features/settings/components/AccountSettings";
 import { SubscriptionSettings } from "@/features/subscription/components/SubscriptionSettings";
 
@@ -15,54 +22,15 @@ const mocks = vi.hoisted(() => ({
   deleteUser: vi.fn(),
   signOut: vi.fn(),
   navigate: vi.fn(),
-  cancelEmailChange: vi.fn(),
+  cancelEmailChange: vi.fn<(id: string) => void>(),
   pending: null as { id: string; email: string; expiresAt: string } | null,
-  pendingLoadError: false,
 }));
 vi.mock("@/features/auth/lib/auth-client", () => ({ authClient: mocks }));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<object>()),
   useNavigate: () => mocks.navigate,
 }));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    delete: async (path: string) => {
-      await mocks.cancelEmailChange(path);
-      mocks.pending = null;
-    },
-    get: (path: string) => ({
-      json: async () => {
-        if (path.endsWith("subscription")) {
-          return {
-            status: "free",
-            isPlus: false,
-            needsDogChoice: false,
-            activeDogId: "dog",
-            billingPeriod: "yearly",
-            trialEndsAt: null,
-            paidUntil: null,
-            retryAt: null,
-            trialUsed: false,
-            cardLast4: "4242",
-            freeDogLimit: 1,
-            dogLimit: 1,
-            plusDogLimit: 5,
-            goalLimit: 2,
-            dogs: 1,
-            goals: 2,
-          };
-        }
-        if (path.endsWith("email-change")) {
-          if (mocks.pendingLoadError) throw new Error("offline");
-          return { pendingEmailChange: mocks.pending };
-        }
-        return path.endsWith("summary")
-          ? { dogs: 4, disciplines: 5, exercises: 126, videos: 7 }
-          : { emailNotificationsEnabled: true };
-      },
-    }),
-  },
-}));
+const emailChange = endpoint("users/me/settings/email-change");
 
 function setup() {
   const client = new QueryClient({
@@ -80,6 +48,18 @@ function setup() {
 }
 
 describe("account settings", () => {
+  it("rejects malformed pending email changes before caching them", async () => {
+    server.use(
+      http.get(emailChange, () =>
+        HttpResponse.json({ pendingEmailChange: { email: "invalid" } }),
+      ),
+    );
+    const client = new QueryClient();
+    const query = pendingEmailChangeQueryOptions("owner");
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
+  });
+
   it.each(["API", "NETWORK"])(
     "reports a saved name when the email request fails: %s",
     async (failure) => {
@@ -123,7 +103,34 @@ describe("account settings", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mocks.pending = null;
-    mocks.pendingLoadError = false;
+
+    server.use(
+      http.get(endpoint("users/me/subscription"), () =>
+        HttpResponse.json(createFreeSubscription()),
+      ),
+      http.get(endpoint("users/me/settings"), () =>
+        HttpResponse.json({ emailNotificationsEnabled: true }),
+      ),
+      http.get(endpoint("users/me/settings/summary"), () =>
+        HttpResponse.json({
+          dogs: 4,
+          disciplines: 5,
+          exercises: 126,
+          videos: 7,
+        }),
+      ),
+      http.get(emailChange, () =>
+        HttpResponse.json({ pendingEmailChange: mocks.pending }),
+      ),
+      http.delete<{ id: string }>(
+        endpoint("users/me/settings/email-change/:id"),
+        ({ params }) => {
+          mocks.cancelEmailChange(params.id);
+          mocks.pending = null;
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
     mocks.getSession.mockResolvedValue({
       data: {
         user: {
@@ -197,9 +204,7 @@ describe("account settings", () => {
     await waitFor(() =>
       expect(screen.queryByRole("status")).not.toBeInTheDocument(),
     );
-    expect(mocks.cancelEmailChange).toHaveBeenCalledWith(
-      `users/me/settings/email-change/${"a".repeat(32)}`,
-    );
+    expect(mocks.cancelEmailChange).toHaveBeenCalledWith("a".repeat(32));
     expect(mocks.updateUser).not.toHaveBeenCalled();
     expect(screen.getByRole("textbox", { name: "Email" })).toHaveValue(
       "jana@example.com",
@@ -218,7 +223,14 @@ describe("account settings", () => {
       email: "new@example.com",
       expiresAt: new Date(Date.now() + 3600_000).toISOString(),
     };
-    mocks.cancelEmailChange.mockRejectedValueOnce(new Error("offline"));
+
+    server.use(
+      http.delete(
+        endpoint("users/me/settings/email-change/:id"),
+        () => HttpResponse.error(),
+        { once: true },
+      ),
+    );
     const { user } = setup();
     await user.click(
       await screen.findByRole("button", { name: "Cancel change" }),

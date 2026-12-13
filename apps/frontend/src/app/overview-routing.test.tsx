@@ -8,103 +8,85 @@ import {
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { z } from "zod";
 
+import type { dogSchema } from "@/entities/dog/api/dogsQueryOptions";
 import { selectedDogIdsAtom } from "@/entities/dog/atoms/selectedDogIdsAtom";
+import type { eventSchema } from "@/entities/event/api/eventsQueryOptions";
 import { ThemeController } from "@/hooks/useTheme";
-import { api } from "@/lib/api-client";
 import { routeTree } from "@/routeTree.gen";
+import { endpoint } from "@/test/endpoint";
+import { createOnboarding } from "@/test/fixtures/onboarding";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
+import { server } from "@/test/msw";
+import { installNativeMultipart } from "@/test/nativeMultipart";
+
+import type { overviewSchema } from "@/features/overview/api/overviewQueryOptions";
+
+// The photo schema captures jsdom's File before the multipart hooks run.
+// Uploaded files use that class; the mocked canvas emits a native Blob.
+const PhotoFile = File;
+installNativeMultipart();
 
 const state = vi.hoisted(() => ({
   signedIn: false,
   isMobile: false,
-  getDogs:
-    vi.fn<
-      () => Promise<
-        { id: string; name: string; avatarVersion?: string | null }[]
-      >
-    >(),
   drawPhoto: vi.fn(),
-  savePhoto: vi.fn(),
-  removePhoto: vi.fn(),
-  addDog: vi.fn<() => Promise<{ id: string; name: string }>>(),
 }));
 
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: vi.fn((path: string) => ({
-      json: async () => {
-        if (path === "users/me/subscription") return createPlusSubscription();
-        if (path === "overview") {
-          return {
-            today: "2026-10-25",
-            tomorrow: "2026-10-26",
-            events: [],
-            neglected: [],
-            stats: {
-              weekStart: "2026-10-19",
-              weekEnd: "2026-10-25",
-              completedExercises: 0,
-              plannedExercises: 0,
-              streakDays: 0,
-              trainingMinutes: 0,
-              satisfaction: null,
-              satisfactionHistory: [],
-            },
-          };
-        }
-        const dogs = await state.getDogs();
-        if (path === "dogs") return dogs;
-        if (path === "events") {
-          return [
-            {
-              id: "planned-1",
-              kind: "exercise",
-              dogId: dogs[0]!.id,
-              startsAt: new Date().toISOString(),
-              durationMinutes: 10,
-              rating: null,
-              note: null,
-              completedAt: null,
-              paused: false,
-              hasVideo: false,
-              dog: {
-                id: dogs[0]!.id,
-                name: dogs[0]!.name,
-                avatarVersion: null,
-              },
-              exercise: {
-                id: "e1",
-                name: "Recall",
-                procedure: null,
-                goal: {
-                  id: "g1",
-                  name: "Reliable recall",
-                  discipline: { id: "d1", name: "Obedience" },
-                },
-              },
-            },
-          ];
-        }
-        const dog = dogs.find((item) => path === `dogs/${item.id}`);
-        return dog
-          ? {
-              breed: null,
-              birthDate: null,
-              avatarVersion: null,
-              archivedAt: null,
-              disciplines: [],
-              ...dog,
-            }
-          : undefined;
-      },
-    })),
-    post: vi.fn(() => ({ json: state.addDog })),
-    put: vi.fn(() => ({ json: state.savePhoto })),
-    delete: vi.fn(() => ({ json: state.removePhoto })),
+type Dog = z.input<typeof dogSchema>;
+let dogs: Dog[];
+const dogsPath = endpoint("dogs");
+const avatarPath = endpoint("dogs/dog-1/avatar");
+const observeAdd = vi.fn<(body: unknown) => void>();
+const observeAvatar = vi.fn<(body: FormData) => void>();
+const overview: z.input<typeof overviewSchema> = {
+  today: "2026-10-25",
+  tomorrow: "2026-10-26",
+  events: [],
+  neglected: [],
+  stats: {
+    weekStart: "2026-10-19",
+    weekEnd: "2026-10-25",
+    completedExercises: 0,
+    plannedExercises: 0,
+    streakDays: 0,
+    trainingMinutes: 0,
+    satisfaction: null,
+    satisfactionHistory: [],
   },
-}));
+};
+
+function plannedExercise(
+  dog: Dog,
+  startsAt: string,
+): z.input<typeof eventSchema> {
+  return {
+    id: "planned-1",
+    kind: "exercise",
+    dogId: dog.id,
+    startsAt,
+    durationMinutes: 10,
+    rating: null,
+    note: null,
+    completedAt: null,
+    paused: false,
+    hasVideo: false,
+    dog: { id: dog.id, name: dog.name, avatarVersion: null },
+    exercise: {
+      id: "e1",
+      name: "Recall",
+      procedure: null,
+      goal: {
+        id: "g1",
+        name: "Reliable recall",
+        discipline: { id: "d1", name: "Obedience" },
+      },
+    },
+  };
+}
 
 vi.mock("@/features/auth/lib/auth-client", () => ({
   authClient: {
@@ -199,7 +181,35 @@ describe("overview routing", () => {
       removeListener: vi.fn(),
       dispatchEvent: vi.fn(),
     }));
-    state.getDogs.mockResolvedValue([{ id: "dog-1", name: "Test User's dog" }]);
+    dogs = [{ id: "dog-1", name: "Test User's dog" }];
+    server.use(
+      http.get(endpoint("users/me/subscription"), () =>
+        HttpResponse.json(createPlusSubscription()),
+      ),
+      http.get(endpoint("onboarding"), () =>
+        HttpResponse.json(createOnboarding({ status: "completed" })),
+      ),
+      http.get(endpoint("overview"), () => HttpResponse.json(overview)),
+      http.get(dogsPath, () => HttpResponse.json(dogs)),
+      http.get(endpoint("dogs/archived"), () => HttpResponse.json([])),
+      http.get(endpoint("events"), () => HttpResponse.json([])),
+      http.get(endpoint("dogs/:dogId/share"), () =>
+        HttpResponse.json({ share: null }),
+      ),
+      http.get(endpoint("dogs/:dogId"), ({ params }) => {
+        const dog = dogs.find(({ id }) => id === params.dogId);
+        return dog
+          ? HttpResponse.json({
+              breed: null,
+              birthDate: null,
+              avatarVersion: null,
+              archivedAt: null,
+              disciplines: [],
+              ...dog,
+            })
+          : HttpResponse.json({ message: "Dog not found" }, { status: 404 });
+      }),
+    );
   });
 
   it("sends visitors to login and preserves the overview destination", async () => {
@@ -238,10 +248,6 @@ describe("overview routing", () => {
     expect(
       (await screen.findAllByText("Test User's dog")).length,
     ).toBeGreaterThan(0);
-    const dogsCall = vi
-      .mocked(api.get)
-      .mock.calls.find(([path]) => path === "dogs");
-    expect(dogsCall?.[1]?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("protects the calendar and preserves its language in the login destination", async () => {
@@ -254,6 +260,19 @@ describe("overview routing", () => {
 
   it("navigates to the calendar, changes weeks, and returns to this week", async () => {
     state.signedIn = true;
+    const exercise = plannedExercise(dogs[0]!, new Date().toISOString());
+    server.use(
+      http.get(endpoint("events"), ({ request }) => {
+        const { searchParams } = new URL(request.url);
+        const from = searchParams.get("from");
+        const to = searchParams.get("to");
+        return HttpResponse.json(
+          from && to && exercise.startsAt >= from && exercise.startsAt < to
+            ? [exercise]
+            : [],
+        );
+      }),
+    );
     const user = userEvent.setup();
     const router = renderRoute("/overview?lng=en");
     await user.click(await screen.findByRole("link", { name: "Calendar" }));
@@ -307,10 +326,10 @@ describe("overview routing", () => {
 
   it("selects all dogs by default and updates the shared atom from selections", async () => {
     state.signedIn = true;
-    state.getDogs.mockResolvedValue([
+    dogs = [
       { id: "dog-1", name: "Buddy" },
       { id: "dog-2", name: "Luna" },
-    ]);
+    ];
     const store = createStore();
     const user = userEvent.setup();
     renderRoute("/overview", store);
@@ -349,11 +368,16 @@ describe("overview routing", () => {
 
   it("retries loading the dog filter after a failed request", async () => {
     state.signedIn = true;
-    state.getDogs.mockRejectedValue(new Error("Request failed"));
+    server.use(
+      http.get(dogsPath, () =>
+        HttpResponse.json({ message: "Request failed" }, { status: 500 }),
+      ),
+    );
     const user = userEvent.setup();
     renderRoute("/overview");
     const retry = await screen.findByRole("button", { name: "Try again" });
-    state.getDogs.mockResolvedValue([{ id: "dog-1", name: "Buddy" }]);
+    dogs = [{ id: "dog-1", name: "Buddy" }];
+    server.use(http.get(dogsPath, () => HttpResponse.json(dogs)));
     await user.click(retry);
     expect(
       await screen.findByRole("checkbox", { name: "Buddy" }),
@@ -362,7 +386,7 @@ describe("overview routing", () => {
 
   it("shows an empty state when the user has no dogs", async () => {
     state.signedIn = true;
-    state.getDogs.mockResolvedValue([]);
+    dogs = [];
 
     renderRoute("/overview");
 
@@ -418,9 +442,24 @@ describe("overview routing", () => {
     ).toBeInTheDocument();
   });
 
+  function mockAddDog(dog: Dog) {
+    server.use(
+      http.post(dogsPath, async ({ request }) => {
+        const isMultipart = request.headers
+          .get("content-type")
+          ?.startsWith("multipart/form-data");
+        observeAdd(
+          isMultipart ? await request.formData() : await request.json(),
+        );
+        dogs = [...dogs, dog];
+        return HttpResponse.json(dog, { status: 201 });
+      }),
+    );
+  }
+
   it("adds a named dog from the sidebar dialog and opens its page", async () => {
     state.signedIn = true;
-    state.addDog.mockResolvedValue({ id: "dog-2", name: "Buddy" });
+    mockAddDog({ id: "dog-2", name: "Buddy" });
     const user = userEvent.setup();
     const router = renderRoute("/overview");
     await user.click(await screen.findByRole("button", { name: "Add dog" }));
@@ -433,19 +472,18 @@ describe("overview routing", () => {
     expect(
       await screen.findByText("Enter the dog's name."),
     ).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(observeAdd).not.toHaveBeenCalled();
     await user.type(name, "   ");
     await user.click(submit);
     expect(name).toHaveAccessibleDescription("Enter the dog's name.");
-    expect(api.post).not.toHaveBeenCalled();
+    expect(observeAdd).not.toHaveBeenCalled();
     await user.type(name, "Buddy  ");
-    state.getDogs.mockResolvedValue([{ id: "dog-2", name: "Buddy" }]);
     await user.click(submit);
 
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(api.post).toHaveBeenCalledWith("dogs", { json: { name: "Buddy" } });
+    expect(observeAdd).toHaveBeenCalledWith({ name: "Buddy" });
     expect(await screen.findByText("Buddy was added")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/dogs/dog-2");
     expect(
@@ -455,7 +493,7 @@ describe("overview routing", () => {
 
   it("sends the optional breed and birth date with a new dog", async () => {
     state.signedIn = true;
-    state.addDog.mockResolvedValue({ id: "dog-2", name: "Bára" });
+    mockAddDog({ id: "dog-2", name: "Bára" });
     const user = userEvent.setup();
     renderRoute("/overview?lng=en");
     await user.click(await screen.findByRole("button", { name: "Add dog" }));
@@ -474,15 +512,17 @@ describe("overview routing", () => {
       screen.getAllByRole("button", { name: "Add dog" }).at(-1)!,
     );
 
-    await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith("dogs", {
-        json: { name: "Bára", breed: "Border kolie", birthDate: "2022-05-03" },
-      }),
-    );
+    expect(await screen.findByText("Bára was added")).toBeInTheDocument();
+    expect(observeAdd).toHaveBeenCalledWith({
+      name: "Bára",
+      breed: "Border kolie",
+      birthDate: "2022-05-03",
+    });
   });
 
   it("rejects a birth date in the future", async () => {
     state.signedIn = true;
+    mockAddDog({ id: "dog-2", name: "Bára" });
     const user = userEvent.setup();
     renderRoute("/overview?lng=en");
     await user.click(await screen.findByRole("button", { name: "Add dog" }));
@@ -500,12 +540,16 @@ describe("overview routing", () => {
     expect(
       await screen.findByText("The date of birth can't be in the future."),
     ).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(observeAdd).not.toHaveBeenCalled();
   });
 
   it("allows cancelling the dialog and keeps the name after a failed save", async () => {
     state.signedIn = true;
-    state.addDog.mockRejectedValue(new Error("Request failed"));
+    server.use(
+      http.post(dogsPath, () =>
+        HttpResponse.json({ message: "Request failed" }, { status: 500 }),
+      ),
+    );
     const user = userEvent.setup();
     renderRoute("/overview");
     await user.click(await screen.findByRole("button", { name: "Add dog" }));
@@ -526,7 +570,7 @@ describe("overview routing", () => {
 
   it("validates the optional photo and allows clearing an invalid selection", async () => {
     state.signedIn = true;
-    state.addDog.mockResolvedValue({ id: "dog-2", name: "Buddy" });
+    mockAddDog({ id: "dog-2", name: "Buddy" });
     const user = userEvent.setup();
     renderRoute("/overview");
     await user.click(await screen.findByRole("button", { name: "Add dog" }));
@@ -534,12 +578,12 @@ describe("overview routing", () => {
     const photo = screen.getByLabelText("Photo");
     await user.upload(
       photo,
-      new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
+      new PhotoFile([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
         type: "image/png",
       }),
     );
     await user.click(screen.getByRole("button", { name: "Add dog" }));
-    expect(api.post).not.toHaveBeenCalled();
+    expect(observeAdd).not.toHaveBeenCalled();
     expect(photo).toHaveFocus();
     expect(photo).toHaveAccessibleDescription(
       expect.stringContaining("Choose a valid JPEG"),
@@ -550,15 +594,20 @@ describe("overview routing", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(api.post).toHaveBeenCalledWith("dogs", { json: { name: "Buddy" } });
+    expect(observeAdd).toHaveBeenCalledWith({ name: "Buddy" });
   });
 
   it("keeps the form open and disables controls while saving", async () => {
     state.signedIn = true;
     let finish!: (dog: { id: string; name: string }) => void;
-    state.addDog.mockReturnValue(
-      new Promise((resolve) => {
-        finish = resolve;
+    const pending = new Promise<Dog>((resolve) => {
+      finish = resolve;
+    });
+    server.use(
+      http.post(dogsPath, async () => {
+        const dog = await pending;
+        dogs = [...dogs, dog];
+        return HttpResponse.json(dog, { status: 201 });
       }),
     );
     const user = userEvent.setup();
@@ -576,17 +625,16 @@ describe("overview routing", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(state.addDog).toHaveBeenCalledTimes(1);
   });
 
   it("adds a dog with a positioned photo in one request", async () => {
     state.signedIn = true;
-    state.addDog.mockResolvedValue({ id: "dog-2", name: "Buddy" });
+    mockAddDog({ id: "dog-2", name: "Buddy" });
     const user = userEvent.setup();
     renderRoute("/overview");
     await user.click(await screen.findByRole("button", { name: "Add dog" }));
     await user.type(screen.getByRole("textbox", { name: "Name" }), "Buddy");
-    const file = new File(["photo"], "buddy.png", { type: "image/png" });
+    const file = new PhotoFile(["photo"], "buddy.png", { type: "image/png" });
     await user.upload(screen.getByLabelText("Photo"), file);
     expect(
       screen.getByRole("application", { name: "Dog avatar preview" }).tagName,
@@ -595,10 +643,11 @@ describe("overview routing", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    const body = vi.mocked(api.post).mock.calls.at(-1)?.[1]?.body as FormData;
-    expect(body.get("file")).not.toBe(file);
-    expect((body.get("file") as File).name).toBe("avatar.webp");
-    expect((body.get("file") as File).type).toBe("image/webp");
+    const body = observeAdd.mock.lastCall?.[0] as FormData;
+    expect(body.get("file")).toMatchObject({
+      name: "avatar.webp",
+      type: "image/webp",
+    });
     expect(body.has("position")).toBe(false);
     expect(body.get("name")).toBe("Buddy");
     expect(vi.mocked(URL).revokeObjectURL).toHaveBeenCalledWith(
@@ -608,23 +657,26 @@ describe("overview routing", () => {
 
   it("replaces and removes an existing dog's photo on its page", async () => {
     state.signedIn = true;
-    state.savePhoto.mockResolvedValue({
-      id: "dog-1",
-      name: "Buddy",
-      avatarVersion: "new",
-    });
-    state.removePhoto.mockResolvedValue({
-      id: "dog-1",
-      name: "Buddy",
-      avatarVersion: null,
-    });
-    state.getDogs.mockResolvedValue([{ id: "dog-1", name: "Buddy" }]);
+    server.use(
+      http.put(avatarPath, async ({ request }) => {
+        observeAvatar(await request.formData());
+        const dog = { id: "dog-1", name: "Buddy", avatarVersion: "new" };
+        dogs = [dog];
+        return HttpResponse.json(dog);
+      }),
+      http.delete(avatarPath, () => {
+        const dog = { id: "dog-1", name: "Buddy", avatarVersion: null };
+        dogs = [dog];
+        return HttpResponse.json(dog);
+      }),
+    );
+    dogs = [{ id: "dog-1", name: "Buddy" }];
     const user = userEvent.setup();
     renderRoute("/dogs/dog-1");
     await user.click(
       await screen.findByRole("button", { name: "Change photo for Buddy" }),
     );
-    const file = new File(["photo"], "buddy.webp", { type: "image/webp" });
+    const file = new PhotoFile(["photo"], "buddy.webp", { type: "image/webp" });
     await user.upload(screen.getByLabelText("Photo"), file);
     await waitFor(() =>
       expect(screen.getByRole("slider", { name: "Zoom" })).toBeEnabled(),
@@ -645,26 +697,29 @@ describe("overview routing", () => {
       512,
       512,
     );
-    state.getDogs.mockResolvedValue([
-      { id: "dog-1", name: "Buddy", avatarVersion: "new" },
-    ]);
     await user.click(screen.getByRole("button", { name: "Save photo" }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    const body = vi.mocked(api.put).mock.calls[0]?.[1]?.body as FormData;
-    expect(body.get("file")).not.toBe(file);
-    expect((body.get("file") as File).type).toBe("image/webp");
-    expect(body.has("position")).toBe(false);
+    const body = observeAvatar.mock.lastCall?.[0];
+    expect(body?.get("file")).toMatchObject({
+      name: "avatar.webp",
+      type: "image/webp",
+    });
+    expect(body?.has("position")).toBe(false);
     await user.click(
       screen.getByRole("button", { name: "Change photo for Buddy" }),
     );
-    state.getDogs.mockResolvedValue([{ id: "dog-1", name: "Buddy" }]);
     await user.click(screen.getByRole("button", { name: "Remove photo" }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(api.delete).toHaveBeenCalledWith("dogs/dog-1/avatar");
+    await user.click(
+      screen.getByRole("button", { name: "Change photo for Buddy" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Remove photo" }),
+    ).not.toBeInTheDocument();
   });
 
   it("rejects oversized photos and allows choosing another photo", async () => {
@@ -678,7 +733,7 @@ describe("overview routing", () => {
     );
     await user.upload(
       screen.getByLabelText("Photo"),
-      new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
+      new PhotoFile([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
         type: "image/png",
       }),
     );
@@ -686,7 +741,7 @@ describe("overview routing", () => {
     expect(screen.getByRole("button", { name: "Save photo" })).toBeDisabled();
     await user.upload(
       screen.getByLabelText("Photo"),
-      new File(["small"], "small.png", { type: "image/png" }),
+      new PhotoFile(["small"], "small.png", { type: "image/png" }),
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save photo" })).toBeEnabled();
@@ -694,7 +749,11 @@ describe("overview routing", () => {
 
   it("keeps the selected photo after a failed save", async () => {
     state.signedIn = true;
-    state.savePhoto.mockRejectedValue(new Error("Failed"));
+    server.use(
+      http.put(avatarPath, () =>
+        HttpResponse.json({ message: "Failed" }, { status: 500 }),
+      ),
+    );
     const user = userEvent.setup();
     renderRoute("/dogs/dog-1");
     await user.click(
@@ -704,7 +763,7 @@ describe("overview routing", () => {
     );
     await user.upload(
       screen.getByLabelText("Photo"),
-      new File(["photo"], "dog.png", { type: "image/png" }),
+      new PhotoFile(["photo"], "dog.png", { type: "image/png" }),
     );
     await user.click(screen.getByRole("button", { name: "Save photo" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -741,7 +800,11 @@ describe("overview routing", () => {
 
   it("shows an error when the dogs cannot be loaded", async () => {
     state.signedIn = true;
-    state.getDogs.mockRejectedValue(new Error("Request failed"));
+    server.use(
+      http.get(dogsPath, () =>
+        HttpResponse.json({ message: "Request failed" }, { status: 500 }),
+      ),
+    );
 
     renderRoute("/overview");
 

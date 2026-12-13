@@ -1,37 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it } from "vitest";
+import { ZodError } from "zod";
+
+import { endpoint } from "@/test/endpoint";
+import { server } from "@/test/msw";
+
+import { userSettingsQueryOptions } from "@/features/settings/api/userSettingsQueryOptions";
 
 import { SettingsContent } from "./SettingsContent";
 
-const state = vi.hoisted(() => ({
-  enabled: true,
-  loadError: false,
-  saveError: false,
-  save: vi.fn(),
-}));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: () => ({
-      json: async () => {
-        if (state.loadError) throw new Error("offline");
-        return { emailNotificationsEnabled: state.enabled };
-      },
-    }),
-    patch: (
-      path: string,
-      options: { json: { emailNotificationsEnabled: boolean } },
-    ) => ({
-      json: async () => {
-        state.save(path, options);
-        if (state.saveError) throw new Error("offline");
-        state.enabled = options.json.emailNotificationsEnabled;
-        return { emailNotificationsEnabled: state.enabled };
-      },
-    }),
-  },
-}));
+const state = { enabled: true, loadError: false, saveError: false };
+const settings = endpoint("users/me/settings");
 
 function setup() {
   const client = new QueryClient({
@@ -50,7 +32,23 @@ describe("email notification settings", () => {
     state.enabled = true;
     state.loadError = false;
     state.saveError = false;
-    state.save.mockClear();
+
+    server.use(
+      http.get(settings, () =>
+        state.loadError
+          ? HttpResponse.error()
+          : HttpResponse.json({ emailNotificationsEnabled: state.enabled }),
+      ),
+      http.patch<never, { emailNotificationsEnabled: boolean }>(
+        settings,
+        async ({ request }) => {
+          if (state.saveError) return HttpResponse.error();
+          const body = await request.json();
+          state.enabled = body.emailNotificationsEnabled;
+          return HttpResponse.json(body);
+        },
+      ),
+    );
   });
 
   it("loads the saved preference, opts out, and can opt back in after revisiting", async () => {
@@ -60,11 +58,6 @@ describe("email notification settings", () => {
     });
     expect(checkbox).toBeChecked();
     await first.user.click(checkbox);
-    await waitFor(() =>
-      expect(state.save).toHaveBeenCalledWith("users/me/settings", {
-        json: { emailNotificationsEnabled: false },
-      }),
-    );
     await waitFor(() => expect(checkbox).toBeEnabled());
     expect(checkbox).not.toBeChecked();
     first.unmount();
@@ -75,11 +68,16 @@ describe("email notification settings", () => {
     });
     expect(savedCheckbox).not.toBeChecked();
     await second.user.click(savedCheckbox);
-    await waitFor(() =>
-      expect(state.save).toHaveBeenLastCalledWith("users/me/settings", {
-        json: { emailNotificationsEnabled: true },
+    await waitFor(() => expect(savedCheckbox).toBeEnabled());
+    expect(savedCheckbox).toBeChecked();
+    second.unmount();
+
+    setup();
+    expect(
+      await screen.findByRole("checkbox", {
+        name: "Receive email notifications",
       }),
-    );
+    ).toBeChecked();
   });
 
   it("keeps failed edits when a background refetch arrives", async () => {
@@ -93,6 +91,18 @@ describe("email notification settings", () => {
     await client.invalidateQueries({ queryKey: ["userSettings", "owner"] });
     expect(checkbox).not.toBeChecked();
     expect(state.enabled).toBe(true);
+  });
+
+  it("rejects a malformed preference before caching it", async () => {
+    server.use(
+      http.get(settings, () =>
+        HttpResponse.json({ emailNotificationsEnabled: "yes" }),
+      ),
+    );
+    const client = new QueryClient();
+    const query = userSettingsQueryOptions("owner");
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
   });
 
   it("shows load failures and retries", async () => {

@@ -1,52 +1,35 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 
-import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
+import {
+  subscriptionQueryOptions,
+  type Subscription,
+  type SubscriptionAction,
+} from "@/entities/subscription/api/subscriptionQueryOptions";
+import { endpoint } from "@/test/endpoint";
+import { createFreeSubscription } from "@/test/fixtures/subscription";
+import { server } from "@/test/msw";
 
 import { SubscriptionSettings } from "./SubscriptionSettings";
 
-const state = vi.hoisted(() => ({
-  data: {} as Subscription,
+const subscription = endpoint("users/me/subscription");
+const state = {
+  data: createFreeSubscription(),
   save: vi.fn(),
   loadError: false,
   saveError: false,
-}));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: () => ({
-      json: async () => {
-        if (state.loadError) throw new Error("offline");
-        return state.data;
-      },
-    }),
-    post: (path: string, { json }: { json: { action: string } }) => ({
-      json: async () => {
-        state.save(path, json);
-        if (state.saveError) throw new Error("offline");
-        const action = json.action;
-        state.data = {
-          ...state.data,
-          status:
-            action === "trial"
-              ? "trial"
-              : action === "cancel"
-                ? "cancelled"
-                : action === "failPayment"
-                  ? "pastDue"
-                  : "active",
-          trialUsed: true,
-          trialEndsAt: "2026-12-01T00:00:00.000Z",
-          paidUntil: "2027-12-01T00:00:00.000Z",
-          retryAt: action === "failPayment" ? "2026-12-04T00:00:00.000Z" : null,
-          cardLast4: action === "changeCard" ? "5556" : "4242",
-        };
-        return state.data;
-      },
-    }),
-  },
-}));
+};
+
+const nextStatus: Partial<Record<SubscriptionAction, Subscription["status"]>> =
+  {
+    trial: "trial",
+    cancel: "cancelled",
+    failPayment: "pastDue",
+  };
 
 function setup() {
   const client = new QueryClient({
@@ -65,28 +48,46 @@ function setup() {
 
 describe("subscription settings", () => {
   beforeEach(() => {
-    state.data = {
-      status: "free",
-      isPlus: false,
-      needsDogChoice: false,
-      pausedGoals: 0,
-      activeDogId: "dog",
-      billingPeriod: "yearly",
-      trialEndsAt: null,
-      paidUntil: null,
-      retryAt: null,
-      trialUsed: false,
-      cardLast4: "4242",
-      freeDogLimit: 1,
-      dogLimit: 1,
-      plusDogLimit: 5,
-      goalLimit: 2,
-      dogs: 1,
-      goals: 2,
-    };
+    state.data = createFreeSubscription();
     state.save.mockReset();
     state.loadError = false;
     state.saveError = false;
+    server.use(
+      http.get(subscription, () =>
+        state.loadError ? HttpResponse.error() : HttpResponse.json(state.data),
+      ),
+      http.post<never, { action: SubscriptionAction }>(
+        subscription,
+        async ({ request }) => {
+          const body = await request.json();
+          state.save(body);
+          if (state.saveError) return HttpResponse.error();
+          state.data = {
+            ...state.data,
+            status: nextStatus[body.action] ?? "active",
+            trialUsed: true,
+            trialEndsAt: "2026-12-01T00:00:00.000Z",
+            paidUntil: "2027-12-01T00:00:00.000Z",
+            retryAt:
+              body.action === "failPayment" ? "2026-12-04T00:00:00.000Z" : null,
+            cardLast4: body.action === "changeCard" ? "5556" : "4242",
+          };
+          return HttpResponse.json(state.data);
+        },
+      ),
+    );
+  });
+
+  it("rejects a malformed subscription before caching it", async () => {
+    server.use(
+      http.get(subscription, () =>
+        HttpResponse.json({ ...state.data, status: "unknown" }),
+      ),
+    );
+    const client = new QueryClient();
+    const query = subscriptionQueryOptions("owner");
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
   });
 
   it("describes the Free plan in one fixed sentence", async () => {
@@ -111,7 +112,7 @@ describe("subscription settings", () => {
       within(dialog).getByRole("button", { name: "Confirm mock payment" }),
     );
     expect(await screen.findByText("Visa •••• 4242")).toBeVisible();
-    expect(state.save).toHaveBeenLastCalledWith("users/me/subscription", {
+    expect(state.save).toHaveBeenLastCalledWith({
       action: "pay",
       billingPeriod: "yearly",
     });
@@ -151,7 +152,7 @@ describe("subscription settings", () => {
     expect(
       await screen.findByRole("button", { name: "Cancel subscription" }),
     ).toBeVisible();
-    expect(state.save).toHaveBeenLastCalledWith("users/me/subscription", {
+    expect(state.save).toHaveBeenLastCalledWith({
       action: "resume",
     });
   });

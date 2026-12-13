@@ -11,7 +11,7 @@ export const ONBOARDING_STATUSES = [
   "completed",
 ] as const;
 
-const onboardingSchema = z.object({
+export const onboardingSchema = z.object({
   status: z.enum(ONBOARDING_STATUSES),
   step: z.string().nullable(),
   cardHidden: z.boolean(),

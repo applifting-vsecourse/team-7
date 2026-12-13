@@ -1,9 +1,25 @@
 import * as matchers from "@testing-library/jest-dom/matchers";
-import { beforeEach, expect, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
 
 import i18n from "@/i18n";
+import { server } from "@/test/msw";
 
 expect.extend(matchers);
+
+const unhandledRequests: string[] = [];
+
+server.events.on("request:unhandled", ({ request }) => {
+  unhandledRequests.push(`${request.method} ${request.url}`);
+});
+
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+afterEach(() => {
+  server.resetHandlers();
+  // Query error handling can catch a rejected fetch before Vitest sees it.
+  const requests = unhandledRequests.splice(0);
+  expect(requests, "Unexpected network requests").toEqual([]);
+});
+afterAll(() => server.close());
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");

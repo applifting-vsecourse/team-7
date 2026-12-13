@@ -7,12 +7,26 @@ import {
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 
 import { mobileSidebarOpenAtom } from "@/app/atoms/mobileSidebarOpenAtom";
+import type { CatalogCategory } from "@/entities/catalog/api/catalogQueryOptions";
+import type {
+  DisciplineDetail,
+  DisciplineSummary,
+} from "@/entities/discipline/api/disciplinesQueryOptions";
 import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
-import type { Onboarding } from "@/entities/onboarding/api/onboardingQueryOptions";
+import {
+  onboardingQueryOptions,
+  type Onboarding,
+  type OnboardingPatch,
+} from "@/entities/onboarding/api/onboardingQueryOptions";
+import { endpoint } from "@/test/endpoint";
+import { createOnboarding } from "@/test/fixtures/onboarding";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
+import { server } from "@/test/msw";
 
 import { AssignDisciplineDialog } from "@/features/dogs/components/AssignDisciplineDialog";
 import { GettingStartedCard } from "@/features/onboarding/components/GettingStartedCard";
@@ -21,16 +35,9 @@ import { TourActionsProvider } from "@/features/onboarding/components/TourAction
 import { useTour } from "@/features/onboarding/hooks/useTour";
 
 const state = vi.hoisted(() => ({
-  onboarding: null as Onboarding | null,
   pathname: "/overview",
   search: {} as Record<string, string>,
   navigate: vi.fn(),
-  patch: vi.fn(),
-  put: vi.fn(),
-  library: [] as unknown[],
-  // POST catalog/:key/copy; the default copies into the library.
-  copy: vi.fn<(path: string, options: unknown) => Promise<unknown>>(),
-  patchResult: undefined as Promise<void> | undefined,
 }));
 
 vi.mock("@/features/auth/hooks/useSession", () => ({
@@ -58,7 +65,7 @@ const catalogDiscipline = (key: string, name: string) => ({
     { name: "Goal 2", exercises: [{ name: "C" }] },
   ],
 });
-const catalog = {
+const catalog: { categories: CatalogCategory[] } = {
   categories: [
     {
       key: "everyday",
@@ -77,7 +84,7 @@ const catalog = {
     },
   ],
 };
-const recall = {
+const recall: DisciplineDetail = {
   id: "recall",
   name: "Reliable recall",
   description: null,
@@ -98,55 +105,10 @@ const recall = {
   ],
   dogs: [],
 };
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: (path: string) => ({
-      json: async () =>
-        path === "users/me/subscription"
-          ? createPlusSubscription()
-          : path === "onboarding"
-            ? state.onboarding
-            : path === "dogs"
-              ? [{ id: "dog-1", name: "Bára" }]
-              : path === "disciplines"
-                ? state.library
-                : path === "catalog"
-                  ? catalog
-                  : recall,
-    }),
-    post: (path: string, options: unknown) => ({
-      json: () => state.copy(path, options),
-    }),
-    patch: async (path: string, options: { json: Partial<Onboarding> }) => {
-      state.patch(path, options);
-      await state.patchResult;
-      // Refetches after the save must see the new step, including automatic advances.
-      if (state.onboarding) {
-        state.onboarding = { ...state.onboarding, ...options.json };
-      }
-    },
-    put: (path: string, options: unknown) => {
-      state.put(path, options);
-      return Promise.resolve();
-    },
-  },
-}));
-
-const onboarding = (patch: Partial<Onboarding> = {}): Onboarding => ({
-  status: "pending",
-  step: null,
-  cardHidden: false,
-  hasDog: false,
-  hasDiscipline: false,
-  hasWeekPlan: false,
-  dogId: null,
-  disciplineId: null,
-  eventId: null,
-  eventStartsAt: null,
-  hasGoal: false,
-  hasExercise: false,
-  ...patch,
-});
+const onboardingPath = endpoint("onboarding");
+let progress: Onboarding;
+let patchResult: Promise<void> | undefined;
+const observePatch = vi.fn<(patch: OnboardingPatch) => void>();
 
 function renderUi(ui: React.ReactNode, store = createStore()) {
   const client = new QueryClient({
@@ -164,14 +126,44 @@ function renderUi(ui: React.ReactNode, store = createStore()) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  state.patchResult = undefined;
+  patchResult = undefined;
+  progress = createOnboarding();
+  server.use(
+    http.get(onboardingPath, () => HttpResponse.json(progress)),
+    http.get(endpoint("dogs"), () =>
+      HttpResponse.json(progress.hasDog ? [{ id: "dog-1", name: "Bára" }] : []),
+    ),
+    http.patch<never, OnboardingPatch>(onboardingPath, async ({ request }) => {
+      const patch = await request.json();
+      observePatch(patch);
+      await patchResult;
+      // Refetches after the save see the new step, including automatic advances.
+      progress = { ...progress, ...patch };
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
   state.pathname = "/overview";
   state.search = {};
 });
 
 describe("onboarding tour", () => {
+  it("rejects malformed onboarding progress before caching it", async () => {
+    server.use(
+      http.get(onboardingPath, () =>
+        HttpResponse.json({ ...progress, hasDog: "false" }),
+      ),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const query = onboardingQueryOptions("owner");
+
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
+  });
+
   it("welcomes a new user without a dog and starts with adding one", async () => {
-    state.onboarding = onboarding();
+    progress = createOnboarding();
     const user = renderUi(<OnboardingTour />);
 
     expect(
@@ -180,30 +172,33 @@ describe("onboarding tour", () => {
     expect(screen.getByText("Guide")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Start" }));
 
-    expect(state.patch).toHaveBeenCalledWith("onboarding", {
-      json: { status: "active", step: "addDog" },
-    });
+    await waitFor(() =>
+      expect(observePatch).toHaveBeenCalledWith({
+        status: "active",
+        step: "addDog",
+      }),
+    );
   });
 
   it("is left with Skip and stays away for users who have a dog", async () => {
-    state.onboarding = onboarding();
+    progress = createOnboarding();
     const user = renderUi(<OnboardingTour />);
     await user.click(await screen.findByRole("button", { name: "Skip" }));
 
-    expect(state.patch).toHaveBeenCalledWith("onboarding", {
-      json: { status: "dismissed" },
-    });
+    await waitFor(() =>
+      expect(observePatch).toHaveBeenCalledWith({ status: "dismissed" }),
+    );
   });
 
   it("never starts for a user who already has a dog", async () => {
-    state.onboarding = onboarding({ hasDog: true });
+    progress = createOnboarding({ hasDog: true });
     renderUi(<OnboardingTour />);
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("highlights the action's element without a Next button and closes on Escape", async () => {
-    state.onboarding = onboarding({ status: "active", step: "addDog" });
+    progress = createOnboarding({ status: "active", step: "addDog" });
     const target = document.createElement("button");
     target.dataset.tour = "add-dog";
     target.getBoundingClientRect = () =>
@@ -220,14 +215,14 @@ describe("onboarding tour", () => {
     ).not.toBeInTheDocument();
     await user.keyboard("{Escape}");
 
-    expect(state.patch).toHaveBeenCalledWith("onboarding", {
-      json: { status: "dismissed" },
-    });
+    await waitFor(() =>
+      expect(observePatch).toHaveBeenCalledWith({ status: "dismissed" }),
+    );
     target.remove();
   });
 
   it("waits while the action's dialog is open", async () => {
-    state.onboarding = onboarding({ status: "active", step: "addDog" });
+    progress = createOnboarding({ status: "active", step: "addDog" });
     const backdrop = document.createElement("div");
     backdrop.className = "modal__backdrop";
     document.body.append(backdrop);
@@ -243,7 +238,7 @@ describe("onboarding tour", () => {
   });
 
   it("closes the phone menu once the next step is on the page", async () => {
-    state.onboarding = onboarding({ status: "active", step: "dogProfile" });
+    progress = createOnboarding({ status: "active", step: "dogProfile" });
     const store = createStore();
     store.set(mobileSidebarOpenAtom, true);
     renderUi(<OnboardingTour />, store);
@@ -252,7 +247,7 @@ describe("onboarding tour", () => {
   });
 
   it("keeps the phone menu open while its item is the target", async () => {
-    state.onboarding = onboarding({ status: "active", step: "addDog" });
+    progress = createOnboarding({ status: "active", step: "addDog" });
     const store = createStore();
     store.set(mobileSidebarOpenAtom, true);
     renderUi(<OnboardingTour />, store);
@@ -262,7 +257,7 @@ describe("onboarding tour", () => {
   });
 
   it("replaces success toasts but keeps errors", async () => {
-    state.onboarding = onboarding({ status: "active", step: "dogProfile" });
+    progress = createOnboarding({ status: "active", step: "dogProfile" });
     state.pathname = "/dogs/dog-1";
     const close = vi.spyOn(toast, "close");
     renderUi(<OnboardingTour />);
@@ -280,7 +275,7 @@ describe("onboarding tour", () => {
   });
 
   it("asks for a goal on an own discipline instead of moving on", async () => {
-    state.onboarding = onboarding({
+    progress = createOnboarding({
       status: "active",
       step: "assignDiscipline",
       disciplineId: "own",
@@ -302,13 +297,13 @@ describe("onboarding tour", () => {
     expect(
       screen.queryByRole("button", { name: "Back" }),
     ).not.toBeInTheDocument();
-    expect(state.patch).not.toHaveBeenCalled();
+    expect(observePatch).not.toHaveBeenCalled();
     expect(state.navigate).not.toHaveBeenCalled();
     target.remove();
   });
 
   it("continues once the own discipline has its first exercise", async () => {
-    state.onboarding = onboarding({
+    progress = createOnboarding({
       status: "active",
       step: "assignDiscipline",
       disciplineId: "own",
@@ -319,14 +314,15 @@ describe("onboarding tour", () => {
     renderUi(<OnboardingTour />);
 
     await waitFor(() =>
-      expect(state.patch).toHaveBeenCalledWith("onboarding", {
-        json: { status: "active", step: "openCalendar" },
+      expect(observePatch).toHaveBeenCalledWith({
+        status: "active",
+        step: "openCalendar",
       }),
     );
   });
 
   it("opens the week of an exercise planned for later (step 6)", async () => {
-    state.onboarding = onboarding({
+    progress = createOnboarding({
       status: "active",
       step: "event",
       eventId: "event-1",
@@ -348,7 +344,7 @@ describe("onboarding tour", () => {
   });
 
   it("stays on the week that already shows the exercise", async () => {
-    state.onboarding = onboarding({
+    progress = createOnboarding({
       status: "active",
       step: "event",
       eventId: "event-1",
@@ -363,13 +359,14 @@ describe("onboarding tour", () => {
   });
 
   it("moves on once the calendar is open", async () => {
-    state.onboarding = onboarding({ status: "active", step: "openCalendar" });
+    progress = createOnboarding({ status: "active", step: "openCalendar" });
     state.pathname = "/calendar";
     renderUi(<OnboardingTour />);
 
     await waitFor(() =>
-      expect(state.patch).toHaveBeenCalledWith("onboarding", {
-        json: { status: "active", step: "schedule" },
+      expect(observePatch).toHaveBeenCalledWith({
+        status: "active",
+        step: "schedule",
       }),
     );
   });
@@ -389,9 +386,9 @@ describe("tour state", () => {
   }
 
   it("keeps a move while a refetch from before it brings back the old step", async () => {
-    state.onboarding = onboarding({ status: "active", step: "addDog" });
+    progress = createOnboarding({ status: "active", step: "addDog" });
     let saved = () => {};
-    state.patchResult = new Promise<void>((resolve) => (saved = resolve));
+    patchResult = new Promise<void>((resolve) => (saved = resolve));
     const user = renderUi(<Probe />);
     expect(await screen.findByText("addDog")).toBeInTheDocument();
 
@@ -402,16 +399,16 @@ describe("tour state", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.getByText("dogProfile")).toBeInTheDocument();
 
-    state.onboarding = onboarding({ status: "active", step: "dogProfile" });
+    progress = createOnboarding({ status: "active", step: "dogProfile" });
     act(() => saved());
-    await waitFor(() => expect(state.patch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(observePatch).toHaveBeenCalledTimes(1));
     expect(screen.getByText("dogProfile")).toBeInTheDocument();
   });
 });
 
 describe("getting started card", () => {
   it("shows progress after the tour was left and resumes at the first open item", async () => {
-    state.onboarding = onboarding({ status: "dismissed", hasDog: true });
+    progress = createOnboarding({ status: "dismissed", hasDog: true });
     const user = renderUi(<GettingStartedCard />);
 
     expect(
@@ -424,25 +421,28 @@ describe("getting started card", () => {
       screen.getAllByRole("button", { name: "Continue the guide" })[0]!,
     );
 
-    expect(state.patch).toHaveBeenCalledWith("onboarding", {
-      json: { status: "active", step: "assignDiscipline" },
-    });
+    await waitFor(() =>
+      expect(observePatch).toHaveBeenCalledWith({
+        status: "active",
+        step: "assignDiscipline",
+      }),
+    );
   });
 
   it("hides for good with its close button", async () => {
-    state.onboarding = onboarding({ status: "dismissed" });
+    progress = createOnboarding({ status: "dismissed" });
     const user = renderUi(<GettingStartedCard />);
     await user.click(
       await screen.findByRole("button", { name: "Hide Getting started" }),
     );
 
-    expect(state.patch).toHaveBeenCalledWith("onboarding", {
-      json: { cardHidden: true },
-    });
+    await waitFor(() =>
+      expect(observePatch).toHaveBeenCalledWith({ cardHidden: true }),
+    );
   });
 
   it("is not shown during or after the tour", async () => {
-    state.onboarding = onboarding({ status: "completed" });
+    progress = createOnboarding({ status: "completed" });
     renderUi(<GettingStartedCard />);
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
@@ -455,7 +455,7 @@ describe("discipline dialog in the guide (O5)", () => {
     name: "Bára",
     disciplines: [],
   } as unknown as DogProfile;
-  const summary = {
+  const summary: DisciplineSummary = {
     id: "recall",
     name: "Reliable recall",
     description: null,
@@ -466,12 +466,51 @@ describe("discipline dialog in the guide (O5)", () => {
     dogs: [],
   };
 
+  const copied = { ...summary, id: "copy-1" };
+  let library: DisciplineSummary[];
+  const selection =
+    vi.fn<(dogId: string, disciplineId: string, body: unknown) => void>();
+  const copy = vi.fn<(body: unknown) => void>();
+  const copyPath = endpoint("catalog/recall/copy");
+
+  function copyDiscipline() {
+    library = [copied];
+    return HttpResponse.json({ id: copied.id, created: true });
+  }
+
+  beforeEach(() => {
+    library = [];
+    server.use(
+      http.get(endpoint("users/me/subscription"), () =>
+        HttpResponse.json(createPlusSubscription()),
+      ),
+      http.get(endpoint("disciplines"), () => HttpResponse.json(library)),
+      http.get(endpoint("disciplines/:disciplineId"), ({ params }) =>
+        HttpResponse.json({ ...recall, id: params.disciplineId }),
+      ),
+      http.get(endpoint("catalog"), () => HttpResponse.json(catalog)),
+    );
+  });
+
   it("offers the library, assigns the chosen discipline and moves the guide on", async () => {
-    state.onboarding = onboarding({
+    progress = createOnboarding({
       status: "active",
       step: "assignDiscipline",
     });
-    state.library = [summary];
+    library = [summary];
+    server.use(
+      http.put(
+        endpoint("dogs/:dogId/disciplines/:disciplineId/selection"),
+        async ({ params, request }) => {
+          selection(
+            String(params.dogId),
+            String(params.disciplineId),
+            await request.json(),
+          );
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
     const onClose = vi.fn();
     const user = renderUi(
       <AssignDisciplineDialog dog={dog} onClose={onClose} onCustom={vi.fn()} />,
@@ -490,30 +529,41 @@ describe("discipline dialog in the guide (O5)", () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     // An assignment of the library discipline, never a copy.
-    expect(state.put).toHaveBeenCalledWith(
-      "dogs/dog-1/disciplines/recall/selection",
-      { json: { goals: [{ goalId: "home", exerciseIds: ["on-name"] }] } },
-    );
+    expect(selection).toHaveBeenCalledWith("dog-1", "recall", {
+      goals: [{ goalId: "home", exerciseIds: ["on-name"] }],
+    });
     await waitFor(() =>
-      expect(state.patch).toHaveBeenCalledWith("onboarding", {
-        json: { status: "active", step: "openCalendar" },
+      expect(observePatch).toHaveBeenCalledWith({
+        status: "active",
+        step: "openCalendar",
       }),
     );
   });
 
-  const copied = { ...summary, id: "copy-1" };
-
   it("opens an empty library on the first catalog category, copies the pick and assigns the copy", async () => {
-    state.onboarding = onboarding({
+    progress = createOnboarding({
       status: "active",
       step: "assignDiscipline",
     });
-    state.library = [];
-    state.copy.mockImplementation(async () => {
-      // The library refetch after the copy finds it.
-      state.library = [copied];
-      return { id: "copy-1", created: true };
-    });
+    server.use(
+      http.post(copyPath, async ({ request }) => {
+        copy(await request.json());
+        return copyDiscipline();
+      }),
+    );
+    server.use(
+      http.put(
+        endpoint("dogs/:dogId/disciplines/:disciplineId/selection"),
+        async ({ params, request }) => {
+          selection(
+            String(params.dogId),
+            String(params.disciplineId),
+            await request.json(),
+          );
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
     const onClose = vi.fn();
     const user = renderUi(
       <AssignDisciplineDialog dog={dog} onClose={onClose} onCustom={vi.fn()} />,
@@ -534,25 +584,17 @@ describe("discipline dialog in the guide (O5)", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     await user.click(await screen.findByRole("button", { name: "Select all" }));
-    expect(state.copy).toHaveBeenCalledWith("catalog/recall/copy", {
-      json: { lng: "en" },
-    });
+    expect(copy).toHaveBeenCalledWith({ lng: "en" });
     await user.click(screen.getByRole("button", { name: /Assign/ }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(state.put).toHaveBeenCalledWith(
-      "dogs/dog-1/disciplines/copy-1/selection",
-      { json: { goals: [{ goalId: "home", exerciseIds: ["on-name"] }] } },
-    );
+    expect(selection).toHaveBeenCalledWith("dog-1", "copy-1", {
+      goals: [{ goalId: "home", exerciseIds: ["on-name"] }],
+    });
   });
 
   it("stays on the first step with an error when copying fails, and retries", async () => {
-    state.onboarding = onboarding();
-    state.library = [];
-    state.copy.mockRejectedValueOnce(new Error("offline"));
-    state.copy.mockImplementation(async () => {
-      state.library = [copied];
-      return { id: "copy-1", created: true };
-    });
+    progress = createOnboarding();
+    server.use(http.post(copyPath, () => HttpResponse.error()));
     const user = renderUi(
       <AssignDisciplineDialog dog={dog} onClose={vi.fn()} onCustom={vi.fn()} />,
     );
@@ -565,17 +607,17 @@ describe("discipline dialog in the guide (O5)", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Step 1 of 2 · Discipline")).toBeInTheDocument();
+    server.use(http.post(copyPath, copyDiscipline));
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(
       await screen.findByRole("button", { name: "Select all" }),
     ).toBeInTheDocument();
-    expect(state.copy).toHaveBeenCalledTimes(2);
   });
 
   it("uses the handler's copy of a ready-made discipline and disables one the dog trains", async () => {
-    state.onboarding = onboarding();
-    state.library = [summary];
+    progress = createOnboarding();
+    library = [summary];
     const trained = {
       ...dog,
       disciplines: [{ id: "recall" }],
@@ -600,8 +642,7 @@ describe("discipline dialog in the guide (O5)", () => {
   });
 
   it("hands over to your own discipline from a catalog category", async () => {
-    state.onboarding = onboarding();
-    state.library = [];
+    progress = createOnboarding();
     const onCustom = vi.fn();
     const user = renderUi(
       <AssignDisciplineDialog
@@ -617,7 +658,5 @@ describe("discipline dialog in the guide (O5)", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(onCustom).toHaveBeenCalled();
-    expect(state.copy).not.toHaveBeenCalled();
-    expect(state.put).not.toHaveBeenCalled();
   });
 });

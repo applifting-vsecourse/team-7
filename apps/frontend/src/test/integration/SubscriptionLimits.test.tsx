@@ -3,105 +3,37 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider, useAtomValue } from "jotai";
+import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 
 import { addDogDialogOpenAtom } from "@/entities/dog/atoms/addDogDialogOpenAtom";
 import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
 import { subscriptionQueryOptions } from "@/entities/subscription/api/subscriptionQueryOptions";
 import { usePlusOffer } from "@/entities/subscription/hooks/useSubscription";
+import { endpoint } from "@/test/endpoint";
+import { createFreeSubscription } from "@/test/fixtures/subscription";
+import { createExerciseVideo } from "@/test/fixtures/videos";
+import { server } from "@/test/msw";
 
 import { AddDogButton } from "@/features/dogs/components/AddDogButton";
 import { ExerciseVideos } from "@/features/events/videos/components/ExerciseVideos";
 import { SubscriptionDialogs } from "@/features/subscription/components/SubscriptionDialogs";
 
-const state = vi.hoisted(() => ({
-  data: {} as Subscription,
-  calls: vi.fn(),
-  continue: vi.fn(),
-  dismiss: vi.fn(),
-  hang: false,
-  choices: "ok" as "ok" | "empty" | "error",
-}));
 vi.mock("@/features/auth/hooks/useSession", () => ({
   useSession: () => ({ user: { id: "owner" } }),
 }));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: (path: string) => ({
-      json: async () => {
-        state.calls(path);
-        if (path === "users/me/subscription") {
-          if (state.hang) return new Promise(() => {});
-          return state.data;
-        }
-        if (path === "users/me/subscription/dog-choices") {
-          if (state.choices === "error") throw new Error("offline");
-          if (state.choices === "empty") return [];
-          return [
-            {
-              id: "a",
-              name: "Alpha",
-              breed: null,
-              avatarVersion: null,
-              unfinishedGoals: 2,
-            },
-            {
-              id: "b",
-              name: "Beta",
-              breed: null,
-              avatarVersion: null,
-              unfinishedGoals: 1,
-            },
-          ];
-        }
-        if (path === "dogs/a/sessions/s/videos") {
-          return [
-            {
-              id: "v1",
-              status: "completed",
-              duration: 12,
-              error: null,
-              createdAt: "2026-11-01T00:00:00Z",
-              updatedAt: "2026-11-01T00:00:00Z",
-            },
-          ];
-        }
-        throw new Error(`Unexpected request: ${path}`);
-      },
-    }),
-    delete: async (path: string) => {
-      state.calls(`DELETE ${path}`);
-    },
-    post: (
-      path: string,
-      {
-        json,
-      }: {
-        json: {
-          action?: string;
-          dogId?: string;
-          billingPeriod?: "monthly" | "yearly";
-        };
-      },
-    ) => ({
-      json: async () => {
-        state.calls(path, json);
-        state.data = path.endsWith("active-dog")
-          ? { ...state.data, needsDogChoice: false, activeDogId: json.dogId! }
-          : {
-              ...state.data,
-              status: "trial",
-              isPlus: true,
-              trialUsed: true,
-              billingPeriod: json.billingPeriod ?? "yearly",
-              trialEndsAt: "2026-12-01T00:00:00Z",
-              needsDogChoice: false,
-            };
-        return state.data;
-      },
-    }),
-  },
-}));
+
+let subscription: Subscription;
+const onContinue = vi.fn();
+const onDismiss = vi.fn();
+const update = vi.fn();
+const chooseDog = vi.fn();
+let hasSavedVideo: boolean;
+const playback = vi.fn();
+const subscriptionPath = endpoint("users/me/subscription");
+const choicesPath = endpoint("users/me/subscription/dog-choices");
+
 function Trigger() {
   const offer = usePlusOffer();
   return (
@@ -109,8 +41,8 @@ function Trigger() {
       onPress={() =>
         offer({
           reason: "dogs",
-          onSuccess: state.continue,
-          onDismiss: state.dismiss,
+          onSuccess: onContinue,
+          onDismiss: onDismiss,
         })
       }
     >
@@ -156,40 +88,107 @@ function setup({
 
 describe("subscription UI boundaries", () => {
   beforeEach(() => {
-    state.data = {
-      status: "free",
-      isPlus: false,
-      needsDogChoice: false,
-      pausedGoals: 0,
-      activeDogId: "a",
-      dogs: 1,
-      goals: 2,
-      billingPeriod: "yearly",
-      trialUsed: false,
-      paidUntil: null,
-      trialEndsAt: null,
-      retryAt: null,
-      cardLast4: "4242",
-      freeDogLimit: 1,
-      dogLimit: 1,
-      plusDogLimit: 5,
-      goalLimit: 2,
-    };
-    state.calls.mockClear();
-    state.continue.mockClear();
-    state.dismiss.mockClear();
-    state.hang = false;
-    state.choices = "ok";
+    subscription = createFreeSubscription({ activeDogId: "a" });
+    hasSavedVideo = true;
+    vi.clearAllMocks();
+    server.use(
+      http.get(subscriptionPath, () => HttpResponse.json(subscription)),
+      http.get(choicesPath, () =>
+        HttpResponse.json([
+          {
+            id: "a",
+            name: "Alpha",
+            breed: null,
+            avatarVersion: null,
+            unfinishedGoals: 2,
+          },
+          {
+            id: "b",
+            name: "Beta",
+            breed: null,
+            avatarVersion: null,
+            unfinishedGoals: 1,
+          },
+        ]),
+      ),
+      http.post<never, { billingPeriod?: string }>(
+        subscriptionPath,
+        async ({ request }) => {
+          const body = await request.json();
+          update(body);
+          subscription = {
+            ...subscription,
+            status: "trial",
+            isPlus: true,
+            trialUsed: true,
+            billingPeriod:
+              body?.billingPeriod === "monthly" ? "monthly" : "yearly",
+            trialEndsAt: "2099-12-01T00:00:00Z",
+          };
+          return HttpResponse.json(subscription);
+        },
+      ),
+      http.post<never, { dogId: string }>(
+        endpoint("users/me/subscription/active-dog"),
+        async ({ request }) => {
+          const body = await request.json();
+          chooseDog(body);
+          subscription = {
+            ...subscription,
+            needsDogChoice: false,
+            activeDogId: body.dogId,
+          };
+          return HttpResponse.json(subscription);
+        },
+      ),
+      http.get(endpoint("dogs/a/sessions/s/videos"), () =>
+        HttpResponse.json(hasSavedVideo ? [createExerciseVideo("v1")] : []),
+      ),
+      http.delete(endpoint("dogs/a/sessions/s/videos/v1"), () => {
+        hasSavedVideo = false;
+        return new HttpResponse(null, { status: 202 });
+      }),
+      http.get(endpoint("dogs/a/sessions/s/videos/v1/playback"), () => {
+        playback();
+        return HttpResponse.error();
+      }),
+    );
   });
-  it.each([
+  it("rejects a malformed successful response before caching it", async () => {
+    server.use(
+      http.get(subscriptionPath, () =>
+        HttpResponse.json({ ...subscription, dogLimit: "1" }),
+      ),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const query = subscriptionQueryOptions("owner");
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
+  });
+
+  it.for([
     ["error", "Could not load your dogs."],
+    ["offline", "Could not load your dogs."],
     ["empty", "You have no dog to choose."],
   ] as const)(
     "explains a %s dog list in the active-dog choice",
-    async (choices, text) => {
-      state.choices = choices;
-      state.data = {
-        ...state.data,
+    async ([choices, text]) => {
+      server.use(
+        http.get(choicesPath, () => {
+          if (choices === "offline") return HttpResponse.error();
+          if (choices === "error") {
+            return HttpResponse.json(
+              { message: "Internal server error" },
+              { status: 500 },
+            );
+          }
+          return HttpResponse.json([]);
+        }),
+      );
+      subscription = {
+        ...subscription,
         needsDogChoice: true,
         activeDogId: null,
         dogs: 2,
@@ -203,20 +202,20 @@ describe("subscription UI boundaries", () => {
     },
   );
   it("keeps cached data when the first active dog appears, but clears it when the active dog changes", async () => {
-    state.data = { ...state.data, activeDogId: null, dogs: 0 };
+    subscription = { ...subscription, activeDogId: null, dogs: 0 };
     const { client } = setup();
     const key = subscriptionQueryOptions("owner").queryKey;
     await waitFor(() => expect(client.getQueryData(key)).toBeDefined());
     client.setQueryData(["dogs", "owner"], [{ id: "a" }]);
 
-    state.data = { ...state.data, activeDogId: "a", dogs: 1 };
+    subscription = { ...subscription, activeDogId: "a", dogs: 1 };
     await client.refetchQueries({ queryKey: key });
     await waitFor(() =>
       expect(client.getQueryData(key)).toMatchObject({ activeDogId: "a" }),
     );
     expect(client.getQueryData(["dogs", "owner"])).toEqual([{ id: "a" }]);
 
-    state.data = { ...state.data, activeDogId: "b" };
+    subscription = { ...subscription, activeDogId: "b" };
     await client.refetchQueries({ queryKey: key });
     await waitFor(() =>
       expect(client.getQueryData(["dogs", "owner"])).toBeUndefined(),
@@ -224,7 +223,7 @@ describe("subscription UI boundaries", () => {
   });
   it("tells the handler once when Free paused their goals and refetches the plans", async () => {
     const info = vi.spyOn(toast, "info");
-    state.data = { ...state.data, goals: 0, pausedGoals: 4 };
+    subscription = { ...subscription, goals: 0, pausedGoals: 4 };
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -243,7 +242,12 @@ describe("subscription UI boundaries", () => {
     info.mockRestore();
   });
   it("never shows the video lock while the plan is still loading", async () => {
-    state.hang = true;
+    server.use(
+      http.get(subscriptionPath, async () => {
+        await delay("infinite");
+        return HttpResponse.json(subscription);
+      }),
+    );
     setup({ videos: true });
     expect(await screen.findByText("Loading videos…")).toBeVisible();
     expect(
@@ -251,9 +255,13 @@ describe("subscription UI boundaries", () => {
     ).not.toBeInTheDocument();
   });
   it("opens the add-dog form below the limit without offering Plus", async () => {
-    state.data = { ...state.data, dogs: 0 };
-    const { user } = setup({ addDog: true });
-    await waitFor(() => expect(state.calls).toHaveBeenCalled());
+    subscription = { ...subscription, dogs: 0 };
+    const { user, client } = setup({ addDog: true });
+    await waitFor(() =>
+      expect(
+        client.getQueryData(subscriptionQueryOptions("owner").queryKey),
+      ).toBeDefined(),
+    );
     // The first "Add dog" button is the offer trigger; the second is the sidebar one.
     const [, sidebarButton] = screen.getAllByRole("button", {
       name: "Add dog",
@@ -263,8 +271,8 @@ describe("subscription UI boundaries", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   it("disables adding a dog for Plus at its dog limit instead of offering Plus", async () => {
-    state.data = {
-      ...state.data,
+    subscription = {
+      ...subscription,
       status: "active",
       isPlus: true,
       dogs: 5,
@@ -281,7 +289,7 @@ describe("subscription UI boundaries", () => {
     expect(buttons.at(-1)).toBeDisabled();
   });
   it("keeps the offer open with an alert when the mock payment is declined", async () => {
-    state.data = { ...state.data, trialUsed: true };
+    subscription = { ...subscription, trialUsed: true };
     const { user } = setup();
     await user.click(screen.getByRole("button", { name: "Add dog" }));
     const dialog = await screen.findByRole("dialog");
@@ -295,13 +303,10 @@ describe("subscription UI boundaries", () => {
       within(dialog).getByRole("button", { name: "Confirm mock payment" }),
     );
     expect(within(dialog).getByText("Payment declined")).toBeVisible();
-    expect(state.calls).not.toHaveBeenCalledWith(
-      "users/me/subscription",
-      expect.anything(),
-    );
-    expect(state.continue).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+    expect(onContinue).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Not now" }));
-    expect(state.dismiss).toHaveBeenCalledOnce();
+    expect(onDismiss).toHaveBeenCalledOnce();
   });
   it("offers a card-free trial with the selected plan and continues the original action", async () => {
     const { user } = setup();
@@ -319,9 +324,9 @@ describe("subscription UI boundaries", () => {
     await user.click(
       within(dialog).getByRole("button", { name: "Try 14 days free" }),
     );
-    await waitFor(() => expect(state.continue).toHaveBeenCalledOnce());
-    expect(state.dismiss).not.toHaveBeenCalled();
-    expect(state.calls).toHaveBeenCalledWith("users/me/subscription", {
+    await waitFor(() => expect(onContinue).toHaveBeenCalledOnce());
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith({
       action: "trial",
       billingPeriod: "monthly",
     });
@@ -337,16 +342,12 @@ describe("subscription UI boundaries", () => {
         "You can delete saved videos. Playing them requires Plus.",
       ),
     ).toBeVisible();
-    expect(
-      state.calls.mock.calls.every(
-        ([path]) => !String(path).includes("playback"),
-      ),
-    ).toBe(true);
+    expect(playback).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Remove video 1" }));
     await waitFor(() =>
-      expect(state.calls).toHaveBeenCalledWith(
-        "DELETE dogs/a/sessions/s/videos/v1",
-      ),
+      expect(
+        screen.queryByRole("button", { name: "Remove video 1" }),
+      ).not.toBeInTheDocument(),
     );
     await user.click(screen.getByRole("button", { name: "Try Plus" }));
     expect(
@@ -356,8 +357,8 @@ describe("subscription UI boundaries", () => {
     ).toBeVisible();
   });
   it("requires a choice again after remount and persists the selected dog", async () => {
-    state.data = {
-      ...state.data,
+    subscription = {
+      ...subscription,
       needsDogChoice: true,
       activeDogId: null,
       dogs: 2,
@@ -388,13 +389,10 @@ describe("subscription UI boundaries", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(state.calls).toHaveBeenCalledWith(
-      "users/me/subscription/active-dog",
-      { dogId: "b" },
-    );
+    expect(chooseDog).toHaveBeenCalledWith({ dogId: "b" });
   });
   it("clears cached dog details on downgrade before refetching restricted data", async () => {
-    state.data = { ...state.data, isPlus: true, status: "active" };
+    subscription = { ...subscription, isPlus: true, status: "active" };
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -405,7 +403,7 @@ describe("subscription UI boundaries", () => {
         client.getQueryData(subscriptionQueryOptions("owner").queryKey),
       ).toMatchObject({ isPlus: true }),
     );
-    state.data = { ...state.data, isPlus: false, status: "free" };
+    subscription = { ...subscription, isPlus: false, status: "free" };
     await client.invalidateQueries({
       queryKey: subscriptionQueryOptions("owner").queryKey,
     });

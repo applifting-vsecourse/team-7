@@ -1,4 +1,3 @@
-import type { SharedDog } from "./api/shareQueryOptions";
 import { toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -9,34 +8,27 @@ import {
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
-import { HTTPError } from "ky";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ZodError, type z } from "zod";
 
+import type { dogExerciseDetailSchema } from "@/entities/dog/api/dogExerciseQueryOptions";
+import type { DogProfile } from "@/entities/dog/api/dogProfileQueryOptions";
 import { ThemeController } from "@/hooks/useTheme";
 import { routeTree } from "@/routeTree.gen";
+import { endpoint } from "@/test/endpoint";
+import { createOnboarding } from "@/test/fixtures/onboarding";
 import { createPlusSubscription } from "@/test/fixtures/subscription";
+import { server } from "@/test/msw";
 
-const state = vi.hoisted(() => ({
-  get: new Map<string, () => unknown>(),
-  post: vi.fn<(path: string) => Promise<unknown>>(),
-  delete: vi.fn<(path: string) => Promise<unknown>>(),
-  signedIn: true,
-  calls: [] as string[],
-}));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: (path: string) => ({
-      json: async () => {
-        state.calls.push(path);
-        const response = state.get.get(path);
-        if (!response) throw new Error(`Unexpected GET ${path}`);
-        return response();
-      },
-    }),
-    post: (path: string) => ({ json: () => state.post(path) }),
-    delete: (path: string) => state.delete(path),
-  },
-}));
+import {
+  sharedDogQueryOptions,
+  type DogShare,
+  type SharedDog,
+} from "./api/shareQueryOptions";
+
+const state = vi.hoisted(() => ({ signedIn: true }));
+
 vi.mock("@/features/auth/lib/auth-client", () => ({
   authClient: {
     getSession: vi.fn(async () => ({
@@ -124,22 +116,21 @@ const shared: SharedDog = {
   ],
 };
 
-const dog = {
+const dog: DogProfile = {
   id: "dog-1",
   name: "Mája",
   breed: "Retriever",
   birthDate: null,
   avatarVersion: null,
-  archivedAt: null as string | null,
-  disciplines: [] as unknown[],
+  archivedAt: null,
+  disciplines: [],
 };
 
-const notFound = () => {
-  throw new HTTPError(
-    new Response(null, { status: 404 }),
-    new Request("http://localhost/api/shared/gone"),
-    {} as never,
-  );
+const dogShare = endpoint("dogs/dog-1/share");
+const sharedDog = endpoint("shared/tok");
+const createdShare: DogShare = {
+  token: "k7Pq2x",
+  createdAt: "2026-12-03T10:00:00Z",
 };
 
 function renderRoute(path: string) {
@@ -167,18 +158,24 @@ function renderRoute(path: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   state.signedIn = true;
-  state.calls = [];
   dog.archivedAt = null;
-  state.get = new Map<string, () => unknown>([
-    ["users/me/subscription", () => createPlusSubscription()],
-    ["users/me/settings", () => ({})],
-    ["events", () => []],
-    ["dogs", () => [dog]],
-    ["dogs/archived", () => []],
-    ["dogs/dog-1", () => dog],
-    ["dogs/dog-1/share", () => ({ share: null })],
-    ["shared/tok", () => shared],
-  ]);
+  server.use(
+    http.get(endpoint("onboarding"), () =>
+      HttpResponse.json(createOnboarding({ status: "dismissed" })),
+    ),
+    http.get(endpoint("users/me/subscription"), () =>
+      HttpResponse.json(createPlusSubscription()),
+    ),
+    http.get(endpoint("users/me/settings"), () =>
+      HttpResponse.json({ emailNotificationsEnabled: true }),
+    ),
+    http.get(endpoint("events"), () => HttpResponse.json([])),
+    http.get(endpoint("dogs"), () => HttpResponse.json([dog])),
+    http.get(endpoint("dogs/archived"), () => HttpResponse.json([])),
+    http.get(endpoint("dogs/dog-1"), () => HttpResponse.json(dog)),
+    http.get(dogShare, () => HttpResponse.json({ share: null })),
+    http.get(sharedDog, () => HttpResponse.json(shared)),
+  );
   vi.spyOn(window, "matchMedia").mockImplementation((media) => ({
     matches: false,
     media,
@@ -197,6 +194,16 @@ afterEach(() => {
 });
 
 describe("shared dog page", () => {
+  it("rejects a malformed share before caching it", async () => {
+    server.use(
+      http.get(sharedDog, () => HttpResponse.json({ ...shared, viewer: null })),
+    );
+    const client = new QueryClient();
+    const query = sharedDogQueryOptions("tok", undefined);
+    await expect(client.fetchQuery(query)).rejects.toBeInstanceOf(ZodError);
+    expect(client.getQueryData(query.queryKey)).toBeUndefined();
+  });
+
   it("shows the dog's plan read-only to a visitor without an account", async () => {
     state.signedIn = false;
     renderRoute("/s/tok?lng=en");
@@ -228,7 +235,11 @@ describe("shared dog page", () => {
   });
 
   it("explains an empty plan", async () => {
-    state.get.set("shared/tok", () => ({ ...shared, disciplines: [] }));
+    server.use(
+      http.get(sharedDog, () =>
+        HttpResponse.json({ ...shared, disciplines: [] }),
+      ),
+    );
     renderRoute("/s/tok?lng=en");
     expect(
       await screen.findByRole("heading", { name: "Mája has no plan yet" }),
@@ -236,10 +247,16 @@ describe("shared dog page", () => {
   });
 
   it("shows the owner a preview with a way back to sharing", async () => {
-    state.get.set("shared/tok", () => ({
-      ...shared,
-      viewer: { isOwner: true, dogId: "dog-1" },
-    }));
+    let reads = 0;
+    server.use(
+      http.get(sharedDog, () => {
+        reads += 1;
+        return HttpResponse.json({
+          ...shared,
+          viewer: { isOwner: true, dogId: "dog-1" },
+        });
+      }),
+    );
     renderRoute("/s/tok?lng=en");
     expect(
       await screen.findByText("Preview · this is what the trainer sees"),
@@ -251,7 +268,7 @@ describe("shared dog page", () => {
       screen.getByRole("link", { name: "Back to the dog" }),
     ).toBeInTheDocument();
     // Waits for the session, so the visitor view never flashes first.
-    expect(state.calls.filter((path) => path === "shared/tok")).toHaveLength(1);
+    expect(reads).toBe(1);
   });
 
   it("opens an exercise's history read-only and leads back to the dog", async () => {
@@ -272,7 +289,7 @@ describe("shared dog page", () => {
         discipline: { id: "d1", name: "Obedience" },
       },
     };
-    state.get.set("shared/tok/exercises/e1", () => ({
+    const detail: z.input<typeof dogExerciseDetailSchema> = {
       dog: { id: "dog-1", name: "Mája", avatarVersion: null, archivedAt: null },
       exercise: {
         ...exerciseDetail,
@@ -299,7 +316,12 @@ describe("shared dog page", () => {
           exercise: exerciseDetail,
         },
       ],
-    }));
+    };
+    server.use(
+      http.get(endpoint("shared/tok/exercises/e1"), () =>
+        HttpResponse.json(detail),
+      ),
+    );
     state.signedIn = false;
     const { user } = renderRoute("/s/tok/exercises/e1?lng=en");
     expect(
@@ -324,7 +346,11 @@ describe("shared dog page", () => {
   });
 
   it("answers a revoked or unknown link with a plain 404", async () => {
-    state.get.set("shared/tok", notFound);
+    server.use(
+      http.get(sharedDog, () =>
+        HttpResponse.json({ message: "Not Found" }, { status: 404 }),
+      ),
+    );
     renderRoute("/s/tok?lng=en");
     expect(
       await screen.findByRole("heading", { name: "Page not found" }),
@@ -335,18 +361,13 @@ describe("shared dog page", () => {
   });
 
   it("offers a retry when the page fails to load", async () => {
-    let fail = true;
-    state.get.set("shared/tok", () => {
-      if (fail) throw new Error("offline");
-      return shared;
-    });
+    server.use(http.get(sharedDog, () => HttpResponse.error(), { once: true }));
     const { user } = renderRoute("/s/tok?lng=en");
     expect(
       await screen.findByRole("heading", {
         name: "The page couldn't be loaded",
       }),
     ).toBeInTheDocument();
-    fail = false;
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(
       await screen.findByRole("heading", { name: "Mája", level: 1 }),
@@ -356,11 +377,18 @@ describe("shared dog page", () => {
 
 describe("sharing a dog", () => {
   it("creates a link, then stops sharing after confirmation", async () => {
-    state.post.mockResolvedValue({
-      token: "k7Pq2x",
-      createdAt: "2026-12-03T10:00:00Z",
-    });
-    state.delete.mockResolvedValue(undefined);
+    let share: DogShare | null = null;
+    server.use(
+      http.get(dogShare, () => HttpResponse.json({ share })),
+      http.post(dogShare, () => {
+        share = createdShare;
+        return HttpResponse.json(share, { status: 201 });
+      }),
+      http.delete(dogShare, () => {
+        share = null;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
     const { user } = renderRoute("/dogs/dog-1?lng=en");
     await user.click(await screen.findByRole("button", { name: "Share" }));
     const dialog = await screen.findByRole("dialog", {
@@ -373,7 +401,6 @@ describe("sharing a dog", () => {
     await user.click(
       within(dialog).getByRole("button", { name: "Create link" }),
     );
-    expect(state.post).toHaveBeenCalledWith("dogs/dog-1/share");
     const field = await within(dialog).findByLabelText("Link for the trainer");
     expect(field).toHaveValue(`${window.location.host}/s/k7Pq2x`);
     expect(
@@ -391,7 +418,9 @@ describe("sharing a dog", () => {
       name: "Stop sharing Mája?",
     });
     await user.click(within(confirm).getByRole("button", { name: "Keep" }));
-    expect(state.delete).not.toHaveBeenCalled();
+    expect(within(dialog).getByLabelText("Link for the trainer")).toHaveValue(
+      `${window.location.host}/s/k7Pq2x`,
+    );
 
     await user.click(
       await screen.findByRole("button", { name: "Stop sharing" }),
@@ -401,7 +430,6 @@ describe("sharing a dog", () => {
         await screen.findByRole("alertdialog", { name: "Stop sharing Mája?" }),
       ).getByRole("button", { name: "Stop sharing" }),
     );
-    expect(state.delete).toHaveBeenCalledWith("dogs/dog-1/share");
     expect(await screen.findByText("Sharing stopped")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Shared by link" }),
@@ -410,9 +438,9 @@ describe("sharing a dog", () => {
 
   it("offers no new link for an archived dog but keeps the existing one", async () => {
     dog.archivedAt = "2026-12-01T10:00:00Z";
-    state.get.set("dogs/dog-1/share", () => ({
-      share: { token: "k7Pq2x", createdAt: "2026-12-03T10:00:00Z" },
-    }));
+    server.use(
+      http.get(dogShare, () => HttpResponse.json({ share: createdShare })),
+    );
     const { user } = renderRoute("/dogs/dog-1?lng=en");
     await user.click(
       await screen.findByRole("button", { name: "Shared by link" }),

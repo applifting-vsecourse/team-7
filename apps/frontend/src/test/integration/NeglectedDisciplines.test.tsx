@@ -2,7 +2,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { z } from "zod";
+
+import type { planningExerciseSchema } from "@/entities/event/api/eventsQueryOptions";
+import { endpoint } from "@/test/endpoint";
+import { server } from "@/test/msw";
 
 import { ScheduleExerciseDialog } from "@/features/events/components/ScheduleExerciseDialog";
 import type { NeglectedDiscipline } from "@/features/overview/api/overviewQueryOptions";
@@ -11,26 +17,6 @@ import { NeglectedDisciplines } from "@/features/overview/components/NeglectedDi
 vi.mock("@/features/auth/hooks/useSession", () => ({
   useSession: () => ({ user: { id: "owner" } }),
 }));
-vi.mock("@/lib/api-client", () => ({
-  api: {
-    get: (path: string) => ({
-      json: async () =>
-        path === "dogs"
-          ? [{ id: "mája", name: "Mája" }]
-          : ["Obedience", "Agility"].map((name) => ({
-              id: `${name}-exercise`,
-              name: `${name} exercise`,
-              goalId: `${name}-goal`,
-              goalName: `${name} goal`,
-              goalStatus: "in_progress",
-              status: "in_progress",
-              disciplineId: name.toLowerCase(),
-              disciplineName: name,
-            })),
-    }),
-  },
-}));
-
 const item = (
   dog: string,
   discipline: string,
@@ -132,6 +118,27 @@ describe("neglected disciplines warning", () => {
   });
 
   it("opens planning for the row's dog with its discipline first and expanded", async () => {
+    const exercises: z.input<typeof planningExerciseSchema>[] = [
+      "Obedience",
+      "Agility",
+    ].map((name) => ({
+      id: `${name}-exercise`,
+      name: `${name} exercise`,
+      goalId: `${name}-goal`,
+      goalName: `${name} goal`,
+      goalStatus: "in_progress",
+      status: "in_progress",
+      disciplineId: name.toLowerCase(),
+      disciplineName: name,
+    }));
+    server.use(
+      http.get(endpoint("dogs"), () =>
+        HttpResponse.json([{ id: "mája", name: "Mája" }]),
+      ),
+      http.get(endpoint("events/dogs/:dogId/exercises"), ({ params }) =>
+        HttpResponse.json(params.dogId === "mája" ? exercises : []),
+      ),
+    );
     const { user } = renderWarning([item("Mája", "Agility")]);
     await user.click(
       screen.getByRole("button", { name: "Schedule: Mája · Agility" }),

@@ -50,7 +50,7 @@ const disciplineDogSchema = dogRefSchema.extend({
 });
 export type DisciplineDog = z.infer<typeof disciplineDogSchema>;
 
-const disciplineDetailSchema = z.object({
+export const disciplineDetailSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string().nullable(),
