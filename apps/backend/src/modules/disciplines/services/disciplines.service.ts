@@ -23,6 +23,7 @@ import {
   completedGoal,
   isForeignKeyViolation,
   trainingHistory,
+  undoKeepsResult,
 } from "@/modules/disciplines/domain/training-history";
 import { nextExercisePosition } from "@/shared/domain/exercise-order";
 import { exerciseSteps } from "@/shared/domain/exercise-steps";
@@ -282,12 +283,17 @@ export class DisciplinesService {
   ): Promise<void> {
     try {
       await this.prisma.$transaction(async (tx) => {
-        if (await this.findHistory(tx, scope)) throw hasHistory();
-        // Plans not yet trained go with the item; their videos lose the
-        // exercise, so the video worker removes them. A session trained in the
-        // meantime stays and trips the foreign key instead.
+        const { found, undoIds } = await this.findHistory(tx, scope);
+        if (found) throw hasHistory();
+        // Plans not yet trained and expired undos go with the item; their
+        // videos lose the exercise, so the video worker removes them. A row
+        // trained or given an undo meanwhile stays and trips the foreign key.
         await tx.scheduledExercise.deleteMany({
-          where: { exercise: scope.exercises, NOT: trainingHistory },
+          where: {
+            exercise: scope.exercises,
+            NOT: trainingHistory,
+            OR: [{ undoToken: null }, { id: { in: undoIds } }],
+          },
         });
         const { count } = await remove(tx);
         if (count === 0) throw new NotFoundException(notFound);
@@ -295,7 +301,8 @@ export class DisciplinesService {
     } catch (error) {
       if (!isForeignKeyViolation(error)) throw error;
       // A plan created meanwhile trips the key too: only history says why.
-      if (await this.findHistory(this.prisma, scope)) throw hasHistory();
+      if ((await this.findHistory(this.prisma, scope)).found)
+        throw hasHistory();
       throw new ConflictException("The item changed meanwhile; try again");
     }
   }
@@ -303,8 +310,12 @@ export class DisciplinesService {
   private async findHistory(
     db: Prisma.TransactionClient,
     { exercises, goals }: HistoryScope,
-  ): Promise<boolean> {
-    const [session, goal] = await Promise.all([
+  ): Promise<{
+    found: boolean;
+    // Rows waiting for undo; none keeps a result when nothing was found.
+    undoIds: string[];
+  }> {
+    const [session, goal, undos] = await Promise.all([
       db.scheduledExercise.findFirst({
         where: { exercise: exercises, ...trainingHistory },
         select: { id: true },
@@ -315,7 +326,17 @@ export class DisciplinesService {
             select: { dogId: true },
           })
         : null,
+      db.scheduledExercise.findMany({
+        where: { exercise: exercises, undoToken: { not: null } },
+        select: { id: true, undoState: true, deletedAt: true },
+      }),
     ]);
-    return Boolean(session ?? goal);
+    const now = new Date();
+    return {
+      found:
+        Boolean(session ?? goal) ||
+        undos.some((row) => undoKeepsResult(row, now)),
+      undoIds: undos.map(({ id }) => id),
+    };
   }
 }

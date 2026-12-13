@@ -18,6 +18,7 @@ import { PrismaService } from "@/core/prisma/prisma.service";
 import { trainingHistory } from "@/modules/disciplines/domain/training-history";
 import { DisciplinesService } from "@/modules/disciplines/services/disciplines.service";
 import { getSessionFromRequest } from "@/shared/auth/utils/get-session-from-request";
+import { UNDO_WINDOW_MS } from "@/shared/domain/undo-window";
 import { DisciplinesController } from "./disciplines.controller";
 import { ExercisesController } from "./exercises.controller";
 import { GoalsController } from "./goals.controller";
@@ -58,6 +59,7 @@ describe("discipline library API", () => {
     },
     scheduledExercise: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
       deleteMany: vi.fn(),
     },
     dogGoal: { findFirst: vi.fn() },
@@ -89,6 +91,7 @@ describe("discipline library API", () => {
       user: { id: "user-a", role: "user", emailVerified: true },
     } as NonNullable<Awaited<ReturnType<typeof getSessionFromRequest>>>);
     prisma.$transaction.mockImplementation(async (action) => action(prisma));
+    prisma.scheduledExercise.findMany.mockResolvedValue([]);
   });
 
   afterAll(async () => {
@@ -420,8 +423,15 @@ describe("discipline library API", () => {
     expect(prisma.discipline.deleteMany).not.toHaveBeenCalled();
   });
 
-  it("deletes an untrained exercise with its not yet trained plans", async () => {
-    prisma.scheduledExercise.findFirst.mockResolvedValue(null);
+  it("deletes an untrained exercise with its plans and expired undos", async () => {
+    const expired = new Date(Date.now() - UNDO_WINDOW_MS - 1000);
+    prisma.scheduledExercise.findMany.mockResolvedValue([
+      {
+        id: "s-expired",
+        deletedAt: expired,
+        undoState: { completedAt: expired.toISOString() },
+      },
+    ]);
     prisma.exercise.deleteMany.mockResolvedValue({ count: 1 });
 
     const response = await request("DELETE", "/exercises/e1");
@@ -431,9 +441,29 @@ describe("discipline library API", () => {
       where: {
         exercise: { id: "e1", goal: { discipline: { userId: "user-a" } } },
         NOT: trainingHistory,
+        OR: [{ undoToken: null }, { id: { in: ["s-expired"] } }],
       },
     });
     expect(prisma.exercise.deleteMany).toHaveBeenCalled();
+  });
+
+  it("refuses to delete an exercise whose result can still be undone", async () => {
+    prisma.scheduledExercise.findMany.mockResolvedValue([
+      {
+        id: "s-cleared",
+        deletedAt: null,
+        undoState: {
+          completedAt: "2026-12-01T08:00:00.000Z",
+          undoneAt: new Date().toISOString(),
+        },
+      },
+    ]);
+
+    const response = await request("DELETE", "/exercises/e1");
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "hasHistory" });
+    expect(prisma.scheduledExercise.deleteMany).not.toHaveBeenCalled();
   });
 
   it("refuses to delete a goal a dog has completed", async () => {
