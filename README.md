@@ -107,6 +107,19 @@ pnpm dev:down                      # stop the database container
 pnpm docs:heroui                   # download HeroUI docs for AI agents (answer y at the React warning)
 ```
 
+## PostgreSQL integration tests
+
+CI applies migrations before Vitest. To run the PostgreSQL suite locally, set
+`DATABASE_URL` to a test database and run:
+
+```shell
+pnpm backend migrate
+pnpm test --project backend postgres.integration.spec.ts
+```
+
+The suite creates and cleans up its own fixtures. It skips when `DATABASE_URL`
+is unset. See the [PostgreSQL concurrency ADR](docs/adr/0001-postgres-concurrency.md).
+
 ## Browser tests
 
 Install Chromium once with `pnpm exec playwright install chromium`, then run

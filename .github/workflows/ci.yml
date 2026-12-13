@@ -70,6 +70,9 @@ jobs:
       - name: Type-check
         run: pnpm ts
 
+      - name: Apply database migrations
+        run: pnpm backend migrate
+
       - name: Test
         run: pnpm test
 
@@ -79,10 +82,8 @@ jobs:
       - name: Build frontend
         run: pnpm frontend build
 
-      - name: Prepare end-to-end database
-        run: |
-          pnpm backend migrate
-          pnpm backend seed
+      - name: Seed end-to-end database
+        run: pnpm backend seed
 
       - name: End-to-end tests
         run: pnpm test:e2e
