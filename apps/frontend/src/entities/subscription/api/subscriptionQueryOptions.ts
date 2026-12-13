@@ -7,7 +7,10 @@ import {
   archivedDogsQueryOptions,
   dogsQueryOptions,
 } from "@/entities/dog/api/dogsQueryOptions";
-import { eventsKey } from "@/entities/event/api/eventsQueryOptions";
+import {
+  eventsKey,
+  planningExercisesKey,
+} from "@/entities/event/api/eventsQueryOptions";
 import { api } from "@/lib/api-client";
 
 export const subscriptionSchema = z.object({
@@ -94,7 +97,7 @@ export const dogChoicesQueryOptions = (userId: string | undefined) =>
 
 /**
  * After any subscription change: store the new state and refetch what the
- * plan gates — dogs, plans and stats, goal statuses, videos and dog choices.
+ * plan gates — dogs, plans, planning and stats, goal statuses, videos and dog choices.
  */
 export async function applySubscription(
   client: QueryClient,
@@ -110,6 +113,7 @@ export async function applySubscription(
     archivedDogsQueryOptions(userId).queryKey,
     dogProfileKey(userId),
     eventsKey(userId),
+    planningExercisesKey(userId),
     disciplinesKey(userId),
     dogChoicesQueryOptions(userId).queryKey,
     ["sessionVideos", userId],
