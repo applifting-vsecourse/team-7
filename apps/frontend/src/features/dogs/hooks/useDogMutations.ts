@@ -20,9 +20,9 @@ export function useUpdateDog(dogId: string) {
 }
 
 export function useArchiveDog(dogId: string) {
-  return useDogProfileMutation(() => archiveDog(dogId), DOG_LIFECYCLE, dogId);
+  return useDogProfileMutation(() => archiveDog(dogId), DOG_LIFECYCLE);
 }
 
 export function useDeleteDog(dogId: string) {
-  return useDogProfileMutation(() => deleteDog(dogId), DOG_LIFECYCLE, dogId);
+  return useDogProfileMutation(() => deleteDog(dogId), DOG_LIFECYCLE);
 }

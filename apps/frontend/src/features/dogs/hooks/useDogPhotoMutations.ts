@@ -9,22 +9,23 @@ import type { DogPhoto } from "@/features/dogs/api/dogPhotos";
 
 import { invalidateDogQueries } from "./useDogProfileMutation";
 
-function useRefreshDogs() {
+function useRefreshDogs(dogId: string) {
   const { user } = useSession();
   const client = useQueryClient();
   return () => {
     // The calendar shows the avatar too; it refreshes in the background.
     void invalidateDogQueries(client, user?.id, ["events"]);
-    return invalidateDogQueries(client, user?.id, [
-      "dog",
-      "dogs",
-      "dogChoices",
-    ]);
+    return invalidateDogQueries(
+      client,
+      user?.id,
+      ["dog", "dogs", "dogChoices"],
+      dogId,
+    );
   };
 }
 
 export function useUpdateDogPhoto(dogId: string, onSaved: () => void) {
-  const refresh = useRefreshDogs();
+  const refresh = useRefreshDogs(dogId);
   return useMutation({
     mutationFn: (photo: DogPhoto) => updateDogPhoto(dogId, photo),
     onSuccess: async () => {
@@ -35,7 +36,7 @@ export function useUpdateDogPhoto(dogId: string, onSaved: () => void) {
 }
 
 export function useRemoveDogPhoto(dogId: string, onSaved: () => void) {
-  const refresh = useRefreshDogs();
+  const refresh = useRefreshDogs(dogId);
   return useMutation({
     mutationFn: () => removeDogPhoto(dogId),
     onSuccess: async () => {
