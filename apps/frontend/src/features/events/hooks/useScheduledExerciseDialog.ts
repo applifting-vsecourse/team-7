@@ -40,7 +40,8 @@ export function useScheduledExerciseDialog({
   const [videosBusy, setVideosBusy] = useState(false);
   const result = useScheduledExerciseResult(event, initialMeasurement);
   const actions = useScheduledEventActions(event.id, (action) => {
-    if (action !== "reschedule") result.discardDraft();
+    // A deleted training may come back with Undo; its draft's base decides then.
+    if (action === "saveResult" || action === "reopen") result.discardDraft();
     // Moving a training leaves its result, e.g. the clicker's attempts, unsaved.
     if (action !== "reschedule") onSaved?.();
     onClose();
