@@ -404,7 +404,8 @@
       },
       "irreversible": "This can't be undone.",
       "confirm": "Delete",
-      "error": "Deleting failed. Please try again."
+      "error": "Deleting failed. Please try again.",
+      "hasHistory": "This can't be deleted because it already has training history. Training results and videos stay saved."
     },
     "discardDialog": {
       "title": "Discard unsaved changes?",

@@ -14,6 +14,7 @@ import { transitionName } from "@/lib/utils";
 
 import { useDialogState } from "@/features/disciplines/hooks/useDialogState";
 import { useDeleteDiscipline } from "@/features/disciplines/hooks/useLibraryMutations";
+import { hasHistory } from "@/features/disciplines/lib/hasHistory";
 
 import { AssignDogDialog } from "./AssignDogDialog";
 import { DisciplineDialog } from "./DisciplineDialog";
@@ -177,6 +178,11 @@ export function DisciplineContent({
         affectedDogCount={discipline.dogCount}
         isPending={remove.isPending}
         isError={remove.isError}
+        errorMessage={
+          hasHistory(remove.error)
+            ? t(($) => $.disciplines.deleteDialog.hasHistory)
+            : undefined
+        }
         onConfirm={() =>
           remove.mutate(discipline.id, {
             onSuccess: () => {

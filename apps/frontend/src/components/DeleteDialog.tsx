@@ -18,6 +18,8 @@ type DeleteDialogProps = {
   showIrreversible?: boolean;
   isPending: boolean;
   isError: boolean;
+  // Replaces the generic "try again" error, e.g. for a refusal with a reason.
+  errorMessage?: string;
   onConfirm: () => void;
   isDestructive?: boolean;
 };
@@ -32,6 +34,7 @@ export function DeleteDialog({
   cancelLabel,
   isPending,
   isError,
+  errorMessage,
   onConfirm,
   isDestructive = true,
   showIrreversible = isDestructive,
@@ -72,7 +75,7 @@ export function DeleteDialog({
             </p>
             {isError ? (
               <p role="alert" className="text-sm text-danger">
-                {t(($) => $.disciplines.deleteDialog.error)}
+                {errorMessage ?? t(($) => $.disciplines.deleteDialog.error)}
               </p>
             ) : null}
           </AlertDialog.Body>
