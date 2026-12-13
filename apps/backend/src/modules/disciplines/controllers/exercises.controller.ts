@@ -12,6 +12,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCookieAuth,
   ApiNoContentResponse,
   ApiNotFoundResponse,
@@ -61,6 +62,9 @@ export class ExercisesController {
   @ApiOperation({ summary: "Delete an exercise and its dog picks" })
   @ApiNoContentResponse({ description: "Exercise deleted" })
   @ApiNotFoundResponse({ description: "Exercise not found" })
+  @ApiConflictResponse({
+    description: "Training history exists (code hasHistory); nothing deleted",
+  })
   deleteExercise(
     @User() user: Identity,
     @Param("id") id: string,

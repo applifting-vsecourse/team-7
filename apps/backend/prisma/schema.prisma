@@ -346,7 +346,8 @@ model ScheduledExercise {
   dogId String
   dog Dog @relation(fields: [dogId], references: [id], onDelete: Cascade)
   exerciseId String?
-  exercise Exercise? @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  // Restrict keeps training history (#155); the library deletes unused sessions first.
+  exercise Exercise? @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
   startsAt DateTime
   durationMinutes Int
   rating Int?

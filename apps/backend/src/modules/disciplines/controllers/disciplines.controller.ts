@@ -14,6 +14,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCookieAuth,
   ApiNoContentResponse,
   ApiNotFoundResponse,
@@ -111,6 +112,9 @@ export class DisciplinesController {
   })
   @ApiNoContentResponse({ description: "Discipline deleted" })
   @ApiNotFoundResponse({ description: "Discipline not found" })
+  @ApiConflictResponse({
+    description: "Training history exists (code hasHistory); nothing deleted",
+  })
   deleteDiscipline(
     @User() user: Identity,
     @Param("id") id: string,

@@ -72,6 +72,9 @@ export class GoalsController {
   @ApiOperation({ summary: "Delete a goal with its exercises and dog picks" })
   @ApiNoContentResponse({ description: "Goal deleted" })
   @ApiNotFoundResponse({ description: "Goal not found" })
+  @ApiConflictResponse({
+    description: "Training history exists (code hasHistory); nothing deleted",
+  })
   deleteGoal(@User() user: Identity, @Param("id") id: string): Promise<void> {
     return this.disciplines.deleteGoal(user.id, id);
   }
