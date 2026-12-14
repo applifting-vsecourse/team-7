@@ -64,3 +64,7 @@ export const hasHistory = () =>
 // scheduled_exercise.exerciseId restricts deletes: the database backstop.
 export const isForeignKeyViolation = (error: unknown) =>
   (error as { code?: unknown } | null)?.code === "P2003";
+
+// The delete transaction ran out of time waiting for a lock.
+export const isTransactionTimeout = (error: unknown) =>
+  (error as { code?: unknown } | null)?.code === "P2028";

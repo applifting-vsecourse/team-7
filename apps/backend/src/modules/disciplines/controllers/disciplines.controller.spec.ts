@@ -561,6 +561,19 @@ describe("discipline library API", () => {
     expect(await response.json()).not.toHaveProperty("code");
   });
 
+  it("asks to retry when the delete times out waiting for a lock", async () => {
+    prisma.$transaction.mockRejectedValue({ code: "P2028" });
+
+    const response = await request("DELETE", "/exercises/e1");
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).not.toHaveProperty("code");
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      maxWait: 5_000,
+      timeout: 15_000,
+    });
+  });
+
   it("adds an exercise to the end of an owned goal", async () => {
     prisma.goal.findFirst.mockResolvedValue({ id: "g1" });
     prisma.exercise.aggregate.mockResolvedValue({ _max: { position: 2 } });

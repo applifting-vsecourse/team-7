@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { visibleVideo } from "@/shared/domain/event-videos";
 import { UNDO_WINDOW_MS } from "@/shared/domain/undo-window";
 import {
   hasHistory,
   isForeignKeyViolation,
+  isTransactionTimeout,
   libraryDelete,
+  trainingHistory,
   type UndoRow,
 } from "./training-history";
 
@@ -70,6 +73,25 @@ describe("library delete", () => {
   it("answers 409 with a code the client can tell apart", () => {
     expect(hasHistory().getStatus()).toBe(409);
     expect(hasHistory().getResponse()).toMatchObject({ code: "hasHistory" });
+  });
+
+  it("finds recorded results and visible videos on sessions not deleted", () => {
+    expect(trainingHistory.OR).toEqual([
+      { deletedAt: null, completedAt: { not: null } },
+      { deletedAt: null, videos: { some: visibleVideo } },
+    ]);
+  });
+
+  it("hides exactly failed videos and ones being deleted", () => {
+    expect(visibleVideo).toEqual({
+      status: { notIn: ["failed", "deleting"] },
+    });
+  });
+
+  it("recognises a transaction that timed out", () => {
+    expect(isTransactionTimeout({ code: "P2028" })).toBe(true);
+    expect(isTransactionTimeout({ code: "P2003" })).toBe(false);
+    expect(isTransactionTimeout(null)).toBe(false);
   });
 
   it("recognises the restricted foreign key", () => {

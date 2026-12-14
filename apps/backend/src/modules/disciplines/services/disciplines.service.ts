@@ -22,6 +22,7 @@ import {
   hasHistory,
   completedGoal,
   isForeignKeyViolation,
+  isTransactionTimeout,
   trainingHistory,
   libraryDelete,
   masteredExercise,
@@ -43,6 +44,11 @@ import {
   subscriptionAccess,
 } from "@/shared/subscription/subscription-access";
 import { optionalText } from "@/shared/utils/optional-text";
+
+// Uploads hold the video admission lock only briefly; wait for it a while.
+const LIBRARY_DELETE_TRANSACTION = { maxWait: 5_000, timeout: 15_000 };
+const changedMeanwhile = () =>
+  new ConflictException("The item changed meanwhile; try again");
 
 /** The exercises (and for a goal or discipline, the goals) a delete takes. */
 type HistoryScope = {
@@ -312,13 +318,16 @@ export class DisciplinesService {
         });
         const { count } = await remove(tx);
         if (count === 0) throw new NotFoundException(notFound);
-      });
+      }, LIBRARY_DELETE_TRANSACTION);
     } catch (error) {
+      // The locks are short-lived; a delete still waiting gives up and asks
+      // the handler to try again.
+      if (isTransactionTimeout(error)) throw changedMeanwhile();
       if (!isForeignKeyViolation(error)) throw error;
       // A plan created meanwhile trips the key too: only history says why.
       if ((await this.findHistory(this.prisma, scope)).hasHistory)
         throw hasHistory();
-      throw new ConflictException("The item changed meanwhile; try again");
+      throw changedMeanwhile();
     }
   }
 
