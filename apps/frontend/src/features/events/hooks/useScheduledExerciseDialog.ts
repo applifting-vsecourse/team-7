@@ -53,7 +53,7 @@ export function useScheduledExerciseDialog({
   const completed = Boolean(event.completedAt);
   const overdue = isBefore(parseISO(event.startsAt), startOfDay(today));
   const close = () => {
-    result.storeDraft();
+    result.syncClickerReview();
     onClose();
   };
   const saveSchedule = (selectedScope: EventScope) => {

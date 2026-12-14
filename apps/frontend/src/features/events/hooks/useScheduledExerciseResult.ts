@@ -58,7 +58,7 @@ export function useScheduledExerciseResult(
     setShownRating(rating);
   }
 
-  const storeDraft = () => {
+  const syncClickerReview = () => {
     const resultDraft = form.getValues();
     // Closing a review after deleting its attempts discards the clicker session.
     const discardClicker = Boolean(initialMeasurement) && !measurement;
@@ -133,7 +133,7 @@ export function useScheduledExerciseResult(
     measurement,
     activeClicker,
     clickerBlocked,
-    storeDraft,
+    syncClickerReview,
     discardDraft: draft.discard,
     startClicker,
     removeMeasurement,
