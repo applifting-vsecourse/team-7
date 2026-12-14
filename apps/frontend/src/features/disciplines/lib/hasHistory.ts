@@ -1,5 +1,5 @@
-import { subscriptionError } from "@/entities/subscription/hooks/subscriptionError";
+import { apiErrorCode } from "@/lib/api-error-code";
 
 /** The API refused a delete because the item has training history (#155). */
 export const hasHistory = (error: unknown) =>
-  subscriptionError(error) === "hasHistory";
+  apiErrorCode(error) === "hasHistory";
