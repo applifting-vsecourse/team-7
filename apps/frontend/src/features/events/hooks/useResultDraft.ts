@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useAtom } from "jotai";
+import { useStore } from "jotai";
 
 import type { ScheduledEvent } from "@/entities/event/api/eventsQueryOptions";
 
@@ -13,22 +13,26 @@ import type { EventResultValues } from "@/features/events/schemas/eventResultSch
 /** Keeps an unsaved result of this user's scheduled exercise once its dialog unmounts. */
 export function useResultDraft(event: ScheduledEvent) {
   const { user } = useSession();
-  const [drafts, setDrafts] = useAtom(resultDraftsAtom);
+  const store = useStore();
   const key = `${user?.id}:${event.id}`;
-  const draft = drafts[key];
   const [base] = useState(() => draftBase(event));
+  // Read once: the form takes it as default values and nothing else re-renders on drafts.
+  const [values] = useState(() => {
+    const draft = store.get(resultDraftsAtom)[key];
+    return draft?.base === base ? draft.values : undefined;
+  });
   const discarded = useRef(false);
   return {
-    values: draft?.base === draftBase(event) ? draft.values : undefined,
-    /** Saved, deleted or reopened: the draft has nothing left to restore. */
+    values,
+    /** Saved or reopened: the draft has nothing left to restore. */
     discard: () => {
       discarded.current = true;
     },
-    keep: (values: EventResultValues) =>
-      setDrafts(({ [key]: _, ...rest }) =>
-        discarded.current || draftBase({ ...event, ...values }) === base
+    keep: (current: EventResultValues) =>
+      store.set(resultDraftsAtom, ({ [key]: _, ...rest }) =>
+        discarded.current || draftBase({ ...event, ...current }) === base
           ? rest
-          : { ...rest, [key]: { values, base } },
+          : { ...rest, [key]: { values: current, base } },
       ),
   };
 }
