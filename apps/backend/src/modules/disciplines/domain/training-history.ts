@@ -12,19 +12,48 @@ export const trainingHistory = {
   ],
 } satisfies Prisma.ScheduledExerciseWhereInput;
 
-/** A deleted session or cleared result is history while its undo can still
- * bring the result back. */
-export const undoKeepsResult = (
-  row: { undoState: unknown; deletedAt: Date | null },
-  now = new Date(),
-) =>
-  (row.undoState as { completedAt?: unknown } | null)?.completedAt != null &&
-  !undoExpired(row.undoState, row.deletedAt, now);
-
 // A dog's recorded goal completion is history of the goal too.
 export const completedGoal = {
   completedAt: { not: null },
 } satisfies Prisma.DogGoalWhereInput;
+
+// So is an exercise a dog mastered.
+export const masteredExercise = {
+  status: "mastered",
+} satisfies Prisma.DogExerciseWhereInput;
+
+/** A session deleted or with its result cleared, still holding the undo. */
+export type UndoRow = {
+  id: string;
+  undoState: unknown;
+  deletedAt: Date | null;
+  hasVideo: boolean;
+};
+
+/**
+ * Decides a library delete. `recorded` is any history found in the database
+ * (a result, a visible video, a completed goal, a mastered exercise). A row
+ * waiting for undo is history while the undo can still bring back its result
+ * or videos; otherwise it goes with the item.
+ */
+export function libraryDelete(
+  recorded: boolean,
+  undoRows: UndoRow[],
+  now = new Date(),
+): { hasHistory: boolean; deletableUndoIds: string[] } {
+  const kept = undoRows.some(
+    (row) =>
+      ((row.undoState as { completedAt?: unknown } | null)?.completedAt !=
+        null ||
+        row.hasVideo) &&
+      !undoExpired(row.undoState, row.deletedAt, now),
+  );
+  const hasHistory = recorded || kept;
+  return {
+    hasHistory,
+    deletableUndoIds: hasHistory ? [] : undoRows.map(({ id }) => id),
+  };
+}
 
 export const hasHistory = () =>
   new ConflictException({

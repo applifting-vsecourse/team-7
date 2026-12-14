@@ -23,8 +23,11 @@ import {
   completedGoal,
   isForeignKeyViolation,
   trainingHistory,
-  undoKeepsResult,
+  libraryDelete,
+  masteredExercise,
 } from "@/modules/disciplines/domain/training-history";
+import { VIDEO_ADMISSION_LOCK } from "@/modules/videos/videos.constants";
+import { visibleVideo } from "@/shared/domain/event-videos";
 import { nextExercisePosition } from "@/shared/domain/exercise-order";
 import { exerciseSteps } from "@/shared/domain/exercise-steps";
 import type {
@@ -35,13 +38,17 @@ import type {
   LibraryGoal,
   LibraryExercise,
 } from "@/shared/domain/library";
-import { subscriptionAccess } from "@/shared/subscription/subscription-access";
+import {
+  lockSubscription,
+  subscriptionAccess,
+} from "@/shared/subscription/subscription-access";
 import { optionalText } from "@/shared/utils/optional-text";
 
 /** The exercises (and for a goal or discipline, the goals) a delete takes. */
 type HistoryScope = {
   exercises: Prisma.ExerciseWhereInput;
   goals?: Prisma.GoalWhereInput;
+  userId: string;
 };
 
 @Injectable()
@@ -127,7 +134,7 @@ export class DisciplinesService {
   deleteDiscipline(userId: string, id: string): Promise<void> {
     const goals = { discipline: { id, userId } };
     return this.deleteKeepingHistory(
-      { exercises: { goal: goals }, goals },
+      { userId, exercises: { goal: goals }, goals },
       (tx) => tx.discipline.deleteMany({ where: { id, userId } }),
       "Discipline not found",
     );
@@ -177,7 +184,7 @@ export class DisciplinesService {
   deleteGoal(userId: string, id: string): Promise<void> {
     const goals = { id, discipline: { userId } };
     return this.deleteKeepingHistory(
-      { exercises: { goal: goals }, goals },
+      { userId, exercises: { goal: goals }, goals },
       (tx) => tx.goal.deleteMany({ where: goals }),
       "Goal not found",
     );
@@ -268,7 +275,7 @@ export class DisciplinesService {
   deleteExercise(userId: string, id: string): Promise<void> {
     const where = { id, goal: { discipline: { userId } } };
     return this.deleteKeepingHistory(
-      { exercises: where },
+      { userId, exercises: where },
       (tx) => tx.exercise.deleteMany({ where }),
       "Exercise not found",
     );
@@ -283,16 +290,24 @@ export class DisciplinesService {
   ): Promise<void> {
     try {
       await this.prisma.$transaction(async (tx) => {
-        const { found, undoIds } = await this.findHistory(tx, scope);
+        // Hold off goal and exercise status writes (they take the same
+        // account lock) and video uploads until the delete is decided.
+        await lockSubscription(tx, scope.userId);
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(${VIDEO_ADMISSION_LOCK})::text AS locked`;
+        const { hasHistory: found, deletableUndoIds } = await this.findHistory(
+          tx,
+          scope,
+        );
         if (found) throw hasHistory();
         // Plans not yet trained and expired undos go with the item; their
-        // videos lose the exercise, so the video worker removes them. A row
-        // trained or given an undo meanwhile stays and trips the foreign key.
+        // videos lose the exercise, so the video worker removes them. A
+        // session completed or deleted with undo meanwhile isn't removed
+        // here and trips the foreign key.
         await tx.scheduledExercise.deleteMany({
           where: {
             exercise: scope.exercises,
             NOT: trainingHistory,
-            OR: [{ undoToken: null }, { id: { in: undoIds } }],
+            OR: [{ undoToken: null }, { id: { in: deletableUndoIds } }],
           },
         });
         const { count } = await remove(tx);
@@ -301,7 +316,7 @@ export class DisciplinesService {
     } catch (error) {
       if (!isForeignKeyViolation(error)) throw error;
       // A plan created meanwhile trips the key too: only history says why.
-      if ((await this.findHistory(this.prisma, scope)).found)
+      if ((await this.findHistory(this.prisma, scope)).hasHistory)
         throw hasHistory();
       throw new ConflictException("The item changed meanwhile; try again");
     }
@@ -310,12 +325,8 @@ export class DisciplinesService {
   private async findHistory(
     db: Prisma.TransactionClient,
     { exercises, goals }: HistoryScope,
-  ): Promise<{
-    found: boolean;
-    // Rows waiting for undo; none keeps a result when nothing was found.
-    undoIds: string[];
-  }> {
-    const [session, goal, undos] = await Promise.all([
+  ) {
+    const [session, goal, mastered, undoRows] = await Promise.all([
       db.scheduledExercise.findFirst({
         where: { exercise: exercises, ...trainingHistory },
         select: { id: true },
@@ -326,17 +337,26 @@ export class DisciplinesService {
             select: { dogId: true },
           })
         : null,
+      db.dogExercise.findFirst({
+        where: { exercise: exercises, ...masteredExercise },
+        select: { dogId: true },
+      }),
       db.scheduledExercise.findMany({
         where: { exercise: exercises, undoToken: { not: null } },
-        select: { id: true, undoState: true, deletedAt: true },
+        select: {
+          id: true,
+          undoState: true,
+          deletedAt: true,
+          videos: { where: visibleVideo, select: { id: true }, take: 1 },
+        },
       }),
     ]);
-    const now = new Date();
-    return {
-      found:
-        Boolean(session ?? goal) ||
-        undos.some((row) => undoKeepsResult(row, now)),
-      undoIds: undos.map(({ id }) => id),
-    };
+    return libraryDelete(
+      Boolean(session ?? goal ?? mastered),
+      undoRows.map(({ videos, ...row }) => ({
+        ...row,
+        hasVideo: videos.length > 0,
+      })),
+    );
   }
 }
