@@ -99,8 +99,12 @@ export const test = base.extend<Fixtures>({
       const urls = (await Promise.all(created)).filter(
         (url) => url !== undefined,
       );
-      // Cascades remove this test's goals, exercises, assignments and events.
-      for (const url of urls.reverse()) {
+      // Dogs go first: their cascade removes the trainings, so a library
+      // discipline with history (409 otherwise) becomes deletable.
+      urls.sort(
+        (a, b) => Number(b.includes("/dogs/")) - Number(a.includes("/dogs/")),
+      );
+      for (const url of urls) {
         const response = await page.request.delete(url);
         expect(
           response.ok(),
