@@ -37,6 +37,7 @@ describe("discipline library API", () => {
   const getSession = vi.mocked(getSessionFromRequest);
   const prisma = {
     $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
     discipline: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
@@ -63,6 +64,7 @@ describe("discipline library API", () => {
       deleteMany: vi.fn(),
     },
     dogGoal: { findFirst: vi.fn() },
+    dogExercise: { findFirst: vi.fn() },
   };
 
   beforeAll(async () => {
@@ -430,6 +432,7 @@ describe("discipline library API", () => {
         id: "s-expired",
         deletedAt: expired,
         undoState: { completedAt: expired.toISOString() },
+        videos: [],
       },
     ]);
     prisma.exercise.deleteMany.mockResolvedValue({ count: 1 });
@@ -445,6 +448,50 @@ describe("discipline library API", () => {
       },
     });
     expect(prisma.exercise.deleteMany).toHaveBeenCalled();
+    // The account lock holds off status writes, the video lock uploads.
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses to delete an exercise a dog mastered", async () => {
+    prisma.dogExercise.findFirst.mockResolvedValue({ dogId: "dog-a" });
+
+    const response = await request("DELETE", "/exercises/e1");
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "hasHistory" });
+    expect(prisma.dogExercise.findFirst).toHaveBeenCalledWith({
+      where: {
+        exercise: { id: "e1", goal: { discipline: { userId: "user-a" } } },
+        status: "mastered",
+      },
+      select: { dogId: true },
+    });
+    expect(prisma.exercise.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses to delete a goal whose exercise a dog mastered", async () => {
+    prisma.dogExercise.findFirst.mockResolvedValue({ dogId: "dog-a" });
+
+    const response = await request("DELETE", "/goals/g1");
+
+    expect(response.status).toBe(409);
+    expect(prisma.goal.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses to delete an exercise whose deleted session's videos can still be undone", async () => {
+    prisma.scheduledExercise.findMany.mockResolvedValue([
+      {
+        id: "s-deleted",
+        deletedAt: new Date(),
+        videos: [{ id: "v1" }],
+        undoState: { completedAt: null, undoneAt: new Date().toISOString() },
+      },
+    ]);
+
+    const response = await request("DELETE", "/exercises/e1");
+
+    expect(response.status).toBe(409);
+    expect(prisma.scheduledExercise.deleteMany).not.toHaveBeenCalled();
   });
 
   it("refuses to delete an exercise whose result can still be undone", async () => {
@@ -452,6 +499,7 @@ describe("discipline library API", () => {
       {
         id: "s-cleared",
         deletedAt: null,
+        videos: [],
         undoState: {
           completedAt: "2026-12-01T08:00:00.000Z",
           undoneAt: new Date().toISOString(),
