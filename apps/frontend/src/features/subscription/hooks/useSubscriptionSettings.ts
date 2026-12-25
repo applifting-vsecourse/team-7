@@ -8,10 +8,13 @@ import {
   subscriptionQueryOptions,
   type SubscriptionAction,
 } from "@/entities/subscription/api/subscriptionQueryOptions";
+import type { Cancellation } from "@/entities/subscription/cancellation";
 
 import { type BillingPeriod } from "@/features/subscription/components/PlanOptions";
 
 import { useUpdateSubscription } from "./useSubscriptionMutations";
+
+const noReason: Cancellation = { reason: null, detail: "" };
 
 export function useSubscriptionSettings(userId: string) {
   const { t } = useTranslation();
@@ -24,6 +27,8 @@ export function useSubscriptionSettings(userId: string) {
   // A declined first payment charges nothing and changes nothing (Figma M11).
   const [declined, setDeclined] = useState(false);
   const [period, setPeriod] = useState<BillingPeriod>("yearly");
+  // Optional answer to "why are you cancelling Plus?" (#196).
+  const [cancellation, setCancellation] = useState<Cancellation>(noReason);
   const mutation = useUpdateSubscription((saved) => {
     void applySubscription(client, userId, saved);
     setDialog(null);
@@ -37,6 +42,7 @@ export function useSubscriptionSettings(userId: string) {
         action,
         billingPeriod:
           action === "pay" || action === "trial" ? period : undefined,
+        cancellation: action === "cancel" ? cancellation : undefined,
       });
     }
   };
@@ -45,6 +51,7 @@ export function useSubscriptionSettings(userId: string) {
     setPeriod(query.data?.billingPeriod ?? "yearly");
     setOutcome("success");
     setDeclined(false);
+    setCancellation(noReason);
     setDialog(next);
   };
   const close = () => {
@@ -64,6 +71,8 @@ export function useSubscriptionSettings(userId: string) {
     declined,
     period,
     setPeriod,
+    cancellation,
+    setCancellation,
     act,
     open,
     close,

@@ -5,12 +5,12 @@ generator client {
   // Prisma 7's modern generator. The client is written into src/ as ordinary
   // generated source instead of being injected into node_modules, so it
   // survives dependency pruning and multi-stage Docker copies.
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  moduleFormat    = "cjs"
   // Partial unique index on scheduled_exercise (#156).
   previewFeatures = ["partialIndexes"]
-  runtime      = "nodejs"
+  runtime         = "nodejs"
 }
 
 datasource db {
@@ -42,24 +42,24 @@ enum DogExerciseStatus {
 }
 
 model Dog {
-  id            String    @id @default(cuid())
-  name          String    @db.Text
-  breed         String?
-  birthDate     DateTime? @db.Date
-  avatar        Bytes?
-  avatarVersion String?
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId        String
-  archivedAt    DateTime?
-  scheduledExercises ScheduledExercise[]
-  exerciseSeries ExerciseSeries[]
-  disciplines   DogDiscipline[]
-  goals         DogGoal[]
-  videos        Video[]
-  shares        DogShare?
+  id                  String              @id @default(cuid())
+  name                String              @db.Text
+  breed               String?
+  birthDate           DateTime?           @db.Date
+  avatar              Bytes?
+  avatarVersion       String?
+  user                User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId              String
+  archivedAt          DateTime?
+  scheduledExercises  ScheduledExercise[]
+  exerciseSeries      ExerciseSeries[]
+  disciplines         DogDiscipline[]
+  goals               DogGoal[]
+  videos              Video[]
+  shares              DogShare?
   activeSubscriptions Subscription[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @default(now()) @updatedAt
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @default(now()) @updatedAt
 
   @@index([userId])
   @@map("dog")
@@ -80,19 +80,19 @@ model DogShare {
 // The handler's library: discipline → goal → exercise. Dogs pick goals and
 // exercises from it individually (DogGoal, DogExercise).
 model Discipline {
-  id          String   @id @default(cuid())
+  id          String          @id @default(cuid())
   name        String
-  description String?  @db.Text
+  description String?         @db.Text
   // Catalog category key (F-63); null = uncategorised.
   category    String?
   // The catalog discipline this one was copied from.
   catalogKey  String?
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId      String
   dogs        DogDiscipline[]
   goals       Goal[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @default(now()) @updatedAt
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @default(now()) @updatedAt
 
   @@unique([userId, catalogKey])
   @@index([userId])
@@ -116,21 +116,21 @@ model Goal {
 }
 
 model Exercise {
-  id        String        @id @default(cuid())
-  name      String
-  procedure String?       @db.Text
+  id                 String              @id @default(cuid())
+  name               String
+  procedure          String?             @db.Text
   // Ordered steps with stable IDs; the free-text procedure stays separate.
-  steps     Json          @default("[]")
-  goal      Goal          @relation(fields: [goalId], references: [id], onDelete: Cascade)
-  goalId    String
+  steps              Json                @default("[]")
+  goal               Goal                @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  goalId             String
   // Display order within the goal, set by the handler. Purely visual: it
   // doesn't affect statuses, scheduling or which exercises are available.
-  position  Int           @default(0)
+  position           Int                 @default(0)
   scheduledExercises ScheduledExercise[]
-  dogs      DogExercise[]
-  videos    Video[]
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @default(now()) @updatedAt
+  dogs               DogExercise[]
+  videos             Video[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @default(now()) @updatedAt
 
   // Target for DogExercise's composite foreign key.
   @@unique([id, goalId])
@@ -151,33 +151,33 @@ enum VideoStatus {
 
 // Keep jobs when their parent is deleted so the worker can remove bucket objects.
 model Video {
-  id           String         @id @default(cuid())
+  id           String             @id @default(cuid())
   // DB check restricts slots to 1..3; a partial unique index reserves each slot
   // per training session while status is not deleting (see video_sessions migration).
   slot         Int
   userId       String
   dogId        String?
-  dog          Dog?           @relation(fields: [dogId], references: [id], onDelete: SetNull)
+  dog          Dog?               @relation(fields: [dogId], references: [id], onDelete: SetNull)
   exerciseId   String?
-  exercise     Exercise?      @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+  exercise     Exercise?          @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
   sessionId    String?
   session      ScheduledExercise? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
-  filePath     String         @unique @map("file_path")
-  outputPath   String         @unique @map("output_path")
-  status       VideoStatus    @default(pending)
-  rawDeletedAt DateTime?      @map("raw_deleted_at")
+  filePath     String             @unique @map("file_path")
+  outputPath   String             @unique @map("output_path")
+  status       VideoStatus        @default(pending)
+  rawDeletedAt DateTime?          @map("raw_deleted_at")
   duration     Float?
   error        String?
-  createdAt    DateTime       @default(now()) @map("created_at")
-  updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @default(now()) @updatedAt @map("updated_at")
 
+  // Created by hand in the video_sessions migration; declared here so Prisma
+  // keeps it now that it compares partial indexes.
+  @@unique([sessionId, slot], map: "video_sessionId_slot_key", where: { status: { not: "deleting" } })
   @@index([status, createdAt])
   @@index([dogId, exerciseId, createdAt])
   @@index([exerciseId])
   @@index([sessionId, createdAt])
-  // Created by hand in the video_sessions migration; declared here so Prisma
-  // keeps it now that it compares partial indexes.
-  @@unique([sessionId, slot], map: "video_sessionId_slot_key", where: { status: { not: "deleting" } })
   @@map("video")
 }
 
@@ -200,13 +200,13 @@ model DogGoal {
 // A dog can only train an exercise of a goal it has: the composite keys tie
 // the row to the dog's DogGoal and to an exercise of that same goal.
 model DogExercise {
-  dogGoal    DogGoal  @relation(fields: [dogId, goalId], references: [dogId, goalId], onDelete: Cascade)
+  dogGoal    DogGoal           @relation(fields: [dogId, goalId], references: [dogId, goalId], onDelete: Cascade)
   dogId      String
   goalId     String
-  exercise   Exercise @relation(fields: [exerciseId, goalId], references: [id, goalId], onDelete: Cascade)
+  exercise   Exercise          @relation(fields: [exerciseId, goalId], references: [id, goalId], onDelete: Cascade)
   exerciseId String
   status     DogExerciseStatus @default(in_progress)
-  createdAt  DateTime @default(now())
+  createdAt  DateTime          @default(now())
 
   @@id([dogId, exerciseId])
   @@index([exerciseId, goalId])
@@ -271,29 +271,30 @@ enum OnboardingStatus {
 }
 
 model User {
-  id            String       @id
-  name          String
-  email         String
-  emailVerified Boolean
-  consentedAt   DateTime?
-  consentVersion String?
-  emailNotificationsEnabled Boolean @default(true)
-  image         String?      @db.Text
-  createdAt     DateTime
-  updatedAt     DateTime
-  sessions      Session[]
-  accounts      Account[]
-  dogs          Dog[]
-  disciplines   Discipline[]
-  pendingEmailChange PendingEmailChange?
-  subscription Subscription?
-  role          UserRole     @default(user)
+  id                        String                     @id
+  name                      String
+  email                     String
+  emailVerified             Boolean
+  consentedAt               DateTime?
+  consentVersion            String?
+  emailNotificationsEnabled Boolean                    @default(true)
+  image                     String?                    @db.Text
+  createdAt                 DateTime
+  updatedAt                 DateTime
+  sessions                  Session[]
+  accounts                  Account[]
+  dogs                      Dog[]
+  disciplines               Discipline[]
+  pendingEmailChange        PendingEmailChange?
+  subscription              Subscription?
+  subscriptionCancellations SubscriptionCancellation[]
+  role                      UserRole                   @default(user)
   // First-login tour (#72). Users who existed before it count as completed.
-  onboardingStatus     OnboardingStatus @default(pending)
+  onboardingStatus          OnboardingStatus           @default(pending)
   // The tour step to resume, e.g. "addDog"; the steps live in the frontend.
-  onboardingStep       String?
+  onboardingStep            String?
   // The "Getting started" card on the overview, hidden by its close button.
-  onboardingCardHidden Boolean          @default(false)
+  onboardingCardHidden      Boolean                    @default(false)
 
   @@unique([email])
   @@map("user")
@@ -302,15 +303,15 @@ model User {
 // The public link contains a random secret; BetterAuth's verification token
 // stays on the server so cancelled links cannot bypass this record.
 model PendingEmailChange {
-  id           String   @id @default(cuid())
-  userId       String   @unique
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  email        String
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email         String
   originalEmail String
-  tokenHash    String   @unique
-  authToken    String   @db.Text
-  callbackUrl  String   @db.Text
-  expiresAt    DateTime
+  tokenHash     String   @unique
+  authToken     String   @db.Text
+  callbackUrl   String   @db.Text
+  expiresAt     DateTime
 
   @@map("pending_email_change")
 }
@@ -338,35 +339,35 @@ enum ScheduledExerciseKind {
 }
 
 model ScheduledExercise {
-  videos Video[]
-  seriesId String?
-  series ExerciseSeries? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
-  id String @id @default(cuid())
-  kind ScheduledExerciseKind @default(exercise)
-  dogId String
-  dog Dog @relation(fields: [dogId], references: [id], onDelete: Cascade)
-  exerciseId String?
+  videos             Video[]
+  seriesId           String?
+  series             ExerciseSeries?       @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  id                 String                @id @default(cuid())
+  kind               ScheduledExerciseKind @default(exercise)
+  dogId              String
+  dog                Dog                   @relation(fields: [dogId], references: [id], onDelete: Cascade)
+  exerciseId         String?
   // Restrict keeps training history (#155); the library deletes unused sessions first.
-  exercise Exercise? @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
-  startsAt DateTime
-  durationMinutes Int
-  rating Int?
+  exercise           Exercise?             @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  startsAt           DateTime
+  durationMinutes    Int
+  rating             Int?
   successfulAttempts Int?
-  totalAttempts Int?
-  elapsedSeconds Int?
-  note String? @db.Text
-  completedAt DateTime?
-  deletedAt DateTime?
-  undoToken String?
-  undoState Json?
-  createdAt DateTime @default(now())
+  totalAttempts      Int?
+  elapsedSeconds     Int?
+  note               String?               @db.Text
+  completedAt        DateTime?
+  deletedAt          DateTime?
+  undoToken          String?
+  undoState          Json?
+  createdAt          DateTime              @default(now())
 
-  @@index([seriesId, startsAt])
-  @@index([dogId, startsAt])
-  @@index([exerciseId])
   // Never the same exercise twice at the same time (#156), planned or
   // completed. Lessons have no exercise and NULLs never collide.
   @@unique([dogId, exerciseId, startsAt], map: "scheduled_exercise_dog_exercise_starts_at_key", where: { deletedAt: null })
+  @@index([seriesId, startsAt])
+  @@index([dogId, startsAt])
+  @@index([exerciseId])
   @@map("scheduled_exercise")
 }
 
@@ -379,37 +380,63 @@ enum BillingPeriod {
 
 // Mock billing only. No payment credentials or real charges.
 model Subscription {
-  userId String @id
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  trialEndsAt DateTime?
-  paidUntil DateTime?
-  cancelled Boolean @default(false)
-  paymentFailed Boolean @default(false)
-  retryAt DateTime?
-  activeDogId String?
-  activeDog Dog? @relation(fields: [activeDogId], references: [id], onDelete: SetNull)
-  billingPeriod BillingPeriod @default(yearly)
+  userId              String        @id
+  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trialEndsAt         DateTime?
+  paidUntil           DateTime?
+  cancelled           Boolean       @default(false)
+  paymentFailed       Boolean       @default(false)
+  retryAt             DateTime?
+  activeDogId         String?
+  activeDog           Dog?          @relation(fields: [activeDogId], references: [id], onDelete: SetNull)
+  billingPeriod       BillingPeriod @default(yearly)
   trialReminderSentAt DateTime?
-  cardLast4 String @default("4242")
+  cardLast4           String        @default("4242")
 
   @@index([activeDogId])
   @@map("subscription")
 }
 
+// Why a handler cancelled Plus (#196). One row per cancellation, so the
+// revenue analytics can count reasons in any period; both fields are optional
+// because cancelling never requires a reason.
+enum CancellationReason {
+  too_expensive
+  free_is_enough
+  training_less
+  missing_feature
+  not_working
+  other
+}
+
+model SubscriptionCancellation {
+  id          String              @id @default(cuid())
+  userId      String
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reason      CancellationReason?
+  // Free text for missing_feature and other only.
+  detail      String?             @db.VarChar(300)
+  cancelledAt DateTime            @default(now())
+
+  @@index([cancelledAt])
+  @@index([userId])
+  @@map("subscription_cancellation")
+}
+
 // Recurrence owns scheduling rules only. Results and media remain on occurrences.
 model ExerciseSeries {
-  id String @id @default(cuid())
-  dogId String
-  dog Dog @relation(fields: [dogId], references: [id], onDelete: Cascade)
-  days Int[]
-  endType String
-  weeks Int
-  until String
-  timeZone String
-  time String
+  id              String              @id @default(cuid())
+  dogId           String
+  dog             Dog                 @relation(fields: [dogId], references: [id], onDelete: Cascade)
+  days            Int[]
+  endType         String
+  weeks           Int
+  until           String
+  timeZone        String
+  time            String
   durationMinutes Int
-  startsAt DateTime
-  occurrences ScheduledExercise[]
+  startsAt        DateTime
+  occurrences     ScheduledExercise[]
 
   @@index([dogId])
   @@map("exercise_series")

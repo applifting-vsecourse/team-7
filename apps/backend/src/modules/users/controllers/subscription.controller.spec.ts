@@ -31,6 +31,7 @@ describe("mock subscriptions API", () => {
     dog: { count: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
     dogGoal: { count: vi.fn(), updateMany: vi.fn() },
     analyticsEvent: { createMany: vi.fn() },
+    subscriptionCancellation: { create: vi.fn() },
     $queryRaw: async () => [],
     $transaction: async (run: (tx: unknown) => unknown): Promise<unknown> =>
       run(prisma),
@@ -344,6 +345,81 @@ describe("mock subscriptions API", () => {
     await act("trial");
     expect(record).toMatchObject({ activeDogId: null });
     expect((await choose("a")).status).toBe(403);
+  });
+
+  describe("cancellation reason", () => {
+    const subscribe = async () => {
+      await act("trial");
+      await act("pay");
+    };
+    const recorded = () =>
+      prisma.subscriptionCancellation.create.mock.calls.map(
+        ([{ data }]) => data,
+      );
+
+    it("records the reason and the detail with the cancellation", async () => {
+      await subscribe();
+      const res = await post({
+        action: "cancel",
+        cancelReason: "missing_feature",
+        cancelDetail: "  Sharing the plan with my trainer  ",
+      });
+
+      expect(res.status).toBe(201);
+      expect((await res.json()).status).toBe("cancelled");
+      expect(recorded()).toEqual([
+        {
+          userId: "owner",
+          reason: "missing_feature",
+          detail: "Sharing the plan with my trainer",
+        },
+      ]);
+    });
+
+    it("cancels without a reason and still records the cancellation", async () => {
+      await subscribe();
+
+      expect((await act("cancel")).status).toBe("cancelled");
+      expect(recorded()).toEqual([
+        { userId: "owner", reason: null, detail: null },
+      ]);
+    });
+
+    it("drops a blank detail instead of storing an empty string", async () => {
+      await subscribe();
+      await post({
+        action: "cancel",
+        cancelReason: "other",
+        cancelDetail: " ",
+      });
+
+      expect(recorded()).toEqual([
+        { userId: "owner", reason: "other", detail: null },
+      ]);
+    });
+
+    it.each([
+      [{ cancelReason: "too_expensive", cancelDetail: "Costs too much" }],
+      [{ cancelDetail: "No reason picked" }],
+      [{ cancelReason: "bored" }],
+      [{ cancelReason: "other", cancelDetail: "x".repeat(301) }],
+    ])(
+      "rejects an invalid reason or detail %o and keeps Plus",
+      async (extra) => {
+        await subscribe();
+
+        expect((await post({ action: "cancel", ...extra })).status).toBe(400);
+        expect(record).toMatchObject({ cancelled: false });
+        expect(prisma.subscriptionCancellation.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it("rejects a reason with any action other than cancel", async () => {
+      expect(
+        (await post({ action: "trial", cancelReason: "too_expensive" })).status,
+      ).toBe(400);
+      expect(record).toBeNull();
+    });
   });
 
   it("rejects invalid actions, another user's ID, and unauthenticated requests", async () => {
