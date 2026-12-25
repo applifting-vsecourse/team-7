@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { useSubscriptionSettings } from "@/features/subscription/hooks/useSubscriptionSettings";
 import { subscriptionDate } from "@/features/subscription/lib/subscriptionSettings";
 
+import { CancelReasonFields } from "./CancelReasonFields";
 import { SubscriptionPaymentFields } from "./SubscriptionPaymentFields";
 import { SubscriptionSaveError } from "./SubscriptionSaveError";
 
@@ -67,6 +68,11 @@ export function SubscriptionSettingsDialog({ paidUntil, ...settings }: Props) {
                   <li>{t(($) => $.subscription.cancelVideos)}</li>
                 </ul>
                 <p>{t(($) => $.subscription.nothingDeleted)}</p>
+                <CancelReasonFields
+                  value={settings.cancellation}
+                  onChange={settings.setCancellation}
+                  isDisabled={pending}
+                />
               </>
             ) : (
               <SubscriptionPaymentFields {...settings} />

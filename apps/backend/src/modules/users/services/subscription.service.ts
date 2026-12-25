@@ -5,9 +5,11 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import type { AnalyticsEventType, Prisma } from "@/generated/prisma/client";
-import type {
-  SubscriptionAction,
-  SubscriptionStatus,
+import {
+  reasonsWithDetail,
+  type CancellationReason,
+  type SubscriptionAction,
+  type SubscriptionStatus,
 } from "@/modules/users/domain/subscription";
 import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import {
@@ -31,6 +33,30 @@ const analyticsTypes: Partial<Record<SubscriptionAction, AnalyticsEventType>> =
     cancel: "subscription_cancelled",
     resume: "subscription_resumed",
   };
+
+type CancellationInput = { reason?: CancellationReason; detail?: string };
+
+/**
+ * The row recorded with a cancellation (#196), or null for other actions.
+ * Reason and detail are optional; only cancelling takes them, and only
+ * missing_feature and other take a detail.
+ */
+function cancellationRecord(
+  action: SubscriptionAction,
+  { reason, detail }: CancellationInput,
+) {
+  const text = detail?.trim() || null;
+  if (action !== "cancel") {
+    if (reason || text) {
+      throw new BadRequestException("Only cancelling takes a reason");
+    }
+    return null;
+  }
+  if (text && !(reason && reasonsWithDetail.includes(reason))) {
+    throw new BadRequestException("This reason takes no detail");
+  }
+  return { reason: reason ?? null, detail: text };
+}
 
 @Injectable()
 export class SubscriptionService {
@@ -96,7 +122,9 @@ export class SubscriptionService {
     userId: string,
     action: SubscriptionAction,
     billingPeriod?: "yearly" | "monthly",
+    cancellation: CancellationInput = {},
   ) {
+    const cancellationData = cancellationRecord(action, cancellation);
     await this.prisma.$transaction(async (tx) => {
       await lockSubscription(tx, userId);
       const current = await this.get(userId, tx);
@@ -196,6 +224,11 @@ export class SubscriptionService {
             : {}),
         },
       });
+      if (cancellationData) {
+        await tx.subscriptionCancellation.create({
+          data: { userId, ...cancellationData },
+        });
+      }
       const analyticsType = analyticsTypes[action];
       if (analyticsType) await recordAnalyticsEvent(tx, userId, analyticsType);
     });

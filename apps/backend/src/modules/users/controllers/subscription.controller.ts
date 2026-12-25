@@ -81,6 +81,9 @@ export class SubscriptionController {
     @User() user: Identity,
     @Body() body: SubscriptionActionDto,
   ): Promise<SubscriptionDto> {
-    return this.subscriptions.update(user.id, body.action, body.billingPeriod);
+    return this.subscriptions.update(user.id, body.action, body.billingPeriod, {
+      reason: body.cancelReason,
+      detail: body.cancelDetail,
+    });
   }
 }

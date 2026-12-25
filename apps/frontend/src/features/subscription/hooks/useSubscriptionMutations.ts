@@ -6,6 +6,7 @@ import {
   type Subscription,
   type SubscriptionAction,
 } from "@/entities/subscription/api/subscriptionQueryOptions";
+import type { Cancellation } from "@/entities/subscription/cancellation";
 
 type OnSaved = (saved: Subscription) => void | Promise<void>;
 
@@ -14,10 +15,12 @@ export function useUpdateSubscription(onSaved: OnSaved) {
     mutationFn: ({
       action,
       billingPeriod,
+      cancellation,
     }: {
       action: SubscriptionAction;
       billingPeriod?: Subscription["billingPeriod"];
-    }) => updateSubscription(action, billingPeriod),
+      cancellation?: Cancellation;
+    }) => updateSubscription(action, billingPeriod, cancellation),
     onSuccess: onSaved,
   });
 }

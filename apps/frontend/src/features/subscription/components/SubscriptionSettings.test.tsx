@@ -159,6 +159,114 @@ describe("subscription settings", () => {
     });
   });
 
+  describe("cancellation reason", () => {
+    const openCancel = async () => {
+      state.data = {
+        ...state.data,
+        status: "active",
+        paidUntil: "2027-12-01T00:00:00.000Z",
+      };
+      const { user } = setup();
+      await user.click(
+        await screen.findByRole("button", { name: "Cancel subscription" }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      const confirm = () =>
+        user.click(
+          within(dialog).getByRole("button", { name: "Cancel subscription" }),
+        );
+      return { user, dialog, confirm };
+    };
+
+    it("cancels without a reason", async () => {
+      const { dialog, confirm } = await openCancel();
+
+      expect(
+        within(dialog).getByRole("radiogroup", {
+          name: "Why are you cancelling Plus? (optional)",
+        }),
+      ).toBeVisible();
+      await confirm();
+
+      await waitFor(() =>
+        expect(state.save).toHaveBeenLastCalledWith({ action: "cancel" }),
+      );
+    });
+
+    it("sends the missing feature the handler typed", async () => {
+      const { user, dialog, confirm } = await openCancel();
+
+      await user.click(
+        within(dialog).getByRole("radio", {
+          name: "A feature I need is missing",
+        }),
+      );
+      const feature = within(dialog).getByRole("textbox", {
+        name: "Which feature is missing? (optional)",
+      });
+      await user.type(feature, "Trainer sharing{ArrowLeft}{ArrowRight}");
+      // Arrow keys move the caret in the field, not the picked reason.
+      expect(
+        within(dialog).getByRole("radio", {
+          name: "A feature I need is missing",
+        }),
+      ).toBeChecked();
+      await confirm();
+
+      await waitFor(() =>
+        expect(state.save).toHaveBeenLastCalledWith({
+          action: "cancel",
+          cancelReason: "missing_feature",
+          cancelDetail: "Trainer sharing",
+        }),
+      );
+    });
+
+    it("closes the dialog with Escape while typing a reason", async () => {
+      const { user, dialog } = await openCancel();
+
+      await user.click(
+        within(dialog).getByRole("radio", { name: "Another reason" }),
+      );
+      await user.type(
+        within(dialog).getByRole("textbox", { name: "Tell us why (optional)" }),
+        "abc{Escape}",
+      );
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      expect(state.save).not.toHaveBeenCalled();
+    });
+
+    it("counts the characters of another reason and drops the text when the reason changes", async () => {
+      const { user, dialog, confirm } = await openCancel();
+
+      await user.click(
+        within(dialog).getByRole("radio", { name: "Another reason" }),
+      );
+      await user.type(
+        within(dialog).getByRole("textbox", { name: "Tell us why (optional)" }),
+        "abc",
+      );
+      expect(within(dialog).getByText("3/300")).toBeVisible();
+      await user.click(
+        within(dialog).getByRole("radio", {
+          name: "It's too expensive for me",
+        }),
+      );
+      expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
+      await confirm();
+
+      await waitFor(() =>
+        expect(state.save).toHaveBeenLastCalledWith({
+          action: "cancel",
+          cancelReason: "too_expensive",
+        }),
+      );
+    });
+  });
+
   it("refreshes every plan-gated query after starting Plus from Settings", async () => {
     const { user, client } = setup();
     const planKeys = [dogProfileKey("owner"), eventsKey("owner")];

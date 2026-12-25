@@ -1,8 +1,11 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { IsIn, IsOptional, IsString, MaxLength } from "class-validator";
 import {
+  CANCELLATION_DETAIL_MAX,
+  cancellationReasons,
   subscriptionActions,
   subscriptionStatuses,
+  type CancellationReason,
   type SubscriptionStatus,
   type SubscriptionAction,
 } from "@/modules/users/domain/subscription";
@@ -18,6 +21,24 @@ export class SubscriptionActionDto {
   @IsOptional()
   @IsIn(["yearly", "monthly"])
   billingPeriod?: "yearly" | "monthly";
+  @ApiProperty({
+    required: false,
+    enum: cancellationReasons,
+    description:
+      "Why Plus is cancelled; only with action cancel, never required",
+  })
+  @IsOptional()
+  @IsIn(cancellationReasons)
+  cancelReason?: CancellationReason;
+  @ApiProperty({
+    required: false,
+    maxLength: CANCELLATION_DETAIL_MAX,
+    description: "Free text for the missing_feature and other reasons",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(CANCELLATION_DETAIL_MAX)
+  cancelDetail?: string;
 }
 
 export class ActiveDogDto {

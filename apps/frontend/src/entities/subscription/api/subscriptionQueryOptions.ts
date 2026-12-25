@@ -11,6 +11,10 @@ import {
   eventsKey,
   planningExercisesKey,
 } from "@/entities/event/api/eventsQueryOptions";
+import {
+  cancellationPayload,
+  type Cancellation,
+} from "@/entities/subscription/cancellation";
 import { api } from "@/lib/api-client";
 
 export const subscriptionSchema = z.object({
@@ -57,11 +61,18 @@ export const subscriptionQueryOptions = (userId: string | undefined) =>
 export async function updateSubscription(
   action: SubscriptionAction,
   billingPeriod?: "yearly" | "monthly",
+  cancellation?: Cancellation,
 ) {
   return subscriptionSchema.parse(
     await api
       .post("users/me/subscription", {
-        json: { action, ...(billingPeriod ? { billingPeriod } : {}) },
+        json: {
+          action,
+          ...(billingPeriod ? { billingPeriod } : {}),
+          ...(action === "cancel" && cancellation
+            ? cancellationPayload(cancellation)
+            : {}),
+        },
       })
       .json(),
   );
