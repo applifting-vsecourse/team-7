@@ -104,7 +104,7 @@ export function LandingPlans() {
             terms={
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <p>{t(($) => $.landing.plans.orYearly, planValues)}</p>
-                <Chip color="success" size="sm" variant="soft">
+                <Chip color="success" size="sm" variant="primary">
                   <Chip.Label>
                     {t(($) => $.landing.plans.yearlySaving, planValues)}
                   </Chip.Label>
