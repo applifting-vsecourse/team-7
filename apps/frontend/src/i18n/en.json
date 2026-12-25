@@ -942,7 +942,7 @@
   },
   "subscription": {
     "title": "Subscription",
-    "freeDescription": "Free plan: 1 dog and 2 goals in progress.",
+    "freeDescription": "See how many dogs and goals in progress count toward your Free plan limits.",
     "trialDescription": "Plus trial. Nothing to pay until {{date}}.",
     "activeDescription": "Plus renews automatically.",
     "plan": "Plan",
@@ -1007,7 +1007,12 @@
     "plusName": "Plus",
     "yourPlan": "Your plan",
     "manage": "Manage subscription",
-    "manageDescription": "View your plan, payments and cancellation options on the Subscription page."
+    "manageDescription": "View your plan, payments and cancellation options on the Subscription page.",
+    "limitsReached": "You’ve reached both Free plan limits.",
+    "upgrade": "Upgrade to Plus",
+    "upgradeTrial": "More dogs, unlimited goals, videos and detailed statistics. Try it free for {{trialDays}} days without a payment card.",
+    "upgradeDescription": "More dogs, unlimited goals, videos and detailed statistics.",
+    "photoBenefit": "Dog profile photo"
   },
   "limits": {
     "plan": "Plus plan",

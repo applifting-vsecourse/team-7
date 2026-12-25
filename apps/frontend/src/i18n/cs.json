@@ -942,7 +942,7 @@
   },
   "subscription": {
     "title": "Předplatné",
-    "freeDescription": "Verze Zdarma: 1 pes a 2 rozpracované cíle.",
+    "freeDescription": "Tady vidíte, kolik psů a rozpracovaných cílů využíváte.",
     "trialDescription": "Zkušební doba Plus. Do {{date}} nic neplatíte.",
     "activeDescription": "Plus se obnovuje automaticky.",
     "plan": "Tarif",
@@ -966,7 +966,7 @@
     "resume": "Obnovit předplatné",
     "endsOn": "Plus končí {{date}}",
     "cancelledDescription": "Potom přejdete na verzi Zdarma. Nic se nesmaže.",
-    "paymentFailed": "Platbu se nepodařilo provést",
+    "paymentFailed": "Platba za Plus se nezdařila",
     "paymentDue": "Uhraďte předplatné do {{date}}, nebo se plán přepne na Zdarma.",
     "cancelTitle": "Zrušit předplatné?",
     "cancelIntro": "Plus vám zůstane do {{date}}. Potom přejdete na verzi Zdarma:",
@@ -1007,7 +1007,12 @@
     "plusName": "Plus",
     "yourPlan": "Váš tarif",
     "manage": "Spravovat předplatné",
-    "manageDescription": "Tarif, platby a zrušení najdete na stránce Předplatné."
+    "manageDescription": "Tarif, platby a zrušení najdete na stránce Předplatné.",
+    "limitsReached": "Limity verze Zdarma máte plně využité.",
+    "upgrade": "Přejděte na Plus",
+    "upgradeTrial": "Víc psů, neomezeně cílů, videa a detailní statistiky. {{trialDays}} dní zdarma, bez platební karty.",
+    "upgradeDescription": "Víc psů, neomezeně cílů, videa a detailní statistiky.",
+    "photoBenefit": "Fotka psa v profilu"
   },
   "limits": {
     "plan": "Tarif Plus",

@@ -38,6 +38,7 @@
   --container-breadcrumb-item: 15ch;
   --container-login-form: 400px;
   --container-settings: 560px;
+  --container-payment-alert-copy: 423px;
   /* The shared dog page column (Figma SH4 "Main"). */
   --container-shared: 880px;
   --container-login-block: 900px;
@@ -141,6 +142,10 @@
   --motion-stagger: 0ms;
   --motion-draw: 0ms;
   --motion-tour: 0ms;
+}
+
+@utility alert-danger-soft {
+  @apply bg-danger-soft shadow-none;
 }
 
 /* Hover lift for clickable cards and card-like options. */
