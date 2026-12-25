@@ -13,6 +13,7 @@ import HeroImg from "@/assets/landing-hero.jpg";
 import Layout from "@/components/Layout";
 
 import { DisciplineSamples } from "./DisciplineSamples";
+import { LandingPlans } from "./LandingPlans";
 
 const features = [
   { id: "plan", icon: Hierarchy },
@@ -23,8 +24,8 @@ const features = [
 
 /**
  * Public landing page: a photo-backed intro with the sign-up / sign-in CTAs,
- * samples of the ready-made disciplines, then what the app does, then a closing sign-up prompt for visitors who read
- * to the end.
+ * samples of the ready-made disciplines, then what the app does with a closing sign-up prompt, then the Free and Plus
+ * plans.
  */
 export function LandingPage() {
   const { t } = useTranslation();
@@ -114,6 +115,8 @@ export function LandingPage() {
           </Link>
         </div>
       </section>
+
+      <LandingPlans />
     </Layout>
   );
 }

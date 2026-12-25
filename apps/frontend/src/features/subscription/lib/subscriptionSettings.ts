@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 
 import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
+import { planValues } from "@/entities/subscription/plans";
 
 export function subscriptionDate(value: string | null, language: string) {
   return value
@@ -32,8 +33,8 @@ export function subscriptionSummaryRows(
       free
         ? t(($) => $.subscription.free)
         : s.billingPeriod === "monthly"
-          ? t(($) => $.subscription.plusMonthly)
-          : t(($) => $.subscription.plus),
+          ? t(($) => $.subscription.plusMonthly, planValues)
+          : t(($) => $.subscription.plus, planValues),
     ],
     ...(free
       ? [

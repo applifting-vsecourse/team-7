@@ -1,5 +1,7 @@
 import { Chip, Description, Label, Radio, RadioGroup } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+
+import { planValues } from "@/entities/subscription/plans";
 export type BillingPeriod = "yearly" | "monthly";
 export function PlanOptions({
   value,
@@ -27,8 +29,8 @@ export function PlanOptions({
             value={period}
             aria-label={
               period === "yearly"
-                ? t(($) => $.limits.yearly)
-                : t(($) => $.limits.monthly)
+                ? t(($) => $.limits.yearly, planValues)
+                : t(($) => $.limits.monthly, planValues)
             }
             className="w-full"
           >
@@ -39,18 +41,20 @@ export function PlanOptions({
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <Label>
                   {period === "yearly"
-                    ? t(($) => $.limits.yearly)
-                    : t(($) => $.limits.monthly)}
+                    ? t(($) => $.limits.yearly, planValues)
+                    : t(($) => $.limits.monthly, planValues)}
                 </Label>
                 <Description>
                   {period === "yearly"
-                    ? t(($) => $.limits.yearlyDescription)
-                    : t(($) => $.limits.monthlyDescription)}
+                    ? t(($) => $.limits.yearlyDescription, planValues)
+                    : t(($) => $.limits.monthlyDescription, planValues)}
                 </Description>
               </div>
               {period === "yearly" && (
                 <Chip color="success" size="sm" variant="soft">
-                  <Chip.Label>{t(($) => $.limits.saving)}</Chip.Label>
+                  <Chip.Label>
+                    {t(($) => $.limits.saving, planValues)}
+                  </Chip.Label>
                 </Chip>
               )}
             </Radio.Content>
