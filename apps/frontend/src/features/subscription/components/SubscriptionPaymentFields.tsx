@@ -1,6 +1,8 @@
 import { Alert, Description, Label, Radio, RadioGroup } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
+import { planValues } from "@/entities/subscription/plans";
+
 import type { useSubscriptionSettings } from "@/features/subscription/hooks/useSubscriptionSettings";
 
 import { PlanOptions } from "./PlanOptions";
@@ -37,7 +39,7 @@ export function SubscriptionPaymentFields({
       <p>
         {dialog === "card"
           ? t(($) => $.subscription.mockCardChange)
-          : t(($) => $.subscription.plus)}
+          : t(($) => $.subscription.plus, planValues)}
       </p>
       {dialog === "payment" && (
         <PlanOptions value={period} onChange={setPeriod} isDisabled={pending} />

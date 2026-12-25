@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import { type Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
 import { type PlusOffer } from "@/entities/subscription/atoms/plusOfferAtom";
+import { planValues } from "@/entities/subscription/plans";
 
 import { useUpdateSubscription } from "@/features/subscription/hooks/useSubscriptionMutations";
 
@@ -186,7 +187,7 @@ export function PlusOfferDialog({
             ) : (
               <p className="text-sm leading-6 text-muted">
                 {trialAvailable
-                  ? t(($) => $.limits.trialTerms)
+                  ? t(($) => $.limits.trialTerms, planValues)
                   : t(($) => $.limits.renewalTerms)}
               </p>
             )}
@@ -223,7 +224,7 @@ export function PlusOfferDialog({
               {checkout
                 ? t(($) => $.subscription.confirmMock)
                 : trialAvailable
-                  ? t(($) => $.limits.startTrial)
+                  ? t(($) => $.limits.startTrial, planValues)
                   : t(($) => $.limits.continuePayment)}
             </Button>
           </Modal.Footer>
