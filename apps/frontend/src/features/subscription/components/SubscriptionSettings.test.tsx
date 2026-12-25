@@ -222,7 +222,7 @@ describe("subscription settings", () => {
       );
     });
 
-    it("closes the dialog with Escape while typing a reason", async () => {
+    it("keeps the picked reason and the text when Escape closes the dialog", async () => {
       const { user, dialog } = await openCancel();
 
       await user.click(
@@ -237,6 +237,64 @@ describe("subscription settings", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
       );
       expect(state.save).not.toHaveBeenCalled();
+
+      await user.click(
+        screen.getByRole("button", { name: "Cancel subscription" }),
+      );
+      const reopened = within(await screen.findByRole("dialog"));
+      expect(
+        reopened.getByRole("radio", { name: "Another reason" }),
+      ).toBeChecked();
+      expect(
+        reopened.getByRole("textbox", { name: "Tell us why (optional)" }),
+      ).toHaveValue("abc");
+    });
+
+    it("starts with an empty answer after a successful cancellation", async () => {
+      const { user, dialog, confirm } = await openCancel();
+      await user.click(
+        within(dialog).getByRole("radio", { name: "Another reason" }),
+      );
+      await confirm();
+      await user.click(
+        await screen.findByRole("button", { name: "Resume subscription" }),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Cancel subscription" }),
+      );
+
+      const reopened = within(await screen.findByRole("dialog"));
+      for (const radio of reopened.getAllByRole("radio")) {
+        expect(radio).not.toBeChecked();
+      }
+    });
+
+    it("clears the reason and the text, then cancels without them", async () => {
+      const { user, dialog, confirm } = await openCancel();
+      const clear = { name: "Clear answer" };
+      expect(
+        within(dialog).queryByRole("button", clear),
+      ).not.toBeInTheDocument();
+
+      await user.click(
+        within(dialog).getByRole("radio", { name: "Another reason" }),
+      );
+      await user.type(
+        within(dialog).getByRole("textbox", { name: "Tell us why (optional)" }),
+        "abc",
+      );
+      await user.click(within(dialog).getByRole("button", clear));
+
+      const radios = within(dialog).getAllByRole("radio");
+      for (const radio of radios) expect(radio).not.toBeChecked();
+      expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
+      // The button is gone, so focus moves back to the question.
+      expect(radios[0]).toHaveFocus();
+      await confirm();
+
+      await waitFor(() =>
+        expect(state.save).toHaveBeenLastCalledWith({ action: "cancel" }),
+      );
     });
 
     it("counts the characters of another reason and drops the text when the reason changes", async () => {

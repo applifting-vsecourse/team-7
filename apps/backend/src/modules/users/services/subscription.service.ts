@@ -37,7 +37,7 @@ const analyticsTypes: Partial<Record<SubscriptionAction, AnalyticsEventType>> =
 type CancellationInput = { reason?: CancellationReason; detail?: string };
 
 /**
- * The row recorded with a cancellation (#196), or null for other actions.
+ * The answer recorded with a cancellation (#196), or null for other actions.
  * Reason and detail are optional; only cancelling takes them, and only
  * missing_feature and other take a detail.
  */
@@ -226,7 +226,15 @@ export class SubscriptionService {
       });
       if (cancellationData) {
         await tx.subscriptionCancellation.create({
-          data: { userId, ...cancellationData },
+          data: {
+            reason: cancellationData.reason,
+            // The reason stays anonymous; only the text belongs to the account.
+            ...(cancellationData.detail
+              ? {
+                  detail: { create: { userId, text: cancellationData.detail } },
+                }
+              : {}),
+          },
         });
       }
       const analyticsType = analyticsTypes[action];

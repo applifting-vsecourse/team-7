@@ -369,9 +369,13 @@ describe("mock subscriptions API", () => {
       expect((await res.json()).status).toBe("cancelled");
       expect(recorded()).toEqual([
         {
-          userId: "owner",
           reason: "missing_feature",
-          detail: "Sharing the plan with my trainer",
+          detail: {
+            create: {
+              userId: "owner",
+              text: "Sharing the plan with my trainer",
+            },
+          },
         },
       ]);
     });
@@ -380,9 +384,7 @@ describe("mock subscriptions API", () => {
       await subscribe();
 
       expect((await act("cancel")).status).toBe("cancelled");
-      expect(recorded()).toEqual([
-        { userId: "owner", reason: null, detail: null },
-      ]);
+      expect(recorded()).toEqual([{ reason: null }]);
     });
 
     it("drops a blank detail instead of storing an empty string", async () => {
@@ -393,9 +395,7 @@ describe("mock subscriptions API", () => {
         cancelDetail: " ",
       });
 
-      expect(recorded()).toEqual([
-        { userId: "owner", reason: "other", detail: null },
-      ]);
+      expect(recorded()).toEqual([{ reason: "other" }]);
     });
 
     it.each([
