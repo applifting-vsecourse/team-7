@@ -7,7 +7,7 @@ import {
   Container,
   Heading,
   Html,
-  Img,
+  Hr,
   Preview,
   Row,
   Section,
@@ -48,16 +48,21 @@ export function PaymentReceipt({
   const details = [
     [t("plan"), t(billingPeriod)],
     [t("period"), format.formatRange(new Date(from), new Date(through))],
-    [t("amount"), t("price", { amount: amountCzk })],
     [t("paid"), format.format(new Date(date))],
     [t("card"), `Visa •••• ${cardLast4}`],
     [t("number"), `TL-${date.slice(0, 4)}-${String(id).padStart(6, "0")}`],
   ];
-  const paragraph = { fontSize: 16, lineHeight: "28px", margin: "12px 0" };
+  const message = t("message", { date: format.format(new Date(through)) });
+  const paragraph = { fontSize: 16, lineHeight: "26px", margin: 0 };
+  const divider = {
+    border: "none",
+    borderTop: `1px solid ${theme.border}`,
+    margin: "16px 0",
+  };
   return (
     <Html lang={language}>
       <EmailHead />
-      <Preview>{t("subject")}</Preview>
+      <Preview>{message}</Preview>
       <Body
         style={{
           margin: 0,
@@ -68,81 +73,95 @@ export function PaymentReceipt({
       >
         <Container
           className="receipt"
-          style={{ maxWidth: 600, padding: 32, margin: "0 auto" }}
+          style={{ maxWidth: 624, padding: 32, margin: "0 auto" }}
         >
           <Text
             style={{
               fontFamily: theme.fontLogo,
-              fontSize: 30,
+              fontSize: 32,
               lineHeight: "40px",
+              letterSpacing: "-0.5px",
               margin: "0 0 24px",
             }}
           >
-            <Img
-              src={new URL("/email/trainloop.svg", url).href}
-              alt=""
-              width="40"
-              height="40"
-              style={{
-                display: "inline-block",
-                verticalAlign: "middle",
-                marginRight: 8,
-              }}
-            />
             TrainLoop
           </Text>
           <Section
             className="receipt-content"
             style={{
               backgroundColor: theme.surface,
-              padding: 32,
               borderRadius: 24,
+              padding: 32,
             }}
           >
-            <Img
-              src={new URL("/email/paid.svg", url).href}
-              alt=""
-              width="24"
-              height="24"
+            <span
               style={{
-                padding: 12,
-                borderRadius: 24,
+                display: "inline-block",
+                fontSize: 14,
+                fontWeight: 500,
+                lineHeight: "20px",
+                padding: "2px 10px",
+                borderRadius: theme.radius,
+                color: theme.successSoftForeground,
                 backgroundColor: theme.successSoft,
               }}
-            />
-            <Heading
-              as="h1"
-              style={{ fontSize: 30, lineHeight: "36px", margin: "12px 0" }}
             >
               {t("title")}
-            </Heading>
-            <Text style={paragraph}>{t("greeting")}</Text>
-            <Text style={paragraph}>
-              {t("message", { date: format.format(new Date(through)) })}
-            </Text>
-            <Section style={{ margin: "24px 0" }}>
-              {details.map(([label, value]) => (
-                <Row key={label} style={{ lineHeight: "28px" }}>
-                  <Column style={{ padding: "6px 0" }}>{label}</Column>
-                  <Column align="right" style={{ fontWeight: 500 }}>
-                    {value}
-                  </Column>
-                </Row>
-              ))}
-            </Section>
-            <Button
-              className="email-button"
-              href={url}
+            </span>
+            <Heading
+              as="h1"
               style={{
-                backgroundColor: theme.accent,
-                color: theme.accentForeground,
-                padding: "10px 16px",
-                borderRadius: 24,
-                fontWeight: 500,
+                fontSize: 24,
+                lineHeight: "32px",
+                fontWeight: 600,
+                letterSpacing: "-0.6px",
+                margin: "12px 0 16px",
               }}
             >
-              {t("view")}
-            </Button>
+              {t("subject")}
+            </Heading>
+            <Text style={paragraph}>
+              {t("greeting")}
+              <br />
+              {message}
+            </Text>
+            <Hr style={divider} />
+            {details.map(([label, value]) => (
+              <Row key={label} style={{ fontSize: 14, lineHeight: "24px" }}>
+                <Column
+                  style={{ color: theme.muted, padding: "4px 12px 4px 0" }}
+                >
+                  {label}
+                </Column>
+                <Column align="right" style={{ fontWeight: 500 }}>
+                  {value}
+                </Column>
+              </Row>
+            ))}
+            <Hr style={divider} />
+            <Row style={{ lineHeight: "28px" }}>
+              <Column style={{ fontWeight: 500 }}>{t("amount")}</Column>
+              <Column align="right" style={{ fontSize: 20, fontWeight: 600 }}>
+                {t("price", { amount: amountCzk })}
+              </Column>
+            </Row>
+            <Section style={{ paddingTop: 24 }}>
+              <Button
+                className="email-button"
+                href={url}
+                style={{
+                  backgroundColor: theme.accent,
+                  color: theme.accentForeground,
+                  padding: "12px 24px",
+                  borderRadius: 24,
+                  fontSize: 16,
+                  lineHeight: "24px",
+                  fontWeight: 500,
+                }}
+              >
+                {t("view")}
+              </Button>
+            </Section>
             <Text style={{ ...paragraph, margin: "24px 0 0" }}>
               {t("closing")}
               <br />
@@ -150,7 +169,12 @@ export function PaymentReceipt({
             </Text>
           </Section>
           <Text
-            style={{ fontSize: 14, lineHeight: "24px", margin: "24px 0 0" }}
+            style={{
+              color: theme.muted,
+              fontSize: 14,
+              lineHeight: "24px",
+              margin: "24px 0 0",
+            }}
           >
             {t("footer")}
           </Text>

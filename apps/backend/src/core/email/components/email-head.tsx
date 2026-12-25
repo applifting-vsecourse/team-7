@@ -31,7 +31,7 @@ export const EmailHead = (): React.JSX.Element => (
           }
           @media only screen and (max-width: 600px) {
             .receipt { padding: 32px 16px !important; }
-            .receipt-content > tbody > tr > td { padding: 24px !important; }
+            .receipt-content { padding: 24px 16px !important; }
             .email-content > tbody > tr > td { padding: 32px 24px !important; }
             .email-button { box-sizing: border-box !important; text-align: center !important; width: 100% !important; }
           }
