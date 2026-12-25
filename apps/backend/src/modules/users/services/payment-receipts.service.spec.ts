@@ -68,6 +68,10 @@ describe("payment receipts", () => {
         expect.any(String),
       );
       const html = email.sendEmail.mock.calls[0]![2];
+      expect(html).not.toMatch(
+        /<(?:img|svg|picture)\b|background-image\s*:|data:image\//i,
+      );
+      expect(html).toContain("TrainLoop");
       for (const value of [
         plan,
         amount,
