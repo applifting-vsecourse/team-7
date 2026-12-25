@@ -9,11 +9,9 @@ import { RegistrationPage } from "@/features/auth/components/RegistrationPage";
 
 export const Route = createFileRoute("/signup")({
   component: SignUpPage,
-  validateSearch: z.object({ complete: z.enum(["true"]).optional() }),
+  validateSearch: z.object({ complete: z.literal(true).optional() }),
   loader: async ({ context }) => {
-    const session = await context.queryClient.ensureQueryData(
-      authSessionQueryOptions(),
-    );
+    const session = await context.queryClient.query(authSessionQueryOptions());
     if (!session) return;
     throw redirect({ to: ROUTES.overview });
   },
