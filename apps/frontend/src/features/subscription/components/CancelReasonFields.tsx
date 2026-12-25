@@ -1,29 +1,16 @@
-import { Fragment, type KeyboardEvent } from "react";
-import {
-  Description,
-  Input,
-  Label,
-  Radio,
-  RadioGroup,
-  TextArea,
-  TextField,
-} from "@heroui/react";
+import { Fragment, useRef } from "react";
+import { Button, Label, Radio, RadioGroup } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 import {
-  CANCELLATION_DETAIL_MAX,
   cancellationReasons,
+  noReason,
   reasonLabelKeys,
   type Cancellation,
   type CancellationReason,
 } from "@/entities/subscription/cancellation";
 
-// The radio group moves the selection on arrow keys; the fields sit inside it
-// under their option, so they keep those keys for the caret. Other keys
-// (Escape, Tab) still reach the dialog.
-const keepArrowKeys = (event: KeyboardEvent<HTMLElement>) => {
-  if (event.key.startsWith("Arrow")) event.stopPropagation();
-};
+import { CancelReasonDetail } from "./CancelReasonDetail";
 
 type Props = {
   value: Cancellation;
@@ -37,62 +24,26 @@ type Props = {
  */
 export function CancelReasonFields({ value, onChange, isDisabled }: Props) {
   const { t } = useTranslation();
-  const detail = (reason: CancellationReason) => {
-    const field = {
-      isDisabled,
-      maxLength: CANCELLATION_DETAIL_MAX,
-      value: value.detail,
-      onChange: (text: string) => onChange({ ...value, detail: text }),
-    };
-    if (reason === "missing_feature") {
-      return (
-        <TextField {...field} className="mt-2">
-          <Label>
-            {t(($) => $.subscription.cancelReason.missingFeatureLabel)}
-          </Label>
-          <Input
-            onKeyDown={keepArrowKeys}
-            placeholder={t(
-              ($) => $.subscription.cancelReason.missingFeaturePlaceholder,
-            )}
-          />
-        </TextField>
-      );
-    }
-    if (reason === "other") {
-      return (
-        <TextField {...field} className="mt-2">
-          <Label>{t(($) => $.subscription.cancelReason.otherLabel)}</Label>
-          <TextArea
-            onKeyDown={keepArrowKeys}
-            rows={4}
-            placeholder={t(($) => $.subscription.cancelReason.otherPlaceholder)}
-          />
-          <Description>
-            {t(($) => $.subscription.cancelReason.count, {
-              count: value.detail.length,
-              max: CANCELLATION_DETAIL_MAX,
-            })}
-          </Description>
-        </TextField>
-      );
-    }
-    return null;
+  const groupRef = useRef<HTMLDivElement>(null);
+  const clear = () => {
+    // The button disappears with the answer, so hand its focus to the question.
+    groupRef.current?.querySelector("input")?.focus();
+    onChange(noReason);
   };
 
   return (
-    <RadioGroup
-      value={value.reason}
-      onChange={(reason) =>
-        onChange({ reason: reason as CancellationReason, detail: "" })
-      }
-      isDisabled={isDisabled}
-      className="mt-2"
-    >
-      <Label>{t(($) => $.subscription.cancelReason.label)}</Label>
-      {cancellationReasons.map((reason) => {
-        const field = value.reason === reason ? detail(reason) : null;
-        return (
+    <div className="mt-2 flex flex-col items-start gap-3">
+      <RadioGroup
+        ref={groupRef}
+        value={value.reason}
+        onChange={(reason) =>
+          onChange({ reason: reason as CancellationReason, detail: "" })
+        }
+        isDisabled={isDisabled}
+        className="w-full"
+      >
+        <Label>{t(($) => $.subscription.cancelReason.label)}</Label>
+        {cancellationReasons.map((reason) => (
           <Fragment key={reason}>
             <Radio value={reason}>
               <Radio.Content>
@@ -102,10 +53,27 @@ export function CancelReasonFields({ value, onChange, isDisabled }: Props) {
                 {t(($) => $.subscription.cancelReason[reasonLabelKeys[reason]])}
               </Radio.Content>
             </Radio>
-            {field}
+            {value.reason === reason && (
+              <CancelReasonDetail
+                reason={reason}
+                value={value.detail}
+                onChange={(detail) => onChange({ ...value, detail })}
+                isDisabled={isDisabled}
+              />
+            )}
           </Fragment>
-        );
-      })}
-    </RadioGroup>
+        ))}
+      </RadioGroup>
+      {value.reason && (
+        <Button
+          variant="tertiary"
+          size="sm"
+          isDisabled={isDisabled}
+          onPress={clear}
+        >
+          {t(($) => $.subscription.cancelReason.clear)}
+        </Button>
+      )}
+    </div>
   );
 }

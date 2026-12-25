@@ -13,6 +13,7 @@ import {
 } from "vitest";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { DogsModule } from "@/modules/dogs/dogs.module";
+import { SubscriptionService } from "@/modules/users/services/subscription.service";
 import { analyticsActor } from "@/shared/analytics/analytics-events";
 import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.guard";
 import { FREE_GOAL_LIMIT } from "@/shared/subscription/subscription.constants";
@@ -250,6 +251,63 @@ describe.skipIf(!process.env.DATABASE_URL)(
           where: { id: result.id },
         }),
       ).resolves.toMatchObject({ successfulAttempts: null });
+    });
+
+    it("keeps anonymous cancellation reasons when the account is deleted", async () => {
+      const subscriptions = new SubscriptionService(prisma);
+      const before = await prisma.subscriptionCancellation.findMany({
+        select: { id: true },
+      });
+      // The rows carry no user, so the test finds its own by elimination.
+      const added = { id: { notIn: before.map(({ id }) => id) } };
+      try {
+        await subscriptions.update(userId, "pay");
+        await subscriptions.update(userId, "cancel", undefined, {
+          reason: "missing_feature",
+          detail: "Trainer sharing",
+        });
+        await subscriptions.update(userId, "resume");
+        await subscriptions.update(userId, "cancel");
+        await expect(
+          prisma.subscriptionCancellationDetail.findMany({
+            where: { userId },
+            select: { text: true },
+          }),
+        ).resolves.toEqual([{ text: "Trainer sharing" }]);
+
+        await prisma.user.delete({ where: { id: userId } });
+
+        const kept = await prisma.subscriptionCancellation.findMany({
+          where: added,
+          orderBy: { cancelledAt: "asc" },
+          include: { detail: true },
+        });
+        expect(kept).toEqual([
+          {
+            id: expect.any(String),
+            reason: "missing_feature",
+            cancelledAt: expect.any(Date),
+            detail: null,
+          },
+          {
+            id: expect.any(String),
+            reason: null,
+            cancelledAt: expect.any(Date),
+            detail: null,
+          },
+        ]);
+        // The reasons still add up to the cancellations the analytics count.
+        await expect(
+          prisma.analyticsEvent.count({
+            where: {
+              actorHash: analyticsActor(userId),
+              type: "subscription_cancelled",
+            },
+          }),
+        ).resolves.toBe(kept.length);
+      } finally {
+        await prisma.subscriptionCancellation.deleteMany({ where: added });
+      }
     });
   },
 );

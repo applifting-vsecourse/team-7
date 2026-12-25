@@ -8,13 +8,14 @@ import {
   subscriptionQueryOptions,
   type SubscriptionAction,
 } from "@/entities/subscription/api/subscriptionQueryOptions";
-import type { Cancellation } from "@/entities/subscription/cancellation";
+import {
+  noReason,
+  type Cancellation,
+} from "@/entities/subscription/cancellation";
 
 import { type BillingPeriod } from "@/features/subscription/components/PlanOptions";
 
 import { useUpdateSubscription } from "./useSubscriptionMutations";
-
-const noReason: Cancellation = { reason: null, detail: "" };
 
 export function useSubscriptionSettings(userId: string) {
   const { t } = useTranslation();
@@ -27,11 +28,13 @@ export function useSubscriptionSettings(userId: string) {
   // A declined first payment charges nothing and changes nothing (Figma M11).
   const [declined, setDeclined] = useState(false);
   const [period, setPeriod] = useState<BillingPeriod>("yearly");
-  // Optional answer to "why are you cancelling Plus?" (#196).
+  // Optional answer to "why are you cancelling Plus?" (#196). Closing the
+  // dialog keeps the draft; only a successful cancellation clears it.
   const [cancellation, setCancellation] = useState<Cancellation>(noReason);
   const mutation = useUpdateSubscription((saved) => {
     void applySubscription(client, userId, saved);
     setDialog(null);
+    if (saved.status === "cancelled") setCancellation(noReason);
     if (saved.status !== "pastDue") {
       toast.success(t(($) => $.subscription.saved));
     }
@@ -51,7 +54,6 @@ export function useSubscriptionSettings(userId: string) {
     setPeriod(query.data?.billingPeriod ?? "yearly");
     setOutcome("success");
     setDeclined(false);
-    setCancellation(noReason);
     setDialog(next);
   };
   const close = () => {

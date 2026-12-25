@@ -271,14 +271,14 @@ enum OnboardingStatus {
 }
 
 model User {
-  id                        String                     @id
+  id                        String                           @id
   name                      String
   email                     String
   emailVerified             Boolean
   consentedAt               DateTime?
   consentVersion            String?
-  emailNotificationsEnabled Boolean                    @default(true)
-  image                     String?                    @db.Text
+  emailNotificationsEnabled Boolean                          @default(true)
+  image                     String?                          @db.Text
   createdAt                 DateTime
   updatedAt                 DateTime
   sessions                  Session[]
@@ -287,14 +287,14 @@ model User {
   disciplines               Discipline[]
   pendingEmailChange        PendingEmailChange?
   subscription              Subscription?
-  subscriptionCancellations SubscriptionCancellation[]
-  role                      UserRole                   @default(user)
+  cancellationDetails       SubscriptionCancellationDetail[]
+  role                      UserRole                         @default(user)
   // First-login tour (#72). Users who existed before it count as completed.
-  onboardingStatus          OnboardingStatus           @default(pending)
+  onboardingStatus          OnboardingStatus                 @default(pending)
   // The tour step to resume, e.g. "addDog"; the steps live in the frontend.
   onboardingStep            String?
   // The "Getting started" card on the overview, hidden by its close button.
-  onboardingCardHidden      Boolean                    @default(false)
+  onboardingCardHidden      Boolean                          @default(false)
 
   @@unique([email])
   @@map("user")
@@ -399,7 +399,8 @@ model Subscription {
 
 // Why a handler cancelled Plus (#196). One row per cancellation, so the
 // revenue analytics can count reasons in any period; both fields are optional
-// because cancelling never requires a reason.
+// because cancelling never requires a reason. The row is anonymous, so the
+// counts survive a deleted account; whatever the handler wrote does not.
 enum CancellationReason {
   too_expensive
   free_is_enough
@@ -410,17 +411,26 @@ enum CancellationReason {
 }
 
 model SubscriptionCancellation {
-  id          String              @id @default(cuid())
-  userId      String
-  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String                          @id @default(cuid())
   reason      CancellationReason?
-  // Free text for missing_feature and other only.
-  detail      String?             @db.VarChar(300)
-  cancelledAt DateTime            @default(now())
+  cancelledAt DateTime                        @default(now())
+  detail      SubscriptionCancellationDetail?
 
   @@index([cancelledAt])
-  @@index([userId])
   @@map("subscription_cancellation")
+}
+
+// Free text for missing_feature and other only. The one link between a
+// cancellation and its handler, deleted together with the account.
+model SubscriptionCancellationDetail {
+  cancellationId String                   @id
+  cancellation   SubscriptionCancellation @relation(fields: [cancellationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text           String                   @db.VarChar(300)
+
+  @@index([userId])
+  @@map("subscription_cancellation_detail")
 }
 
 // Recurrence owns scheduling rules only. Results and media remain on occurrences.

@@ -33,6 +33,7 @@ export type Cancellation = {
   reason: CancellationReason | null;
   detail: string;
 };
+export const noReason: Cancellation = { reason: null, detail: "" };
 
 /** The request fields for a cancellation; a detail goes only with its reason. */
 export function cancellationPayload({ reason, detail }: Cancellation) {

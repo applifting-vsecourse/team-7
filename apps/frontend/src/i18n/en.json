@@ -957,7 +957,8 @@
       "missingFeaturePlaceholder": "Sharing the plan with a trainer",
       "otherLabel": "Tell us why (optional)",
       "otherPlaceholder": "We now train with a trainer who runs the plan.",
-      "count": "{{count}}/{{max}}"
+      "count": "{{count}}/{{max}}",
+      "clear": "Clear answer"
     },
     "keepPlus": "Keep Plus",
     "back": "Back",

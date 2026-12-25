@@ -957,7 +957,8 @@
       "missingFeaturePlaceholder": "Sdílení plánu s trenérem",
       "otherLabel": "Napište nám důvod (nepovinné)",
       "otherPlaceholder": "Trénujeme teď s trenérem a plán vede on.",
-      "count": "{{count}}/{{max}}"
+      "count": "{{count}}/{{max}}",
+      "clear": "Vymazat odpověď"
     },
     "keepPlus": "Ponechat Plus",
     "back": "Zpět",
