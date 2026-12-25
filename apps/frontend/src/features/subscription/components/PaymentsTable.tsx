@@ -42,7 +42,11 @@ export function PaymentsTable({
                 </Chip.Label>
               </Chip>
               {!paid && index === 0 && onPay && (
-                <Button size="sm" className="w-full lg:w-auto" onPress={onPay}>
+                <Button
+                  size={compact ? "sm" : "md"}
+                  className="w-full lg:ml-auto lg:w-auto"
+                  onPress={onPay}
+                >
                   {t(($) => $.payments.pay)}
                 </Button>
               )}
