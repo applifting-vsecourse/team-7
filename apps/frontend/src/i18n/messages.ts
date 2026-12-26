@@ -5,6 +5,10 @@ export type TranslationSelector = (resources: typeof en) => string;
 
 // Zod and Error carry strings; derive their keys from checked selectors.
 export const messageSelectors = {
+  cardInvalid: ($) => $.gateway.invalid,
+  cardExpiry: ($) => $.gateway.invalidExpiry,
+  cardCvc: ($) => $.gateway.invalidCvc,
+  recurringRequired: ($) => $.gateway.required,
   consentRequired: ($) => $.auth.consent.errorTitle,
   consentExpired: ($) => $.auth.consent.expired,
   consentFailed: ($) => $.auth.consent.failed,
