@@ -1,6 +1,12 @@
 import { toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { http, HttpResponse } from "msw";
@@ -104,6 +110,31 @@ describe("clicker review dialog", () => {
     expect(await screen.findByText("84 of 84")).toBeInTheDocument();
     expect(store.get(clickerAtom)).toMatchObject({
       view: "review",
+      attempts: Array<boolean>(84).fill(true),
+    });
+  });
+
+  it("keeps the recorded attempts after rescheduling from the review", async () => {
+    server.use(
+      http.patch(endpoint("events/event-a/schedule"), () =>
+        HttpResponse.json(createScheduledExercise()),
+      ),
+    );
+    const { user, store } = setup();
+
+    await user.click(screen.getByRole("button", { name: "Training actions" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Edit schedule" }),
+    );
+    fireEvent.change(screen.getByLabelText("Date"), {
+      target: { value: "2099-02-03" },
+    });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByRole("button", { name: /CLICK/ }),
+    ).toBeInTheDocument();
+    expect(store.get(clickerAtom)).toMatchObject({
       attempts: Array<boolean>(84).fill(true),
     });
   });
