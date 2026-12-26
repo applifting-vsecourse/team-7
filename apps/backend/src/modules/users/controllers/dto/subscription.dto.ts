@@ -104,3 +104,20 @@ export class DogChoiceDto {
   @ApiProperty()
   unfinishedGoals!: number;
 }
+
+export class PaymentDto {
+  @ApiProperty()
+  id!: number;
+  @ApiProperty({ format: "date" })
+  date!: string;
+  @ApiProperty({ format: "date" })
+  from!: string;
+  @ApiProperty({ format: "date" })
+  through!: string;
+  @ApiProperty({ enum: ["monthly", "yearly"] })
+  billingPeriod!: "monthly" | "yearly";
+  @ApiProperty()
+  amountCzk!: number;
+  @ApiProperty()
+  paid!: boolean;
+}

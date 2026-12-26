@@ -68,6 +68,21 @@ describe("subscription boundaries", () => {
     expect(hasPlus(null, now)).toBe(false);
   });
 
+  it("bridges the renewal worker tick only for a pending automatic payment", () => {
+    const now = new Date("2027-01-01T00:00:45Z");
+    const renewing = {
+      paidUntil: new Date("2027-01-01T00:00Z"),
+      trialEndsAt: null,
+      renewalLanguage: "cs",
+      paymentFailed: false,
+      cancelled: false,
+    };
+    expect(hasPlus(renewing, now)).toBe(true);
+    expect(hasPlus({ ...renewing, cancelled: true }, now)).toBe(false);
+    expect(hasPlus({ ...renewing, paymentFailed: true }, now)).toBe(false);
+    expect(hasPlus(renewing, new Date("2027-01-01T00:02Z"))).toBe(false);
+  });
+
   it("requires a durable choice for multiple dogs and rejects access to other dogs", async () => {
     db.dog.findMany.mockResolvedValue([{ id: "a" }, { id: "b" }] as never);
     expect(await subscriptionAccess(db, user.id)).toMatchObject({

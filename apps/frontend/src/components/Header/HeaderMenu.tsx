@@ -3,6 +3,7 @@ import {
   ArrowRightFromSquare,
   ChartColumn,
   Compass,
+  CrownDiamond,
   Gear,
 } from "@gravity-ui/icons";
 import { Avatar, Button, buttonVariants, Dropdown, Label } from "@heroui/react";
@@ -72,6 +73,14 @@ export function HeaderMenu() {
           >
             <Gear className="size-4" />
             <Label>{t(($) => $.navigation.settings)}</Label>
+          </DropdownLink>
+          <DropdownLink
+            id="subscription"
+            to={ROUTES.subscription}
+            textValue={t(($) => $.subscription.title)}
+          >
+            <CrownDiamond className="size-4" aria-hidden="true" />
+            <Label>{t(($) => $.subscription.title)}</Label>
           </DropdownLink>
           {user.role === "admin" ? (
             <DropdownLink

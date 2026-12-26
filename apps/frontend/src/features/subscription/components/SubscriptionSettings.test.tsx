@@ -55,6 +55,9 @@ describe("subscription settings", () => {
     state.loadError = false;
     state.saveError = false;
     server.use(
+      http.get(endpoint("users/me/subscription/payments"), () =>
+        HttpResponse.json([]),
+      ),
       http.get(subscription, () =>
         state.loadError ? HttpResponse.error() : HttpResponse.json(state.data),
       ),
@@ -69,7 +72,8 @@ describe("subscription settings", () => {
             status: nextStatus[body.action] ?? "active",
             trialUsed: true,
             trialEndsAt: "2026-12-01T00:00:00.000Z",
-            paidUntil: "2027-12-01T00:00:00.000Z",
+            paidUntil:
+              body.action === "trial" ? null : "2027-12-01T00:00:00.000Z",
             retryAt:
               body.action === "failPayment" ? "2026-12-04T00:00:00.000Z" : null,
             cardLast4: body.action === "changeCard" ? "5556" : "4242",
@@ -100,7 +104,29 @@ describe("subscription settings", () => {
   });
 
   it("starts a trial and makes the mock nature of checkout explicit", async () => {
+    server.use(
+      http.get(endpoint("users/me/subscription/payments"), () =>
+        HttpResponse.json(
+          state.data.status === "active"
+            ? [
+                {
+                  id: 1,
+                  date: "2026-11-17",
+                  from: "2026-12-01",
+                  through: "2027-11-30",
+                  billingPeriod: "yearly",
+                  amountCzk: 490,
+                  paid: true,
+                },
+              ]
+            : [],
+        ),
+      ),
+    );
     const { user } = setup();
+    expect(
+      await screen.findByText(/Your Plus payments will appear here/),
+    ).toBeVisible();
     await user.click(await screen.findByRole("button", { name: "Try Plus" }));
     await user.click(
       await screen.findByRole("button", { name: "Pay for Plus" }),
@@ -114,6 +140,8 @@ describe("subscription settings", () => {
       within(dialog).getByRole("button", { name: "Confirm mock payment" }),
     );
     expect(await screen.findByText("Visa •••• 4242")).toBeVisible();
+    expect(await screen.findByText("CZK 490")).toBeVisible();
+    expect(screen.getByText("Plus yearly")).toBeVisible();
     expect(state.save).toHaveBeenLastCalledWith({
       action: "pay",
       billingPeriod: "yearly",

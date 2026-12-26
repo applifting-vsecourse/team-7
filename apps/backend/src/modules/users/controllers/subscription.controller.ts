@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Post,
   UseGuards,
   UsePipes,
@@ -23,6 +24,7 @@ import { AuthenticatedUserGuard } from "@/shared/auth/guards/authenticated-user.
 import {
   ActiveDogDto,
   DogChoiceDto,
+  PaymentDto,
   SubscriptionActionDto,
   SubscriptionDto,
 } from "./dto/subscription.dto";
@@ -47,6 +49,15 @@ export class SubscriptionController {
   @ApiOkResponse({ type: SubscriptionDto })
   get(@User() user: Identity): Promise<SubscriptionDto> {
     return this.subscriptions.current(user.id);
+  }
+
+  @Get("payments")
+  @ApiOperation({
+    summary: "List the signed-in user’s Plus payments, newest first",
+  })
+  @ApiOkResponse({ type: [PaymentDto] })
+  payments(@User() user: Identity): Promise<PaymentDto[]> {
+    return this.subscriptions.payments(user.id);
   }
 
   @Get("dog-choices")
@@ -80,8 +91,10 @@ export class SubscriptionController {
   update(
     @User() user: Identity,
     @Body() body: SubscriptionActionDto,
+    @Headers("accept-language") language?: string,
   ): Promise<SubscriptionDto> {
     return this.subscriptions.update(user.id, body.action, body.billingPeriod, {
+      language: /^en\b/i.test(language ?? "") ? "en" : "cs",
       reason: body.cancelReason,
       detail: body.cancelDetail,
     });

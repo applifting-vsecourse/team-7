@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import type { AnalyticsEventType, Prisma } from "@/generated/prisma/client";
+import { paymentDates, paymentPeriod } from "@/modules/users/domain/payment";
 import {
   reasonsWithDetail,
   type CancellationReason,
@@ -13,6 +14,7 @@ import {
 } from "@/modules/users/domain/subscription";
 import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import {
+  hasPaidAccess,
   lockSubscription,
   subscriptionAccess,
   subscriptionRequired,
@@ -23,6 +25,7 @@ import {
   FREE_GOAL_LIMIT,
   PLUS_DOG_LIMIT,
 } from "@/shared/subscription/subscription.constants";
+import { recordPayment } from "./payments";
 
 // Billing actions the product analytics count (#39); the rest only change
 // payment details.
@@ -86,7 +89,7 @@ export class SubscriptionService {
       }),
     ]);
     const now = new Date();
-    const paid = !!subscription?.paidUntil && subscription.paidUntil > now;
+    const paid = hasPaidAccess(subscription, now);
     const trial = !!subscription?.trialEndsAt && subscription.trialEndsAt > now;
     const status: SubscriptionStatus =
       // A failed renewal is pastDue only while the paid period runs; after
@@ -118,11 +121,37 @@ export class SubscriptionService {
     };
   }
 
+  async payments(userId: string) {
+    const rows = await this.prisma.subscriptionPayment.findMany({
+      where: { userId },
+      orderBy: [{ attemptedAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        attemptedAt: true,
+        paidAt: true,
+        periodStart: true,
+        periodEnd: true,
+        amountCzk: true,
+        billingPeriod: true,
+      },
+    });
+    return rows.map(
+      ({ attemptedAt, paidAt, periodStart, periodEnd, ...payment }) => ({
+        ...payment,
+        ...paymentDates(paidAt ?? attemptedAt, periodStart, periodEnd),
+        paid: !!paidAt,
+      }),
+    );
+  }
+
   async update(
     userId: string,
     action: SubscriptionAction,
     billingPeriod?: "yearly" | "monthly",
-    cancellation: CancellationInput = {},
+    {
+      language = "cs",
+      ...cancellation
+    }: CancellationInput & { language?: "cs" | "en" } = {},
   ) {
     const cancellationData = cancellationRecord(action, cancellation);
     await this.prisma.$transaction(async (tx) => {
@@ -138,22 +167,12 @@ export class SubscriptionService {
           : current.status === "trial"
             ? current.trialEndsAt
             : null;
-      const paidUntil = new Date(
-        action === "pay" && covered && covered > now ? covered : now,
-      );
       const period = ["pay", "trial"].includes(action)
         ? (billingPeriod ?? current.billingPeriod)
         : current.billingPeriod;
-      // Clamp to the month's last day (31 Jan → 28 Feb, 29 Feb → 28 Feb).
-      const day = paidUntil.getUTCDate();
-      paidUntil.setUTCDate(1);
-      paidUntil.setUTCMonth(
-        paidUntil.getUTCMonth() + (period === "monthly" ? 1 : 12),
-      );
-      const lastDay = new Date(
-        Date.UTC(paidUntil.getUTCFullYear(), paidUntil.getUTCMonth() + 1, 0),
-      ).getUTCDate();
-      paidUntil.setUTCDate(Math.min(day, lastDay));
+      const start = action === "failPayment" ? current.paidUntil : covered;
+      const payment = paymentPeriod(start && start > now ? start : now, period);
+      const paidUntil = payment.periodEnd;
       const trialEndsAt = new Date(now);
       trialEndsAt.setUTCDate(trialEndsAt.getUTCDate() + 14);
       if (
@@ -185,10 +204,11 @@ export class SubscriptionService {
       retryAt.setUTCDate(retryAt.getUTCDate() + 3);
       const data =
         action === "trial"
-          ? { trialEndsAt }
+          ? { trialEndsAt, renewalLanguage: null }
           : action === "pay"
             ? {
                 paidUntil,
+                renewalLanguage: language,
                 cancelled: false,
                 paymentFailed: false,
                 retryAt: null,
@@ -198,20 +218,11 @@ export class SubscriptionService {
               : action === "cancel"
                 ? { cancelled: true, paymentFailed: false, retryAt: null }
                 : action === "resume"
-                  ? { cancelled: false }
+                  ? { cancelled: false, renewalLanguage: language }
                   : {
                       cardLast4: current.cardLast4 === "4242" ? "5556" : "4242",
                       paymentFailed: false,
                       retryAt: null,
-                      ...(current.status === "pastDue"
-                        ? {
-                            paidUntil:
-                              current.paidUntil && current.paidUntil > now
-                                ? current.paidUntil
-                                : paidUntil,
-                            cancelled: false,
-                          }
-                        : {}),
                     };
       await tx.subscription.upsert({
         where: { userId },
@@ -236,6 +247,17 @@ export class SubscriptionService {
               : {}),
           },
         });
+      }
+      if (action === "pay" || action === "failPayment") {
+        await recordPayment(
+          tx,
+          userId,
+          payment,
+          current.cardLast4,
+          language,
+          now,
+          action === "pay",
+        );
       }
       const analyticsType = analyticsTypes[action];
       if (analyticsType) await recordAnalyticsEvent(tx, userId, analyticsType);

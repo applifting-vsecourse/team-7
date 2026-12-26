@@ -10,14 +10,12 @@ type Props = {
   subscription: Subscription;
   pending: boolean;
   resume: () => void;
-  changeCard: () => void;
 };
 
 export function SubscriptionStatusAlert({
   subscription,
   pending,
   resume,
-  changeCard,
 }: Props) {
   const { t, i18n } = useTranslation();
   const pastDue = subscription.status === "pastDue";
@@ -39,23 +37,25 @@ export function SubscriptionStatusAlert({
           </Alert.Title>
           <Alert.Description>
             {pastDue
-              ? t(($) => $.subscription.paymentFailedDescription)
+              ? t(($) => $.subscription.paymentDue, {
+                  date: subscriptionDate(subscription.paidUntil, i18n.language),
+                })
               : t(($) => $.subscription.cancelledDescription)}
           </Alert.Description>
         </Alert.Content>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="w-full sm:w-auto"
-          isPending={pending}
-          isDisabled={pending}
-          onPress={cancelled ? resume : changeCard}
-        >
-          {cancelled && <CrownDiamond className="size-4" aria-hidden="true" />}
-          {cancelled
-            ? t(($) => $.subscription.resume)
-            : t(($) => $.subscription.changeCard)}
-        </Button>
+        {cancelled && (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="w-full sm:w-auto"
+            isPending={pending}
+            isDisabled={pending}
+            onPress={resume}
+          >
+            <CrownDiamond className="size-4" aria-hidden="true" />
+            {t(($) => $.subscription.resume)}
+          </Button>
+        )}
       </Alert>
     </div>
   );

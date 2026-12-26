@@ -27,6 +27,7 @@ describe("mock subscriptions API", () => {
   let url: string;
   let record: Record<string, unknown> | null;
   const prisma = {
+    subscriptionPayment: { upsert: vi.fn(), findMany: vi.fn() },
     subscription: { findUnique: vi.fn(), upsert: vi.fn() },
     dog: { count: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
     dogGoal: { count: vi.fn(), updateMany: vi.fn() },
@@ -179,6 +180,67 @@ describe("mock subscriptions API", () => {
         status: "in_progress",
       },
     });
+  });
+
+  it("records the selected monthly price and queues one receipt for the session owner", async () => {
+    const trial = await act("trial");
+    expect(prisma.subscriptionPayment.upsert).not.toHaveBeenCalled();
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept-Language": "en" },
+      body: JSON.stringify({ action: "pay", billingPeriod: "monthly" }),
+    });
+    expect(response.status).toBe(201);
+    await act("pay");
+    await act("cancel");
+    await act("resume");
+    await act("changeCard");
+    expect(prisma.subscriptionPayment.upsert).toHaveBeenCalledTimes(1);
+    expect(
+      prisma.subscriptionPayment.upsert.mock.calls[0]![0].create,
+    ).toMatchObject({
+      userId: "owner",
+      amountCzk: 69,
+      billingPeriod: "monthly",
+      periodStart: new Date(trial.trialEndsAt),
+      language: "en",
+      cardLast4: "4242",
+      paidAt: expect.any(Date),
+      sendReceiptAt: expect.any(Date),
+    });
+  });
+
+  it("returns only public payment fields for the signed-in user, even on Free", async () => {
+    prisma.subscriptionPayment.findMany.mockResolvedValue([
+      {
+        id: 4,
+        amountCzk: 490,
+        billingPeriod: "yearly",
+        attemptedAt: new Date("2026-01-01"),
+        paidAt: new Date("2026-01-03"),
+        periodStart: new Date("2026-01-01"),
+        periodEnd: new Date("2027-01-01"),
+      },
+    ]);
+    expect(await (await fetch(url + "/payments?userId=other")).json()).toEqual([
+      {
+        id: 4,
+        amountCzk: 490,
+        billingPeriod: "yearly",
+        paid: true,
+        date: "2026-01-03",
+        from: "2026-01-01",
+        through: "2026-12-31",
+      },
+    ]);
+    expect(prisma.subscriptionPayment.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "owner" },
+        orderBy: [{ attemptedAt: "desc" }, { id: "desc" }],
+      }),
+    );
+    vi.mocked(getSessionFromRequest).mockResolvedValue(null);
+    expect((await fetch(url + "/payments")).status).toBe(401);
   });
 
   it("rejects a failed payment without a paid period, so it can't become free Plus", async () => {

@@ -42,7 +42,7 @@ export class TrialRemindersService {
       try {
         const content = emailMessages.cs.trialEnding;
         const url = new URL(
-          "/settings?lng=cs",
+          "/subscription?lng=cs",
           this.config.frontendUrl,
         ).toString();
         const html = await renderEmail(EmailLayout, {
