@@ -5,12 +5,17 @@ type AccessDb = Pick<Prisma.TransactionClient, "subscription" | "dog">;
 
 type Coverage = Pick<Subscription, "paidUntil" | "trialEndsAt"> &
   Partial<
-    Pick<Subscription, "cancelled" | "paymentFailed" | "renewalLanguage">
+    Pick<
+      Subscription,
+      "cancelled" | "paymentFailed" | "renewalLanguage" | "graceEndsAt"
+    >
   >;
 
 export function hasPaidAccess(s: Coverage | null, now: Date) {
   if (!s?.paidUntil) return false;
   if (s.paidUntil > now) return true;
+  if (s.paymentFailed && !s.cancelled && s.graceEndsAt && s.graceEndsAt > now)
+    return true;
   // The renewal worker runs once per minute. Allow it one tick and a retry
   // before a read can lock dogs or pause a renewing subscriber's goals.
   return Boolean(

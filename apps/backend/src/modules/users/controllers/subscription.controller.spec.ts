@@ -301,6 +301,43 @@ describe("mock subscriptions API", () => {
     });
   });
 
+  it("starts grace at renewal and settles the same period during grace", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-01-01T08:00Z"));
+      await act("pay");
+      const renewal = new Date("2027-01-01T08:00Z");
+      const failed = await act("failPayment");
+      expect(failed.retryAt).toBe("2027-01-04T08:00:00.000Z");
+      expect(
+        prisma.subscriptionPayment.upsert.mock.lastCall?.[0].create,
+      ).toMatchObject({ periodStart: renewal, sendNoticeAt: renewal });
+      vi.setSystemTime(new Date("2027-01-08T08:00Z"));
+      expect(await (await fetch(url)).json()).toMatchObject({
+        status: "free",
+        isPlus: false,
+      });
+      vi.setSystemTime(new Date("2027-01-06T08:00Z"));
+      expect(await (await fetch(url)).json()).toMatchObject({
+        status: "pastDue",
+        isPlus: true,
+      });
+      expect(await act("pay")).toMatchObject({
+        status: "active",
+        paidUntil: "2028-01-01T08:00:00.000Z",
+      });
+      expect(
+        prisma.subscriptionPayment.upsert.mock.lastCall?.[0].update,
+      ).toMatchObject({
+        periodStart: renewal,
+        sendNoticeAt: null,
+        paidAt: expect.any(Date),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("turns a failed renewal into Free once the paid period ends", async () => {
     record = {
       trialEndsAt: null,
