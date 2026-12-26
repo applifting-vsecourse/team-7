@@ -88,8 +88,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
       });
       const service = new SubscriptionService(prisma);
       const results = await Promise.allSettled([
-        service.update(userId, "pay", "monthly", "en"),
-        service.update(userId, "pay", "monthly", "en"),
+        service.update(userId, "pay", "monthly", { language: "en" }),
+        service.update(userId, "pay", "monthly", { language: "en" }),
       ]);
       expect(
         results.filter((result) => result.status === "fulfilled"),
@@ -99,7 +99,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await service.update(userId, "failPayment");
       const [attempt] = await service.payments(userId);
       expect(attempt).toMatchObject({ paid: false });
-      await service.update(userId, "pay", "monthly", "en");
+      await service.update(userId, "pay", "monthly", { language: "en" });
       await service.update(userId, "cancel");
       await prisma.subscription.update({
         where: { userId },
