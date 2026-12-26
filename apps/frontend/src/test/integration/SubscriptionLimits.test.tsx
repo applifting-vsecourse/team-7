@@ -301,7 +301,7 @@ describe("subscription UI boundaries", () => {
     const buttons = screen.getAllByRole("button", { name: "Add dog" });
     expect(buttons.at(-1)).toBeDisabled();
   });
-  it("keeps the offer open with an alert when the mock payment is declined", async () => {
+  it("cancels checkout without unlocking the original action", async () => {
     subscription = { ...subscription, trialUsed: true };
     const { user } = setup();
     await user.click(screen.getByRole("button", { name: "Add dog" }));
@@ -309,16 +309,16 @@ describe("subscription UI boundaries", () => {
     await user.click(
       within(dialog).getByRole("button", { name: "Continue to payment" }),
     );
-    await user.click(
-      within(dialog).getByRole("radio", { name: "Declined payment" }),
+    const gateway = within(
+      await screen.findByRole("dialog", { name: "Secure payment" }),
     );
     await user.click(
-      within(dialog).getByRole("button", { name: "Confirm mock payment" }),
+      gateway.getAllByRole("button", {
+        name: "Cancel and return to TrainLoop",
+      })[0]!,
     );
-    expect(within(dialog).getByText("Payment declined")).toBeVisible();
     expect(update).not.toHaveBeenCalled();
     expect(onContinue).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole("button", { name: "Not now" }));
     expect(onDismiss).toHaveBeenCalledOnce();
   });
   it("offers a card-free trial with the selected plan and continues the original action", async () => {

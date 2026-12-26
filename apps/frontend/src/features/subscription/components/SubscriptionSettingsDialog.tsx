@@ -49,9 +49,7 @@ export function SubscriptionSettingsDialog({ paidUntil, ...settings }: Props) {
             >
               {dialog === "cancel"
                 ? t(($) => $.subscription.cancelTitle)
-                : dialog === "card"
-                  ? t(($) => $.subscription.changeCard)
-                  : t(($) => $.subscription.pay)}
+                : t(($) => $.subscription.changeCard)}
             </Modal.Heading>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">

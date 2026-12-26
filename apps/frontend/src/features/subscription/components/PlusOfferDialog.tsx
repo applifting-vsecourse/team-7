@@ -1,14 +1,6 @@
 import { useState } from "react";
 import { Check, CrownDiamond } from "@gravity-ui/icons";
-import {
-  Alert,
-  Button,
-  Label,
-  Modal,
-  Radio,
-  RadioGroup,
-  toast,
-} from "@heroui/react";
+import { Alert, Button, Modal, toast } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 import { type Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
@@ -17,6 +9,7 @@ import { planValues } from "@/entities/subscription/plans";
 
 import { useUpdateSubscription } from "@/features/subscription/hooks/useSubscriptionMutations";
 
+import { PaymentGateway } from "./PaymentGateway";
 import { PlanOptions, type BillingPeriod } from "./PlanOptions";
 
 export function PlusOfferDialog({
@@ -35,9 +28,6 @@ export function PlusOfferDialog({
     subscription.billingPeriod,
   );
   const [checkout, setCheckout] = useState(false);
-  const [outcome, setOutcome] = useState("success");
-  // A declined first payment charges nothing and changes nothing (Figma M11).
-  const [declined, setDeclined] = useState(false);
   const trialAvailable = !subscription.trialUsed && !subscription.isPlus;
   const mutation = useUpdateSubscription(async (data) => {
     await onSaved(data);
@@ -54,6 +44,7 @@ export function PlusOfferDialog({
           }),
         );
       }
+      if (checkout) toast.success(t(($) => $.subscription.saved));
       offer.onSuccess?.();
     } else offer.onDismiss?.();
   });
@@ -66,6 +57,18 @@ export function PlusOfferDialog({
     onClose();
     offer.onDismiss?.();
   };
+  if (checkout) {
+    return (
+      <PaymentGateway
+        subscription={subscription}
+        period={period}
+        pending={mutation.isPending}
+        failed={mutation.isError}
+        onPay={submit}
+        onCancel={dismiss}
+      />
+    );
+  }
   const titles = {
     dogs: t(($) => $.limits.dogsTitle, {
       limit: subscription.plusDogLimit,
@@ -104,14 +107,12 @@ export function PlusOfferDialog({
           />
           <Modal.Header>
             <Modal.Heading className="text-2xl font-semibold tracking-tight">
-              {checkout
-                ? t(($) => $.limits.testCheckout)
-                : titles[offer.reason]}
+              {titles[offer.reason]}
             </Modal.Heading>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-5">
             <p>{descriptions[offer.reason]}</p>
-            {trialAvailable && !checkout && (
+            {trialAvailable && (
               <ul className="flex flex-col gap-3">
                 {[
                   t(($) => $.limits.unlimited, {
@@ -135,62 +136,11 @@ export function PlusOfferDialog({
               onChange={setPeriod}
               isDisabled={mutation.isPending}
             />
-            {checkout ? (
-              <>
-                {declined && (
-                  <Alert
-                    status="danger"
-                    className="animate-enter bg-danger-soft"
-                  >
-                    <Alert.Indicator />
-                    <Alert.Content>
-                      <Alert.Title>
-                        {t(($) => $.limits.paymentDeclined)}
-                      </Alert.Title>
-                      <Alert.Description>
-                        {t(($) => $.limits.paymentDeclinedDescription)}
-                      </Alert.Description>
-                    </Alert.Content>
-                  </Alert>
-                )}
-                <Alert status="accent">
-                  <Alert.Indicator />
-                  <Alert.Content>
-                    <Alert.Title>
-                      {t(($) => $.subscription.mockNotice)}
-                    </Alert.Title>
-                  </Alert.Content>
-                </Alert>
-                <RadioGroup
-                  value={outcome}
-                  onChange={(value) => {
-                    setOutcome(value);
-                    setDeclined(false);
-                  }}
-                  isDisabled={mutation.isPending}
-                >
-                  <Label>{t(($) => $.subscription.mockOutcome)}</Label>
-                  {["success", "failure"].map((value) => (
-                    <Radio key={value} value={value}>
-                      <Radio.Content>
-                        <Radio.Control>
-                          <Radio.Indicator />
-                        </Radio.Control>
-                        {value === "success"
-                          ? t(($) => $.subscription.mockSuccess)
-                          : t(($) => $.subscription.mockFailure)}
-                      </Radio.Content>
-                    </Radio>
-                  ))}
-                </RadioGroup>
-              </>
-            ) : (
-              <p className="text-sm leading-6 text-muted">
-                {trialAvailable
-                  ? t(($) => $.limits.trialTerms, planValues)
-                  : t(($) => $.limits.renewalTerms)}
-              </p>
-            )}
+            <p className="text-sm leading-6 text-muted">
+              {trialAvailable
+                ? t(($) => $.limits.trialTerms, planValues)
+                : t(($) => $.limits.renewalTerms)}
+            </p>
             {mutation.isError && (
               <Alert status="danger">
                 <Alert.Content>
@@ -215,17 +165,14 @@ export function PlusOfferDialog({
               isPending={mutation.isPending}
               isDisabled={mutation.isPending}
               onPress={() => {
-                if (!checkout && !trialAvailable) setCheckout(true);
-                else if (checkout && outcome === "failure") setDeclined(true);
+                if (!trialAvailable) setCheckout(true);
                 else submit();
               }}
             >
               <CrownDiamond className="size-4" aria-hidden="true" />
-              {checkout
-                ? t(($) => $.subscription.confirmMock)
-                : trialAvailable
-                  ? t(($) => $.limits.startTrial, planValues)
-                  : t(($) => $.limits.continuePayment)}
+              {trialAvailable
+                ? t(($) => $.limits.startTrial, planValues)
+                : t(($) => $.limits.continuePayment)}
             </Button>
           </Modal.Footer>
         </Modal.Dialog>

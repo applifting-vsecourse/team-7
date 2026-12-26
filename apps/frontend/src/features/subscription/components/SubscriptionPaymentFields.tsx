@@ -1,28 +1,13 @@
 import { Alert, Description, Label, Radio, RadioGroup } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { planValues } from "@/entities/subscription/plans";
-
 import type { useSubscriptionSettings } from "@/features/subscription/hooks/useSubscriptionSettings";
-
-import { PlanOptions } from "./PlanOptions";
 
 type Props = Pick<
   ReturnType<typeof useSubscriptionSettings>,
-  | "dialog"
-  | "period"
-  | "setPeriod"
-  | "declined"
-  | "outcome"
-  | "pending"
-  | "changeOutcome"
+  "outcome" | "pending" | "changeOutcome"
 >;
-
 export function SubscriptionPaymentFields({
-  dialog,
-  period,
-  setPeriod,
-  declined,
   outcome,
   pending,
   changeOutcome,
@@ -36,25 +21,7 @@ export function SubscriptionPaymentFields({
           <Alert.Title>{t(($) => $.subscription.mockNotice)}</Alert.Title>
         </Alert.Content>
       </Alert>
-      <p>
-        {dialog === "card"
-          ? t(($) => $.subscription.mockCardChange)
-          : t(($) => $.subscription.plus, planValues)}
-      </p>
-      {dialog === "payment" && (
-        <PlanOptions value={period} onChange={setPeriod} isDisabled={pending} />
-      )}
-      {declined && (
-        <Alert status="danger" className="animate-enter bg-danger-soft">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>{t(($) => $.limits.paymentDeclined)}</Alert.Title>
-            <Alert.Description>
-              {t(($) => $.limits.paymentDeclinedDescription)}
-            </Alert.Description>
-          </Alert.Content>
-        </Alert>
-      )}
+      <p>{t(($) => $.subscription.mockCardChange)}</p>
       <RadioGroup value={outcome} onChange={changeOutcome} isDisabled={pending}>
         <Label>{t(($) => $.subscription.mockOutcome)}</Label>
         <Radio value="success">

@@ -37,6 +37,7 @@
   --container-calendar-cell: 200px;
   --container-breadcrumb-item: 15ch;
   --container-login-form: 400px;
+  --container-gateway: 1008px;
   --container-settings: 560px;
   /* The shared dog page column (Figma SH4 "Main"). */
   --container-shared: 880px;
