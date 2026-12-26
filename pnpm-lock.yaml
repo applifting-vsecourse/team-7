@@ -137,6 +137,9 @@ importers:
       file-type:
         specifier: 22.3.0
         version: 22.3.0
+      i18next:
+        specifier: 27.2.13
+        version: 27.2.13(typescript@6.0.3)
       nodemailer:
         specifier: 10.6.7
         version: 10.6.7
@@ -10529,6 +10532,10 @@ snapshots:
   i18next-browser-languagedetector@8.3.1:
     dependencies:
       '@babel/runtime': 7.29.15
+
+  i18next@27.2.13(typescript@6.0.3):
+    optionalDependencies:
+      typescript: 6.0.3
 
   i18next@27.2.13(typescript@7.0.2):
     optionalDependencies:

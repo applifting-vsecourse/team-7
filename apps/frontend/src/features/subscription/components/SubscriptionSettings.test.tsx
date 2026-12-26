@@ -12,6 +12,7 @@ import {
   type Subscription,
   type SubscriptionAction,
 } from "@/entities/subscription/api/subscriptionQueryOptions";
+import i18n from "@/i18n";
 import { endpoint } from "@/test/endpoint";
 import { createFreeSubscription } from "@/test/fixtures/subscription";
 import { server } from "@/test/msw";
@@ -55,6 +56,9 @@ describe("subscription settings", () => {
     state.loadError = false;
     state.saveError = false;
     server.use(
+      http.get(endpoint("users/me/subscription/payments"), () =>
+        HttpResponse.json([]),
+      ),
       http.get(subscription, () =>
         state.loadError ? HttpResponse.error() : HttpResponse.json(state.data),
       ),
@@ -69,7 +73,8 @@ describe("subscription settings", () => {
             status: nextStatus[body.action] ?? "active",
             trialUsed: true,
             trialEndsAt: "2026-12-01T00:00:00.000Z",
-            paidUntil: "2027-12-01T00:00:00.000Z",
+            paidUntil:
+              body.action === "trial" ? null : "2027-12-01T00:00:00.000Z",
             retryAt:
               body.action === "failPayment" ? "2026-12-04T00:00:00.000Z" : null,
             cardLast4: body.action === "changeCard" ? "5556" : "4242",
@@ -92,16 +97,107 @@ describe("subscription settings", () => {
     expect(client.getQueryData(query.queryKey)).toBeUndefined();
   });
 
-  it("describes the Free plan in one fixed sentence", async () => {
+  it("shows Free usage and both Plus prices before the trial starts", async () => {
     setup();
     expect(
-      await screen.findByText("Free plan: 1 dog and 2 goals in progress."),
+      await screen.findByText("You’ve reached both Free plan limits."),
     ).toBeVisible();
+    expect(screen.getByRole("progressbar", { name: "Dogs" })).toHaveAttribute(
+      "aria-valuetext",
+      "1 of 1",
+    );
+    expect(
+      screen.getByRole("progressbar", { name: "Goals in progress" }),
+    ).toHaveAttribute("aria-valuetext", "2 of 2");
+    const offer = within(
+      screen.getByRole("region", { name: "Upgrade to Plus" }),
+    );
+    expect(offer.getByText("14 days free")).toBeVisible();
+    expect(offer.getByText("CZK 69")).toBeVisible();
+    expect(offer.getByText("or CZK 490 / year")).toBeVisible();
+    expect(offer.getByText("Save CZK 338")).toBeVisible();
+    expect(
+      offer.getByText("Up to 5 dogs and unlimited goals in progress"),
+    ).toBeVisible();
+    expect(offer.getByText("Dog profile photo")).toBeVisible();
+    expect(
+      offer.getByRole("button", { name: "Try 14 days free" }),
+    ).toBeEnabled();
+  });
+
+  it("shows Czech prices and live usage below the Free limits", async () => {
+    await i18n.changeLanguage("cs");
+    state.data = createFreeSubscription({ goals: 1 });
+    setup();
+    const offer = within(
+      await screen.findByRole("region", { name: "Přejděte na Plus" }),
+    );
+    expect(screen.getByText("1 z 2")).toBeVisible();
+    expect(
+      screen.queryByText("Limity verze Zdarma máte plně využité."),
+    ).not.toBeInTheDocument();
+    expect(offer.getByText("69 Kč")).toBeVisible();
+    expect(offer.getByText("nebo 490 Kč / rok")).toBeVisible();
+    expect(offer.getByText("Ušetříte 338 Kč")).toBeVisible();
+    expect(
+      offer.getByRole("button", { name: "Vyzkoušet 14 dní zdarma" }),
+    ).toBeEnabled();
+  });
+
+  it("opens checkout without offering another trial and submits the selected monthly plan", async () => {
+    state.data = createFreeSubscription({ trialUsed: true });
+    const { user } = setup();
+    const offer = within(
+      await screen.findByRole("region", { name: "Upgrade to Plus" }),
+    );
+    expect(offer.queryByText(/14 days/)).not.toBeInTheDocument();
+    await user.click(offer.getByRole("button", { name: "Pay for Plus" }));
+    const checkout = within(await screen.findByRole("dialog"));
+    expect(
+      checkout.getByRole("radio", { name: "Yearly · CZK 490" }),
+    ).toBeChecked();
+    await user.click(checkout.getByRole("radio", { name: "Monthly · CZK 69" }));
+    await user.click(
+      checkout.getByRole("button", { name: "Confirm mock payment" }),
+    );
+    await waitFor(() =>
+      expect(state.save).toHaveBeenCalledWith({
+        action: "pay",
+        billingPeriod: "monthly",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("article")).not.toBeInTheDocument(),
+    );
   });
 
   it("starts a trial and makes the mock nature of checkout explicit", async () => {
+    server.use(
+      http.get(endpoint("users/me/subscription/payments"), () =>
+        HttpResponse.json(
+          state.data.status === "active"
+            ? [
+                {
+                  id: 1,
+                  date: "2026-11-17",
+                  from: "2026-12-01",
+                  through: "2027-11-30",
+                  billingPeriod: "yearly",
+                  amountCzk: 490,
+                  paid: true,
+                },
+              ]
+            : [],
+        ),
+      ),
+    );
     const { user } = setup();
-    await user.click(await screen.findByRole("button", { name: "Try Plus" }));
+    expect(
+      await screen.findByText(/Your Plus payments will appear here/),
+    ).toBeVisible();
+    await user.click(
+      await screen.findByRole("button", { name: "Try 14 days free" }),
+    );
     await user.click(
       await screen.findByRole("button", { name: "Pay for Plus" }),
     );
@@ -114,6 +210,8 @@ describe("subscription settings", () => {
       within(dialog).getByRole("button", { name: "Confirm mock payment" }),
     );
     expect(await screen.findByText("Visa •••• 4242")).toBeVisible();
+    expect(await screen.findByText("CZK 490")).toBeVisible();
+    expect(screen.getByText("Plus yearly")).toBeVisible();
     expect(state.save).toHaveBeenLastCalledWith({
       action: "pay",
       billingPeriod: "yearly",
@@ -329,7 +427,9 @@ describe("subscription settings", () => {
     const { user, client } = setup();
     const planKeys = [dogProfileKey("owner"), eventsKey("owner")];
     for (const key of planKeys) client.setQueryData(key, []);
-    await user.click(await screen.findByRole("button", { name: "Try Plus" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Try 14 days free" }),
+    );
     await waitFor(() => {
       for (const key of planKeys) {
         expect(client.getQueryState(key)?.isInvalidated).toBe(true);
@@ -402,14 +502,16 @@ describe("subscription settings", () => {
     state.loadError = false;
     await user.click(screen.getByRole("button", { name: "Try again" }));
     state.saveError = true;
-    await user.click(await screen.findByRole("button", { name: "Try Plus" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Try 14 days free" }),
+    );
     expect(
       await screen.findByText(
         "Could not update your subscription. Please try again.",
       ),
     ).toBeVisible();
     state.saveError = false;
-    await user.click(screen.getByRole("button", { name: "Try Plus" }));
+    await user.click(screen.getByRole("button", { name: "Try 14 days free" }));
     await user.click(
       await screen.findByRole("button", { name: "Pay for Plus" }),
     );

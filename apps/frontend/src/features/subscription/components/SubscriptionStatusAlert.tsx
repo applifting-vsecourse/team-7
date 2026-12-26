@@ -1,4 +1,4 @@
-import { CrownDiamond } from "@gravity-ui/icons";
+import { CircleExclamation, CrownDiamond } from "@gravity-ui/icons";
 import { Alert, Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
@@ -10,14 +10,12 @@ type Props = {
   subscription: Subscription;
   pending: boolean;
   resume: () => void;
-  changeCard: () => void;
 };
 
 export function SubscriptionStatusAlert({
   subscription,
   pending,
   resume,
-  changeCard,
 }: Props) {
   const { t, i18n } = useTranslation();
   const pastDue = subscription.status === "pastDue";
@@ -26,10 +24,16 @@ export function SubscriptionStatusAlert({
     <div className="flex w-full flex-col gap-3">
       <Alert
         status={pastDue ? "danger" : "accent"}
-        className="w-full flex-wrap"
+        className={pastDue ? "gap-2 alert-danger-soft" : "flex-wrap"}
       >
-        <Alert.Indicator />
-        <Alert.Content>
+        <Alert.Indicator className={pastDue ? "p-0.5" : undefined}>
+          {pastDue ? (
+            <CircleExclamation className="size-4" aria-hidden="true" />
+          ) : undefined}
+        </Alert.Indicator>
+        <Alert.Content
+          className={pastDue ? "max-w-payment-alert-copy min-w-0" : undefined}
+        >
           <Alert.Title>
             {pastDue
               ? t(($) => $.subscription.paymentFailed)
@@ -37,25 +41,27 @@ export function SubscriptionStatusAlert({
                   date: subscriptionDate(subscription.paidUntil, i18n.language),
                 })}
           </Alert.Title>
-          <Alert.Description>
+          <Alert.Description className={pastDue ? "leading-6" : undefined}>
             {pastDue
-              ? t(($) => $.subscription.paymentFailedDescription)
+              ? t(($) => $.subscription.paymentDue, {
+                  date: subscriptionDate(subscription.paidUntil, i18n.language),
+                })
               : t(($) => $.subscription.cancelledDescription)}
           </Alert.Description>
         </Alert.Content>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="w-full sm:w-auto"
-          isPending={pending}
-          isDisabled={pending}
-          onPress={cancelled ? resume : changeCard}
-        >
-          {cancelled && <CrownDiamond className="size-4" aria-hidden="true" />}
-          {cancelled
-            ? t(($) => $.subscription.resume)
-            : t(($) => $.subscription.changeCard)}
-        </Button>
+        {cancelled && (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="w-full sm:w-auto"
+            isPending={pending}
+            isDisabled={pending}
+            onPress={resume}
+          >
+            <CrownDiamond className="size-4" aria-hidden="true" />
+            {t(($) => $.subscription.resume)}
+          </Button>
+        )}
       </Alert>
     </div>
   );

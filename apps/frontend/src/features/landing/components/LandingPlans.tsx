@@ -1,23 +1,22 @@
 import {
   Calendar,
   ChartColumn,
-  ChartLine,
-  CircleCheck,
   Flag,
   Heart,
   Link as LinkIcon,
   Star,
-  Video,
 } from "@gravity-ui/icons";
-import { buttonVariants, Chip } from "@heroui/react";
+import { buttonVariants } from "@heroui/react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/app/routes";
 import DogOne from "@/assets/plans/dog-1.jpg";
-import DogTwo from "@/assets/plans/dog-2.jpg";
-import DogThree from "@/assets/plans/dog-3.jpg";
-import DogFour from "@/assets/plans/dog-4.jpg";
+import {
+  type Benefit,
+  PlanCard,
+} from "@/entities/subscription/components/PlanCard";
+import { PlusPlanCard } from "@/entities/subscription/components/PlusPlanCard";
 import {
   FREE_DOG_LIMIT,
   FREE_GOAL_LIMIT,
@@ -25,8 +24,6 @@ import {
   planValues,
 } from "@/entities/subscription/plans";
 import { pluralForm } from "@/lib/plural";
-
-import { type Benefit, PlanCard } from "./PlanCard";
 
 /**
  * Pricing on the landing page: Free and Plus side by side (stacked on phones),
@@ -51,17 +48,6 @@ export function LandingPlans() {
     { icon: Star, text: t(($) => $.landing.plans.records) },
     { icon: ChartColumn, text: t(($) => $.landing.plans.weeklyOverview) },
   ];
-  const plusBenefits: Benefit[] = [
-    { icon: CircleCheck, text: t(($) => $.landing.plans.everythingFree) },
-    {
-      icon: Heart,
-      text: t(($) => $.limits.unlimited, { limit: PLUS_DOG_LIMIT }),
-    },
-    { icon: Video, text: t(($) => $.limits.videosBenefit) },
-    { icon: ChartLine, text: t(($) => $.limits.statsBenefit) },
-    { icon: LinkIcon, text: t(($) => $.landing.plans.sharing) },
-  ];
-
   return (
     <section
       aria-labelledby="landing-plans"
@@ -91,36 +77,21 @@ export function LandingPlans() {
           />
         </li>
         <li>
-          <PlanCard
-            isPlus
-            dogs={[DogOne, DogTwo, DogThree, DogFour]}
-            name={t(($) => $.landing.plans.plus)}
-            badge={t(($) => $.landing.plans.trialChip, planValues)}
-            tagline={t(($) => $.landing.plans.plusTagline)}
-            price={t(($) => $.landing.plans.price, {
-              price: planValues.monthly,
-            })}
-            perMonth={t(($) => $.landing.plans.perMonth)}
-            terms={
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <p>{t(($) => $.landing.plans.orYearly, planValues)}</p>
-                <Chip color="success" size="sm" variant="primary">
-                  <Chip.Label>
-                    {t(($) => $.landing.plans.yearlySaving, planValues)}
-                  </Chip.Label>
-                </Chip>
-              </div>
-            }
-            benefits={plusBenefits}
-            action={
-              <Link
-                to={ROUTES.signup}
-                className={buttonVariants({ variant: "secondary" })}
-              >
-                {t(($) => $.limits.startTrial, planValues)}
-              </Link>
-            }
-          />
+          <PlusPlanCard
+            dogLimit={PLUS_DOG_LIMIT}
+            trialAvailable
+            extraBenefit={{
+              icon: LinkIcon,
+              text: t(($) => $.landing.plans.sharing),
+            }}
+          >
+            <Link
+              to={ROUTES.signup}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              {t(($) => $.limits.startTrial, planValues)}
+            </Link>
+          </PlusPlanCard>
         </li>
       </ul>
     </section>

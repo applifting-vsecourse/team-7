@@ -250,6 +250,47 @@ describe("overview routing", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("links a failed renewal to the mock payment flow", async () => {
+    state.signedIn = true;
+    server.use(
+      http.get(endpoint("users/me/subscription"), () =>
+        HttpResponse.json(createPlusSubscription({ status: "pastDue" })),
+      ),
+    );
+    renderRoute("/overview?lng=en");
+    expect(
+      await screen.findByText(/your plan will switch to Free/),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Pay" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Pay for Plus" }),
+    ).toBeVisible();
+  });
+
+  it("preserves the receipt destination through login", async () => {
+    const router = renderRoute("/subscription?lng=en");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    expect(decodeURIComponent(router.state.location.search.from ?? "")).toBe(
+      "/subscription?lng=en",
+    );
+  });
+
+  it("shows payment history for the signed-in account on its own page", async () => {
+    state.signedIn = true;
+    server.use(
+      http.get(endpoint("users/me/subscription/payments"), () =>
+        HttpResponse.json([]),
+      ),
+    );
+    renderRoute("/subscription?lng=en");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Subscription" }),
+    ).toBeVisible();
+    expect(
+      await screen.findByText(/Your Plus payments will appear here/),
+    ).toBeVisible();
+  });
+
   it("protects the calendar and preserves its language in the login destination", async () => {
     const router = renderRoute("/calendar?lng=en");
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));

@@ -1,7 +1,5 @@
-import { Button } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-
-import { SettingsSectionHeader } from "@/components/SettingsSectionHeader";
 
 import { useSubscriptionSettings } from "@/features/subscription/hooks/useSubscriptionSettings";
 import {
@@ -9,10 +7,13 @@ import {
   subscriptionSummaryRows,
 } from "@/features/subscription/lib/subscriptionSettings";
 
+import { FreePlanUsage } from "./FreePlanUsage";
+import { PaymentHistory } from "./PaymentHistory";
 import { SubscriptionSaveError } from "./SubscriptionSaveError";
 import { SubscriptionSettingsActions } from "./SubscriptionSettingsActions";
 import { SubscriptionSettingsDialog } from "./SubscriptionSettingsDialog";
 import { SubscriptionStatusAlert } from "./SubscriptionStatusAlert";
+import { SubscriptionUpgrade } from "./SubscriptionUpgrade";
 
 export function SubscriptionSettings({ userId }: { userId: string }) {
   const { t, i18n } = useTranslation();
@@ -42,58 +43,82 @@ export function SubscriptionSettings({ userId }: { userId: string }) {
   const pastDue = s.status === "pastDue";
   const free = s.status === "free";
   const trial = s.status === "trial";
-  const rows = subscriptionSummaryRows(s, t, i18n.language);
+  const upgrade = free || trial;
   return (
-    <section
-      aria-labelledby="subscription-heading"
-      className="flex w-full flex-col items-start gap-6"
-    >
-      {cancelled ? (
-        <h2
-          id="subscription-heading"
-          className="text-xl leading-7 font-semibold tracking-tight"
-        >
-          {t(($) => $.subscription.title)}
-        </h2>
-      ) : (
-        <SettingsSectionHeader
-          id="subscription-heading"
-          title={t(($) => $.subscription.title)}
-          description={
-            free
-              ? t(($) => $.subscription.freeDescription)
-              : trial
-                ? t(($) => $.subscription.trialDescription, {
-                    date: subscriptionDate(s.trialEndsAt, i18n.language),
-                  })
-                : t(($) => $.subscription.activeDescription)
-          }
-        />
-      )}
-      {(cancelled || pastDue) && (
-        <SubscriptionStatusAlert
+    <>
+      <section
+        aria-labelledby="subscription-heading"
+        className="flex w-full max-w-settings flex-col items-start gap-6"
+      >
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-3">
+            <h2
+              id="subscription-heading"
+              className="text-xl leading-7 font-semibold tracking-tight"
+            >
+              {t(($) => $.subscription.yourPlan)}
+            </h2>
+            <Chip color={free ? "default" : "accent"} variant="soft" size="lg">
+              <Chip.Label>
+                {free
+                  ? t(($) => $.subscription.free)
+                  : t(($) => $.subscription.plusName)}
+              </Chip.Label>
+            </Chip>
+          </div>
+          {!cancelled && (
+            <p className="text-sm leading-6 text-muted">
+              {free
+                ? s.dogs >= s.freeDogLimit &&
+                  s.goalLimit !== null &&
+                  s.goals >= s.goalLimit
+                  ? t(($) => $.subscription.limitsReached)
+                  : t(($) => $.subscription.freeDescription)
+                : trial
+                  ? t(($) => $.subscription.trialDescription, {
+                      date: subscriptionDate(s.trialEndsAt, i18n.language),
+                    })
+                  : t(($) => $.subscription.activeDescription)}
+            </p>
+          )}
+        </div>
+        {(cancelled || pastDue) && (
+          <SubscriptionStatusAlert
+            subscription={s}
+            pending={pending}
+            resume={() => act("resume")}
+          />
+        )}
+        {free ? (
+          <FreePlanUsage subscription={s} />
+        ) : (
+          <dl className="flex w-full flex-col gap-2 text-base leading-7">
+            {subscriptionSummaryRows(s, t, i18n.language).map(
+              ([label, value]) => (
+                <div key={label} className="flex justify-between gap-4">
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="text-right font-medium">{value}</dd>
+                </div>
+              ),
+            )}
+          </dl>
+        )}
+        {!cancelled && !upgrade && <SubscriptionSettingsActions open={open} />}
+      </section>
+      {upgrade && (
+        <SubscriptionUpgrade
           subscription={s}
           pending={pending}
-          resume={() => act("resume")}
-          changeCard={() => open("card")}
-        />
-      )}
-      <dl className="flex w-full flex-col gap-2 text-base leading-7">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-4">
-            <dt className="text-muted">{label}</dt>
-            <dd className="text-right font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {!cancelled && !pastDue && (
-        <SubscriptionSettingsActions
-          subscription={s}
-          {...{ pending, act, open }}
+          act={act}
+          open={open}
         />
       )}
       {failed && !dialog && <SubscriptionSaveError />}
       <SubscriptionSettingsDialog paidUntil={s.paidUntil} {...settings} />
-    </section>
+      <PaymentHistory
+        userId={userId}
+        onPay={pastDue ? () => open("payment") : undefined}
+      />
+    </>
   );
 }

@@ -5,6 +5,8 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import type { AnalyticsEventType, Prisma } from "@/generated/prisma/client";
+import { paymentDates, paymentPeriod } from "@/modules/users/domain/payment";
+import { renewalSchedule } from "@/modules/users/domain/renewal-schedule";
 import {
   reasonsWithDetail,
   type CancellationReason,
@@ -13,6 +15,7 @@ import {
 } from "@/modules/users/domain/subscription";
 import { recordAnalyticsEvent } from "@/shared/analytics/analytics-events";
 import {
+  hasPaidAccess,
   lockSubscription,
   subscriptionAccess,
   subscriptionRequired,
@@ -23,6 +26,7 @@ import {
   FREE_GOAL_LIMIT,
   PLUS_DOG_LIMIT,
 } from "@/shared/subscription/subscription.constants";
+import { recordPayment } from "./payments";
 
 // Billing actions the product analytics count (#39); the rest only change
 // payment details.
@@ -86,10 +90,10 @@ export class SubscriptionService {
       }),
     ]);
     const now = new Date();
-    const paid = !!subscription?.paidUntil && subscription.paidUntil > now;
+    const paid = hasPaidAccess(subscription, now);
     const trial = !!subscription?.trialEndsAt && subscription.trialEndsAt > now;
     const status: SubscriptionStatus =
-      // A failed renewal is pastDue only while the paid period runs; after
+      // A failed renewal is pastDue only during paid time or grace; after
       // it ends the account is simply Free again and can pay or trial.
       subscription?.paymentFailed && !subscription.cancelled && paid
         ? "pastDue"
@@ -118,42 +122,56 @@ export class SubscriptionService {
     };
   }
 
+  async payments(userId: string) {
+    const rows = await this.prisma.subscriptionPayment.findMany({
+      where: { userId },
+      orderBy: [{ attemptedAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        attemptedAt: true,
+        paidAt: true,
+        periodStart: true,
+        periodEnd: true,
+        amountCzk: true,
+        billingPeriod: true,
+      },
+    });
+    return rows.map(
+      ({ attemptedAt, paidAt, periodStart, periodEnd, ...payment }) => ({
+        ...payment,
+        ...paymentDates(paidAt ?? attemptedAt, periodStart, periodEnd),
+        paid: !!paidAt,
+      }),
+    );
+  }
+
   async update(
     userId: string,
     action: SubscriptionAction,
     billingPeriod?: "yearly" | "monthly",
-    cancellation: CancellationInput = {},
+    {
+      language = "cs",
+      ...cancellation
+    }: CancellationInput & { language?: "cs" | "en" } = {},
   ) {
     const cancellationData = cancellationRecord(action, cancellation);
     await this.prisma.$transaction(async (tx) => {
       await lockSubscription(tx, userId);
       const current = await this.get(userId, tx);
       const now = new Date();
-      // Paying extends what is still covered, so no days are lost: the paid
-      // period of a failed renewal, or the rest of a running trial
-      // (changeCard keeps the paid days too).
-      const covered =
-        current.status === "pastDue"
+      // Settle the original renewal even when paying several days into grace.
+      // An early mock failure must never shorten already paid time.
+      const start =
+        action === "failPayment" || current.status === "pastDue"
           ? current.paidUntil
           : current.status === "trial"
             ? current.trialEndsAt
             : null;
-      const paidUntil = new Date(
-        action === "pay" && covered && covered > now ? covered : now,
-      );
       const period = ["pay", "trial"].includes(action)
         ? (billingPeriod ?? current.billingPeriod)
         : current.billingPeriod;
-      // Clamp to the month's last day (31 Jan → 28 Feb, 29 Feb → 28 Feb).
-      const day = paidUntil.getUTCDate();
-      paidUntil.setUTCDate(1);
-      paidUntil.setUTCMonth(
-        paidUntil.getUTCMonth() + (period === "monthly" ? 1 : 12),
-      );
-      const lastDay = new Date(
-        Date.UTC(paidUntil.getUTCFullYear(), paidUntil.getUTCMonth() + 1, 0),
-      ).getUTCDate();
-      paidUntil.setUTCDate(Math.min(day, lastDay));
+      const payment = paymentPeriod(start ?? now, period);
+      const paidUntil = payment.periodEnd;
       const trialEndsAt = new Date(now);
       trialEndsAt.setUTCDate(trialEndsAt.getUTCDate() + 14);
       if (
@@ -181,37 +199,38 @@ export class SubscriptionService {
       ) {
         throw new BadRequestException("Subscription is already paid");
       }
-      const retryAt = new Date(now);
-      retryAt.setUTCDate(retryAt.getUTCDate() + 3);
+      const resolved = {
+        paymentFailed: false,
+        retryAt: null,
+        graceEndsAt: null,
+      };
+      const { retryAt, graceEndsAt } = renewalSchedule(payment.periodStart);
       const data =
         action === "trial"
-          ? { trialEndsAt }
+          ? {
+              trialEndsAt,
+              renewalLanguage: null,
+              ...resolved,
+            }
           : action === "pay"
             ? {
                 paidUntil,
+                renewalLanguage: language,
                 cancelled: false,
-                paymentFailed: false,
-                retryAt: null,
+                ...resolved,
               }
             : action === "failPayment"
-              ? { paymentFailed: true, cancelled: false, retryAt }
+              ? { paymentFailed: true, cancelled: false, retryAt, graceEndsAt }
               : action === "cancel"
-                ? { cancelled: true, paymentFailed: false, retryAt: null }
+                ? {
+                    cancelled: true,
+                    ...resolved,
+                  }
                 : action === "resume"
-                  ? { cancelled: false }
+                  ? { cancelled: false, renewalLanguage: language }
                   : {
                       cardLast4: current.cardLast4 === "4242" ? "5556" : "4242",
-                      paymentFailed: false,
-                      retryAt: null,
-                      ...(current.status === "pastDue"
-                        ? {
-                            paidUntil:
-                              current.paidUntil && current.paidUntil > now
-                                ? current.paidUntil
-                                : paidUntil,
-                            cancelled: false,
-                          }
-                        : {}),
+                      ...resolved,
                     };
       await tx.subscription.upsert({
         where: { userId },
@@ -236,6 +255,17 @@ export class SubscriptionService {
               : {}),
           },
         });
+      }
+      if (action === "pay" || action === "failPayment") {
+        await recordPayment(
+          tx,
+          userId,
+          payment,
+          current.cardLast4,
+          language,
+          now,
+          action === "pay",
+        );
       }
       const analyticsType = analyticsTypes[action];
       if (analyticsType) await recordAnalyticsEvent(tx, userId, analyticsType);

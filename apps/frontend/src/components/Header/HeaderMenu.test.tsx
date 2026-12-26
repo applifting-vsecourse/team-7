@@ -56,13 +56,24 @@ function renderNavigation(initialEntry = "/") {
     path: "/settings",
     component: () => <p>Settings destination</p>,
   });
+  const subscription = createRoute({
+    getParentRoute: () => root,
+    path: "/subscription",
+    component: () => <p>Subscription destination</p>,
+  });
   const analytics = createRoute({
     getParentRoute: () => root,
     path: "/admin/analytics",
     component: () => <p>Analytics destination</p>,
   });
   const router = createRouter({
-    routeTree: root.addChildren([home, login, settings, analytics]),
+    routeTree: root.addChildren([
+      home,
+      login,
+      settings,
+      subscription,
+      analytics,
+    ]),
     history: createMemoryHistory({ initialEntries: [initialEntry] }),
   });
   render(<RouterProvider router={router} />);
@@ -90,7 +101,7 @@ describe("user menu and navigation", () => {
       expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
     );
     await waitFor(() => expect(trigger).toHaveFocus());
-    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{Enter}");
+    await user.keyboard("{ArrowDown}{End}{Enter}");
     await waitFor(() => expect(state.mutate).toHaveBeenCalledOnce());
   });
 
@@ -177,6 +188,9 @@ describe("user menu and navigation", () => {
       const settings = await screen.findByRole("menuitem", {
         name: "Settings",
       });
+      expect(
+        screen.getByRole("menuitem", { name: "Subscription" }),
+      ).toHaveAttribute("href", `/subscription?lng=${language}`);
       expect(settings.tagName).toBe("A");
       expect(settings).toHaveAttribute("href", `/settings?lng=${language}`);
       await userEvent.click(settings);

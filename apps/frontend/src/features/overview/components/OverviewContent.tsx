@@ -29,7 +29,7 @@ export function OverviewContent({
   Calendar: ComponentType<CalendarProps>;
   ScheduleExerciseDialog: ScheduleDialog;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useSession();
   const subscription = useSubscription();
   const offer = usePlusOffer();
@@ -101,6 +101,31 @@ export function OverviewContent({
   }
   return (
     <>
+      {subscription.data?.status === "pastDue" &&
+        subscription.data.paidUntil && (
+          <Alert status="danger" className="flex-wrap">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>
+                {t(($) => $.subscription.paymentFailed)}
+              </Alert.Title>
+              <Alert.Description>
+                {t(($) => $.subscription.paymentDue, {
+                  date: new Intl.DateTimeFormat(i18n.language, {
+                    timeZone: "Europe/Prague",
+                  }).format(new Date(subscription.data.paidUntil)),
+                })}
+              </Alert.Description>
+            </Alert.Content>
+            <Button
+              size="sm"
+              className="w-full sm:w-auto"
+              onPress={() => offer({ reason: "renew" })}
+            >
+              {t(($) => $.payments.pay)}
+            </Button>
+          </Alert>
+        )}
       {remainingTrial > 0 && remainingTrial <= 86400_000 && (
         <Alert status="warning" className="flex-wrap">
           <Alert.Indicator />

@@ -39,7 +39,9 @@ export function SubscriptionPaymentFields({
       <p>
         {dialog === "card"
           ? t(($) => $.subscription.mockCardChange)
-          : t(($) => $.subscription.plus, planValues)}
+          : period === "monthly"
+            ? t(($) => $.subscription.plusMonthly, planValues)
+            : t(($) => $.subscription.plus, planValues)}
       </p>
       {dialog === "payment" && (
         <PlanOptions value={period} onChange={setPeriod} isDisabled={pending} />

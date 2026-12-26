@@ -942,7 +942,7 @@
   },
   "subscription": {
     "title": "Předplatné",
-    "freeDescription": "Verze Zdarma: 1 pes a 2 rozpracované cíle.",
+    "freeDescription": "Tady vidíte, kolik psů a rozpracovaných cílů využíváte.",
     "trialDescription": "Zkušební doba Plus. Do {{date}} nic neplatíte.",
     "activeDescription": "Plus se obnovuje automaticky.",
     "plan": "Tarif",
@@ -966,8 +966,8 @@
     "resume": "Obnovit předplatné",
     "endsOn": "Plus končí {{date}}",
     "cancelledDescription": "Potom přejdete na verzi Zdarma. Nic se nesmaže.",
-    "paymentFailed": "Platbu se nepodařilo provést",
-    "paymentFailedDescription": "Simulovaná platba byla zamítnuta. Změňte testovací kartu a zkuste to znovu.",
+    "paymentFailed": "Platba za Plus se nezdařila",
+    "paymentDue": "Uhraďte předplatné do {{date}}, nebo se plán přepne na Zdarma.",
     "cancelTitle": "Zrušit předplatné?",
     "cancelIntro": "Plus vám zůstane do {{date}}. Potom přejdete na verzi Zdarma:",
     "cancelDogs": "Vyberete jednoho psa, který zůstane aktivní. Ostatní se uzamknou.",
@@ -996,14 +996,23 @@
     "mockCardChange": "Použije se jiná testovací karta. Nezadávejte skutečné platební údaje.",
     "mockOutcome": "Výsledek ukázkové platby",
     "mockSuccess": "Úspěšná platba",
-    "mockSuccessDescription": "Aktivuje Plus na jeden rok s testovací kartou Visa.",
+    "mockSuccessDescription": "Použije se testovací karta Visa.",
     "mockFailure": "Zamítnutá platba",
     "confirmMock": "Potvrdit ukázkovou platbu",
     "saved": "Předplatné bylo aktualizováno.",
     "loadError": "Předplatné se nepodařilo načíst.",
     "saveError": "Předplatné se nepodařilo aktualizovat. Zkuste to znovu.",
     "plusMonthly": "Plus · měsíčně, {{monthly}} Kč",
-    "goalsPaused": "Ve verzi Zdarma můžete mít rozpracované nejvýš {{limit}} cíle, proto jsme všechny rozpracované cíle pozastavili. Vraťte si do rozpracovaných ty, které chcete trénovat."
+    "goalsPaused": "Ve verzi Zdarma můžete mít rozpracované nejvýš {{limit}} cíle, proto jsme všechny rozpracované cíle pozastavili. Vraťte si do rozpracovaných ty, které chcete trénovat.",
+    "plusName": "Plus",
+    "yourPlan": "Váš tarif",
+    "manage": "Spravovat předplatné",
+    "manageDescription": "Tarif, platby a zrušení najdete na stránce Předplatné.",
+    "limitsReached": "Limity verze Zdarma máte plně využité.",
+    "upgrade": "Přejděte na Plus",
+    "upgradeTrial": "Víc psů, neomezeně cílů, videa a detailní statistiky. {{trialDays}} dní zdarma, bez platební karty.",
+    "upgradeDescription": "Víc psů, neomezeně cílů, videa a detailní statistiky.",
+    "photoBenefit": "Fotka psa v profilu"
   },
   "limits": {
     "plan": "Tarif Plus",
@@ -1260,5 +1269,24 @@
       "catalogDisciplineAdded": "Disciplína z katalogu",
       "onboardingCompleted": "Dokončený průvodce"
     }
+  },
+  "payments": {
+    "title": "Platby",
+    "description": "Po každé platbě vám pošleme potvrzení e-mailem.",
+    "empty": "Tady uvidíte platby za Plus. Po každé platbě vám pošleme potvrzení e-mailem.",
+    "error": "Platby se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.",
+    "older": "Zobrazit starší",
+    "payment": "Platba",
+    "date": "Datum",
+    "plan": "Tarif",
+    "period": "Období",
+    "amount": "Částka",
+    "status": "Stav",
+    "paid": "Zaplaceno",
+    "unpaid": "Nezaplaceno",
+    "pay": "Zaplatit",
+    "monthly": "Plus měsíčně",
+    "yearly": "Plus ročně",
+    "price": "{{amount}} Kč"
   }
 }

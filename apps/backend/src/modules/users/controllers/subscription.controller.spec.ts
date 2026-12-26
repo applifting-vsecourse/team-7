@@ -27,6 +27,7 @@ describe("mock subscriptions API", () => {
   let url: string;
   let record: Record<string, unknown> | null;
   const prisma = {
+    subscriptionPayment: { upsert: vi.fn(), findMany: vi.fn() },
     subscription: { findUnique: vi.fn(), upsert: vi.fn() },
     dog: { count: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
     dogGoal: { count: vi.fn(), updateMany: vi.fn() },
@@ -181,6 +182,67 @@ describe("mock subscriptions API", () => {
     });
   });
 
+  it("records the selected monthly price and queues one receipt for the session owner", async () => {
+    const trial = await act("trial");
+    expect(prisma.subscriptionPayment.upsert).not.toHaveBeenCalled();
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept-Language": "en" },
+      body: JSON.stringify({ action: "pay", billingPeriod: "monthly" }),
+    });
+    expect(response.status).toBe(201);
+    await act("pay");
+    await act("cancel");
+    await act("resume");
+    await act("changeCard");
+    expect(prisma.subscriptionPayment.upsert).toHaveBeenCalledTimes(1);
+    expect(
+      prisma.subscriptionPayment.upsert.mock.calls[0]![0].create,
+    ).toMatchObject({
+      userId: "owner",
+      amountCzk: 69,
+      billingPeriod: "monthly",
+      periodStart: new Date(trial.trialEndsAt),
+      language: "en",
+      cardLast4: "4242",
+      paidAt: expect.any(Date),
+      sendReceiptAt: expect.any(Date),
+    });
+  });
+
+  it("returns only public payment fields for the signed-in user, even on Free", async () => {
+    prisma.subscriptionPayment.findMany.mockResolvedValue([
+      {
+        id: 4,
+        amountCzk: 490,
+        billingPeriod: "yearly",
+        attemptedAt: new Date("2026-01-01"),
+        paidAt: new Date("2026-01-03"),
+        periodStart: new Date("2026-01-01"),
+        periodEnd: new Date("2027-01-01"),
+      },
+    ]);
+    expect(await (await fetch(url + "/payments?userId=other")).json()).toEqual([
+      {
+        id: 4,
+        amountCzk: 490,
+        billingPeriod: "yearly",
+        paid: true,
+        date: "2026-01-03",
+        from: "2026-01-01",
+        through: "2026-12-31",
+      },
+    ]);
+    expect(prisma.subscriptionPayment.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "owner" },
+        orderBy: [{ attemptedAt: "desc" }, { id: "desc" }],
+      }),
+    );
+    vi.mocked(getSessionFromRequest).mockResolvedValue(null);
+    expect((await fetch(url + "/payments")).status).toBe(401);
+  });
+
   it("rejects a failed payment without a paid period, so it can't become free Plus", async () => {
     expect((await post({ action: "failPayment" })).status).toBe(400);
     expect((await post({ action: "changeCard" })).status).toBe(400);
@@ -237,6 +299,43 @@ describe("mock subscriptions API", () => {
       status: "active",
       paidUntil: paid.paidUntil,
     });
+  });
+
+  it("starts grace at renewal and settles the same period during grace", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-01-01T08:00Z"));
+      await act("pay");
+      const renewal = new Date("2027-01-01T08:00Z");
+      const failed = await act("failPayment");
+      expect(failed.retryAt).toBe("2027-01-04T08:00:00.000Z");
+      expect(
+        prisma.subscriptionPayment.upsert.mock.lastCall?.[0].create,
+      ).toMatchObject({ periodStart: renewal, sendNoticeAt: renewal });
+      vi.setSystemTime(new Date("2027-01-08T08:00Z"));
+      expect(await (await fetch(url)).json()).toMatchObject({
+        status: "free",
+        isPlus: false,
+      });
+      vi.setSystemTime(new Date("2027-01-06T08:00Z"));
+      expect(await (await fetch(url)).json()).toMatchObject({
+        status: "pastDue",
+        isPlus: true,
+      });
+      expect(await act("pay")).toMatchObject({
+        status: "active",
+        paidUntil: "2028-01-01T08:00:00.000Z",
+      });
+      expect(
+        prisma.subscriptionPayment.upsert.mock.lastCall?.[0].update,
+      ).toMatchObject({
+        periodStart: renewal,
+        sendNoticeAt: null,
+        paidAt: expect.any(Date),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("turns a failed renewal into Free once the paid period ends", async () => {

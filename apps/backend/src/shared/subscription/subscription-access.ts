@@ -2,14 +2,32 @@ import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import type { Prisma, Subscription } from "@/generated/prisma/client";
 
 type AccessDb = Pick<Prisma.TransactionClient, "subscription" | "dog">;
-export const hasPlus = (
-  s: Pick<Subscription, "paidUntil" | "trialEndsAt"> | null,
-  now = new Date(),
-) =>
-  Boolean(
-    (s?.paidUntil && s.paidUntil > now) ||
-    (s?.trialEndsAt && s.trialEndsAt > now),
+
+type Coverage = Pick<Subscription, "paidUntil" | "trialEndsAt"> &
+  Partial<
+    Pick<
+      Subscription,
+      "cancelled" | "paymentFailed" | "renewalLanguage" | "graceEndsAt"
+    >
+  >;
+
+export function hasPaidAccess(s: Coverage | null, now: Date) {
+  if (!s?.paidUntil) return false;
+  if (s.paidUntil > now) return true;
+  if (s.paymentFailed && !s.cancelled && s.graceEndsAt && s.graceEndsAt > now)
+    return true;
+  // The renewal worker runs once per minute. Allow it one tick and a retry
+  // before a read can lock dogs or pause a renewing subscriber's goals.
+  return Boolean(
+    s.renewalLanguage &&
+    !s.cancelled &&
+    !s.paymentFailed &&
+    now.getTime() - s.paidUntil.getTime() < 2 * 60_000,
   );
+}
+
+export const hasPlus = (s: Coverage | null, now = new Date()) =>
+  hasPaidAccess(s, now) || Boolean(s?.trialEndsAt && s.trialEndsAt > now);
 
 export function subscriptionRequired(
   code:

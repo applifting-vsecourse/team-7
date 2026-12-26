@@ -80,6 +80,53 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     afterAll(() => app?.close());
 
+    it("records one charge per period, including a late renewal, and keeps history on Free", async () => {
+      // Keep test receipts out of the running development mail worker.
+      await prisma.user.update({
+        where: { id: userId },
+        data: { emailVerified: false },
+      });
+      const service = new SubscriptionService(prisma);
+      const results = await Promise.allSettled([
+        service.update(userId, "pay", "monthly", { language: "en" }),
+        service.update(userId, "pay", "monthly", { language: "en" }),
+      ]);
+      expect(
+        results.filter((result) => result.status === "fulfilled"),
+      ).toHaveLength(1);
+      const [first] = await service.payments(userId);
+      expect(first).toMatchObject({ amountCzk: 69, paid: true });
+      await service.update(userId, "failPayment");
+      const [attempt] = await service.payments(userId);
+      expect(attempt).toMatchObject({ paid: false });
+      const pending = await prisma.subscriptionPayment.findFirstOrThrow({
+        where: { userId, paidAt: null },
+      });
+      expect(pending.sendNoticeAt).toEqual(pending.periodStart);
+      await service.update(userId, "pay", "monthly", { language: "en" });
+      expect(
+        await prisma.subscriptionPayment.findUniqueOrThrow({
+          where: { id: pending.id },
+        }),
+      ).toMatchObject({ paidAt: expect.any(Date), sendNoticeAt: null });
+      await service.update(userId, "cancel");
+      await prisma.subscription.update({
+        where: { userId },
+        data: { paidUntil: new Date(0) },
+      });
+      expect((await service.get(userId)).status).toBe("free");
+      expect(await service.payments(userId)).toEqual([
+        { ...attempt, paid: true },
+        first,
+      ]);
+      expect(
+        await prisma.subscriptionPayment.count({
+          where: { userId, language: "en", sendReceiptAt: { not: null } },
+        }),
+      ).toBe(2);
+      expect(await service.payments("someone-else-" + userId)).toEqual([]);
+    });
+
     async function post(path: string, body: object) {
       const response = await fetch(`${apiUrl}${path}`, {
         method: "POST",

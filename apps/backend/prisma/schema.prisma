@@ -288,6 +288,7 @@ model User {
   pendingEmailChange        PendingEmailChange?
   subscription              Subscription?
   cancellationDetails       SubscriptionCancellationDetail[]
+  payments                  SubscriptionPayment[]
   role                      UserRole                         @default(user)
   // First-login tour (#72). Users who existed before it count as completed.
   onboardingStatus          OnboardingStatus                 @default(pending)
@@ -387,12 +388,16 @@ model Subscription {
   cancelled           Boolean       @default(false)
   paymentFailed       Boolean       @default(false)
   retryAt             DateTime?
+  graceEndsAt         DateTime?
   activeDogId         String?
   activeDog           Dog?          @relation(fields: [activeDogId], references: [id], onDelete: SetNull)
   billingPeriod       BillingPeriod @default(yearly)
+  // Only new simulated purchases enroll in renewal. Never revive lapsed accounts.
+  renewalLanguage     String?
   trialReminderSentAt DateTime?
   cardLast4           String        @default("4242")
 
+  @@index([paidUntil])
   @@index([activeDogId])
   @@map("subscription")
 }
@@ -431,6 +436,31 @@ model SubscriptionCancellationDetail {
 
   @@index([userId])
   @@map("subscription_cancellation_detail")
+}
+
+// Billing periods are half-open. A late payment settles the existing attempt.
+model SubscriptionPayment {
+  id            Int           @id @default(autoincrement())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attemptedAt   DateTime
+  paidAt        DateTime?
+  periodStart   DateTime
+  periodEnd     DateTime
+  billingPeriod BillingPeriod
+  amountCzk     Int
+  cardLast4     String
+  language      String
+  // Null for unpaid periods and after successful receipt delivery.
+  sendReceiptAt DateTime?
+  // Next failed renewal, reminder or downgrade email for an unpaid period.
+  sendNoticeAt  DateTime?
+
+  @@unique([userId, periodStart])
+  @@index([userId, attemptedAt, id])
+  @@index([sendReceiptAt])
+  @@index([sendNoticeAt])
+  @@map("subscription_payment")
 }
 
 // Recurrence owns scheduling rules only. Results and media remain on occurrences.
