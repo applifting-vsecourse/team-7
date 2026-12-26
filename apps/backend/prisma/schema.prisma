@@ -388,6 +388,7 @@ model Subscription {
   cancelled           Boolean       @default(false)
   paymentFailed       Boolean       @default(false)
   retryAt             DateTime?
+  graceEndsAt         DateTime?
   activeDogId         String?
   activeDog           Dog?          @relation(fields: [activeDogId], references: [id], onDelete: SetNull)
   billingPeriod       BillingPeriod @default(yearly)
@@ -452,10 +453,13 @@ model SubscriptionPayment {
   language      String
   // Null for unpaid periods and after successful receipt delivery.
   sendReceiptAt DateTime?
+  // Next failed renewal, reminder or downgrade email for an unpaid period.
+  sendNoticeAt  DateTime?
 
   @@unique([userId, periodStart])
   @@index([userId, attemptedAt, id])
   @@index([sendReceiptAt])
+  @@index([sendNoticeAt])
   @@map("subscription_payment")
 }
 

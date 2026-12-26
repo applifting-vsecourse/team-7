@@ -11,7 +11,9 @@ export async function recordPayment(
   now: Date,
   paid: boolean,
 ) {
-  const settlement = paid ? { paidAt: now, sendReceiptAt: now } : {};
+  const settlement = paid
+    ? { paidAt: now, sendReceiptAt: now, sendNoticeAt: null }
+    : { sendNoticeAt: period.periodStart };
   await tx.subscriptionPayment.upsert({
     where: {
       userId_periodStart: { userId, periodStart: period.periodStart },
