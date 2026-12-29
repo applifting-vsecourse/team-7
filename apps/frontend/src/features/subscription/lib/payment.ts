@@ -53,6 +53,8 @@ export function formatCardInput(name: keyof PaymentFields, value: string) {
     return digits.slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 ");
   }
   if (name === "expiry") {
+    const pasted = /^(\d{1,2})\s*\/\s*(?:20)?(\d{2})$/.exec(value.trim());
+    if (pasted?.[1]) return `${pasted[1].padStart(2, "0")}/${pasted[2]}`;
     return digits.slice(0, 4).replace(/^(\d{2})(\d)/, "$1/$2");
   }
   if (name === "cvc") return digits.slice(0, 3);

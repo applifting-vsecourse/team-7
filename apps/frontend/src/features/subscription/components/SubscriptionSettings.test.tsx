@@ -155,6 +155,21 @@ describe("subscription settings", () => {
     });
   });
 
+  it("keeps the cursor at the edit when card digits regroup", async () => {
+    state.data = createFreeSubscription({ trialUsed: true });
+    const { user } = setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Pay for Plus" }),
+    );
+    const gateway = await openGateway(user);
+    const input = gateway.getByLabelText<HTMLInputElement>("Card number");
+    await user.type(input, "42424242");
+    input.setSelectionRange(2, 2);
+    await user.keyboard("19");
+    expect(input).toHaveValue("4219 4242 42");
+    expect(input.selectionStart).toBe(4);
+  });
+
   it("expires the selected monthly order even while verification is open", async () => {
     state.data = createFreeSubscription({ trialUsed: true });
     const { user } = setup();

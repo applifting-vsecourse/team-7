@@ -41,6 +41,14 @@ describe("mock checkout", () => {
     expect(order.price).toBe(69);
     expect(order.renewal.toISOString()).toBe("2027-02-28T12:00:00.000Z");
   });
+  it.each([
+    ["12/2027", "12/27"],
+    ["1/27", "01/27"],
+    ["1/2027", "01/27"],
+    ["1227", "12/27"],
+  ])("formats expiry %s as %s", (input, expected) => {
+    expect(formatCardInput("expiry", input)).toBe(expected);
+  });
   it("accepts the current month through its last day", () => {
     const now = new Date(2027, 0, 31);
     expect(validExpiry("01/27", now)).toBe(true);
