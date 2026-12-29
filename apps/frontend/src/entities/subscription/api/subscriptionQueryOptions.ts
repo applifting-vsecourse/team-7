@@ -24,6 +24,7 @@ export const subscriptionSchema = z.object({
   trialEndsAt: z.string().nullable(),
   paidUntil: z.string().nullable(),
   trialUsed: z.boolean(),
+  graceEndsAt: z.string().nullable(),
   retryAt: z.string().nullable(),
   cardLast4: z.string(),
   dogs: z.number(),

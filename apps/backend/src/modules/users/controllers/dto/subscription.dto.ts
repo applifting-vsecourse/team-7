@@ -59,6 +59,8 @@ export class SubscriptionDto {
   trialUsed!: boolean;
   @ApiProperty({ nullable: true, type: String })
   retryAt!: Date | null;
+  @ApiProperty({ nullable: true, type: String })
+  graceEndsAt!: Date | null;
   @ApiProperty()
   cardLast4!: string;
   @ApiProperty()

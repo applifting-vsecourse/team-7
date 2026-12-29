@@ -3,7 +3,7 @@ import { receiptText } from "./receipt-messages";
 
 export type PaymentStatus =
   | { kind: "paid"; date: string; id: number }
-  | { kind: "failed"; deadline: string; retry: string | null }
+  | { kind: "failed"; deadline: string }
   | { kind: "reminder"; deadline: string }
   | { kind: "ended"; deadline: string; dogs: number; limit: number };
 
@@ -99,12 +99,9 @@ export function paymentContent({
   };
   if (status.kind === "reminder")
     return { ...common, message: t("unpaid", { period, deadline }) };
-  const retry = status.retry
-    ? t("retry", { retry: short.format(new Date(status.retry)) })
-    : "";
   return {
     ...common,
     message: t("failure"),
-    followUp: retry + t("instructions", { deadline }),
+    followUp: t("instructions", { deadline }),
   };
 }

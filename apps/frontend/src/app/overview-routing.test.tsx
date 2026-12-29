@@ -254,12 +254,20 @@ describe("overview routing", () => {
     state.signedIn = true;
     server.use(
       http.get(endpoint("users/me/subscription"), () =>
-        HttpResponse.json(createPlusSubscription({ status: "pastDue" })),
+        HttpResponse.json(
+          createPlusSubscription({
+            status: "pastDue",
+            paidUntil: "2027-01-01T08:00:00.000Z",
+            graceEndsAt: "2027-01-08T08:00:00.000Z",
+          }),
+        ),
       ),
     );
     renderRoute("/overview?lng=en");
     expect(
-      await screen.findByText(/your plan will switch to Free/),
+      await screen.findByText(
+        "Pay by 1/8/2027 or your plan will switch to Free.",
+      ),
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Pay" }));
     expect(

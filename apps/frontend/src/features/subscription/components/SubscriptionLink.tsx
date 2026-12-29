@@ -11,7 +11,9 @@ import { planLabel } from "@/features/subscription/lib/subscriptionSettings";
 
 export function SubscriptionLink({ userId }: { userId: string }) {
   const { t } = useTranslation();
-  const { data, isError, refetch } = useQuery(subscriptionQueryOptions(userId));
+  const { data, isLoadingError, refetch } = useQuery(
+    subscriptionQueryOptions(userId),
+  );
   return (
     <section
       aria-labelledby="subscription-heading"
@@ -22,7 +24,7 @@ export function SubscriptionLink({ userId }: { userId: string }) {
         title={t(($) => $.subscription.title)}
         description={t(($) => $.subscription.manageDescription)}
       />
-      {isError ? (
+      {isLoadingError ? (
         <div className="flex flex-wrap items-center gap-3">
           <p role="alert" className="text-sm text-danger">
             {t(($) => $.subscription.loadError)}

@@ -44,7 +44,10 @@ export function SubscriptionStatusAlert({
           <Alert.Description className={pastDue ? "leading-6" : undefined}>
             {pastDue
               ? t(($) => $.subscription.paymentDue, {
-                  date: subscriptionDate(subscription.paidUntil, i18n.language),
+                  date: subscriptionDate(
+                    subscription.graceEndsAt,
+                    i18n.language,
+                  ),
                 })
               : t(($) => $.subscription.cancelledDescription)}
           </Alert.Description>

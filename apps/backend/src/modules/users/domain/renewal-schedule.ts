@@ -17,7 +17,7 @@ export function renewalSchedule(start: Date) {
 }
 
 export function renewalNotice(start: Date, now: Date) {
-  const { retryAt, reminderAt, graceEndsAt } = renewalSchedule(start);
+  const { reminderAt, graceEndsAt } = renewalSchedule(start);
   const deadline = day(graceEndsAt);
   if (now >= graceEndsAt)
     return { kind: "ended", deadline, next: null } as const;
@@ -29,7 +29,6 @@ export function renewalNotice(start: Date, now: Date) {
   return {
     kind: "failed",
     deadline,
-    retry: now < retryAt ? day(retryAt) : null,
     next: reminderAt,
   } as const;
 }

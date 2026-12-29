@@ -22,7 +22,7 @@ export function PaymentHistory({
   const [limit, setLimit] = useState(batch);
   const query = useQuery(paymentsQueryOptions(userId));
   const rows = query.data ?? [];
-  const empty = query.isSuccess && !rows.length;
+  const empty = query.data?.length === 0;
   const columns = compact
     ? [t(($) => $.payments.payment)]
     : [
@@ -56,7 +56,7 @@ export function PaymentHistory({
                   </Table.Column>
                 ))}
               </Table.Header>
-              {query.isError ? (
+              {query.isLoadingError ? (
                 <Table.Body
                   renderEmptyState={() => (
                     <div className="flex animate-enter flex-col items-center gap-4 py-8">
@@ -106,7 +106,7 @@ export function PaymentHistory({
           </Table.ScrollContainer>
         </Table>
       )}
-      {query.isSuccess && rows.length > limit && (
+      {rows.length > limit && (
         <Button
           className="self-center"
           variant="secondary"

@@ -110,6 +110,7 @@ export class SubscriptionService {
       billingPeriod: subscription?.billingPeriod ?? "yearly",
       trialEndsAt: subscription?.trialEndsAt ?? null,
       paidUntil: subscription?.paidUntil ?? null,
+      graceEndsAt: subscription?.graceEndsAt ?? null,
       retryAt: subscription?.retryAt ?? null,
       trialUsed: !!subscription?.trialEndsAt,
       cardLast4: subscription?.cardLast4 ?? "4242",
@@ -159,10 +160,22 @@ export class SubscriptionService {
       await lockSubscription(tx, userId);
       const current = await this.get(userId, tx);
       const now = new Date();
+      const settleOnCardChange =
+        action === "changeCard" &&
+        current.paidUntil !== null &&
+        current.paidUntil <= now;
+      const cardLast4 =
+        action === "changeCard"
+          ? current.cardLast4 === "4242"
+            ? "5556"
+            : "4242"
+          : current.cardLast4;
       // Settle the original renewal even when paying several days into grace.
       // An early mock failure must never shorten already paid time.
       const start =
-        action === "failPayment" || current.status === "pastDue"
+        action === "failPayment" ||
+        current.status === "pastDue" ||
+        settleOnCardChange
           ? current.paidUntil
           : current.status === "trial"
             ? current.trialEndsAt
@@ -229,7 +242,10 @@ export class SubscriptionService {
                 : action === "resume"
                   ? { cancelled: false, renewalLanguage: language }
                   : {
-                      cardLast4: current.cardLast4 === "4242" ? "5556" : "4242",
+                      cardLast4,
+                      ...(settleOnCardChange
+                        ? { paidUntil, renewalLanguage: language }
+                        : {}),
                       ...resolved,
                     };
       await tx.subscription.upsert({
@@ -256,18 +272,19 @@ export class SubscriptionService {
           },
         });
       }
-      if (action === "pay" || action === "failPayment") {
+      const paid = action === "pay" || settleOnCardChange;
+      if (paid || action === "failPayment") {
         await recordPayment(
           tx,
           userId,
           payment,
-          current.cardLast4,
+          cardLast4,
           language,
           now,
-          action === "pay",
+          paid,
         );
       }
-      const analyticsType = analyticsTypes[action];
+      const analyticsType = analyticsTypes[settleOnCardChange ? "pay" : action];
       if (analyticsType) await recordAnalyticsEvent(tx, userId, analyticsType);
     });
     return this.current(userId);

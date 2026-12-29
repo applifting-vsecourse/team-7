@@ -80,10 +80,13 @@ describe("mock subscriptions API", () => {
     prisma.dog.count.mockResolvedValue(1);
     prisma.dogGoal.count.mockResolvedValue(2);
   });
-  const post = (body: unknown) =>
+  const post = (body: unknown, language = "cs") =>
     fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Accept-Language": language,
+      },
       body: JSON.stringify(body),
     });
   const act = async (action: string) => (await post({ action })).json();
@@ -299,6 +302,43 @@ describe("mock subscriptions API", () => {
       status: "active",
       paidUntil: paid.paidUntil,
     });
+  });
+
+  it("settles the overdue period on the new card without pausing goals", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-01-01T08:00Z"));
+      await act("pay");
+      const renewal = new Date("2027-01-01T08:00Z");
+      vi.setSystemTime(renewal);
+      expect(await act("failPayment")).toMatchObject({
+        graceEndsAt: "2027-01-08T08:00:00.000Z",
+      });
+      prisma.dogGoal.count.mockResolvedValue(5);
+      const now = new Date("2027-01-03T08:00Z");
+      vi.setSystemTime(now);
+      const response = await post({ action: "changeCard" }, "en");
+      expect(await response.json()).toMatchObject({
+        status: "active",
+        paidUntil: "2028-01-01T08:00:00.000Z",
+        graceEndsAt: null,
+        pausedGoals: 0,
+        goals: 5,
+      });
+      expect(prisma.dogGoal.updateMany).not.toHaveBeenCalled();
+      expect(record).toMatchObject({ renewalLanguage: "en" });
+      expect(
+        prisma.subscriptionPayment.upsert.mock.lastCall?.[0].update,
+      ).toMatchObject({
+        periodStart: renewal,
+        cardLast4: "5556",
+        paidAt: now,
+        sendReceiptAt: now,
+        sendNoticeAt: null,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("starts grace at renewal and settles the same period during grace", async () => {

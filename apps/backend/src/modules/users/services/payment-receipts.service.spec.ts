@@ -118,7 +118,7 @@ describe("payment receipts", () => {
   }
 
   it.each([
-    [1, "Platba za plán Plus neprošla", "4. 1. to zkusíme znovu", 6],
+    [1, "Platba za plán Plus neprošla", "zaplaťte předplatné do 8. 1. 2027", 6],
     [
       6,
       "Plán Plus vám za 2 dny skončí",
@@ -138,6 +138,7 @@ describe("payment receipts", () => {
       );
       const html = email.sendEmail.mock.calls[0]![2];
       expect(html).toContain("8. 1. 2027");
+      expect(html).not.toContain("zkusíme znovu");
       expect(html).toContain("https://trainloop.example/subscription?lng=cs");
       expect(html).not.toContain("TL-2027");
       if (next) {
@@ -159,7 +160,7 @@ describe("payment receipts", () => {
   );
 
   it.each([
-    [1, "Your Plus payment failed", "We’ll try again on Jan 4"],
+    [1, "Your Plus payment failed", "To keep Plus, pay by Jan 8, 2027"],
     [6, "Your Plus plan ends in 2 days", "Your Plus subscription for January"],
     [8, "Your Plus plan has ended", "Renew Plus"],
   ] as const)(
@@ -172,6 +173,7 @@ describe("payment receipts", () => {
         subject,
         expect.stringContaining(content),
       );
+      expect(email.sendEmail.mock.calls[0]![2]).not.toContain("try again on");
       expect(email.sendEmail.mock.calls[0]![2]).toContain(
         "https://trainloop.example/subscription?lng=en",
       );

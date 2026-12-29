@@ -7,9 +7,8 @@ const cs = {
   failed: "Platba za plán Plus neprošla",
   failure:
     "platbu za plán Plus se nám nepodařilo strhnout z vaší karty. Nejčastěji je to kvůli kartě, které skončila platnost, nebo kvůli limitu na kartě.",
-  retry: "{{retry}} to zkusíme znovu. ",
   instructions:
-    "Pokud chcete mít jistotu, zaplaťte předplatné do {{deadline}}. Jinak se plán přepne na Zdarma.",
+    "Pro zachování plánu Plus zaplaťte předplatné do {{deadline}}. Jinak se plán přepne na Zdarma.",
   reminder: "Plán Plus vám za 2 dny skončí",
   unpaid:
     "předplatné Plus za {{period}} pořád není zaplacené. Když ho uhradíte do {{deadline}}, nic se nezmění. Jinak se plán přepne na Zdarma a psi nad limit se uzamknou. Žádná data se nesmažou.",
@@ -49,7 +48,6 @@ const en: typeof cs = {
   failed: "Your Plus payment failed",
   failure:
     "We couldn’t charge your card for Plus. This usually happens when a card has expired or reached its spending limit.",
-  retry: "We’ll try again on {{retry}}. ",
   instructions:
     "To keep Plus, pay by {{deadline}}. Otherwise your plan will switch to Free.",
   reminder: "Your Plus plan ends in 2 days",

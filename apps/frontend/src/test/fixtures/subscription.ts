@@ -19,6 +19,7 @@ export function createPlusSubscription(
     trialUsed: true,
     paidUntil: "2099-12-01T00:00:00.000Z",
     trialEndsAt: null,
+    graceEndsAt: null,
     retryAt: null,
     cardLast4: "4242",
     freeDogLimit: 1,

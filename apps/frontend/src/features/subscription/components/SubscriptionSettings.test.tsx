@@ -75,6 +75,8 @@ describe("subscription settings", () => {
             trialEndsAt: "2026-12-01T00:00:00.000Z",
             paidUntil:
               body.action === "trial" ? null : "2027-12-01T00:00:00.000Z",
+            graceEndsAt:
+              body.action === "failPayment" ? "2027-12-08T00:00:00.000Z" : null,
             retryAt:
               body.action === "failPayment" ? "2026-12-04T00:00:00.000Z" : null,
             cardLast4: body.action === "changeCard" ? "5556" : "4242",
@@ -485,6 +487,9 @@ describe("subscription settings", () => {
       within(dialog).getByRole("button", { name: "Confirm mock payment" }),
     );
     expect(await screen.findByText("Payment failed")).toBeVisible();
+    expect(
+      screen.getByText("Pay by 12/8/2027 or your plan will switch to Free."),
+    ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Change card" }));
     dialog = await screen.findByRole("dialog");
     await user.click(

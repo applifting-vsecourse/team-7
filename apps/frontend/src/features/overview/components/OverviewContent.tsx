@@ -102,7 +102,7 @@ export function OverviewContent({
   return (
     <>
       {subscription.data?.status === "pastDue" &&
-        subscription.data.paidUntil && (
+        subscription.data.graceEndsAt && (
           <Alert status="danger" className="flex-wrap">
             <Alert.Indicator />
             <Alert.Content>
@@ -113,7 +113,7 @@ export function OverviewContent({
                 {t(($) => $.subscription.paymentDue, {
                   date: new Intl.DateTimeFormat(i18n.language, {
                     timeZone: "Europe/Prague",
-                  }).format(new Date(subscription.data.paidUntil)),
+                  }).format(new Date(subscription.data.graceEndsAt)),
                 })}
               </Alert.Description>
             </Alert.Content>
