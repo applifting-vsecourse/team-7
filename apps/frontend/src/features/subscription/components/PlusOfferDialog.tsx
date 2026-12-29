@@ -3,7 +3,10 @@ import { Check, CrownDiamond } from "@gravity-ui/icons";
 import { Alert, Button, Modal, toast } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-import { type Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
+import {
+  type PaymentMethod,
+  type Subscription,
+} from "@/entities/subscription/api/subscriptionQueryOptions";
 import { type PlusOffer } from "@/entities/subscription/atoms/plusOfferAtom";
 import { planValues } from "@/entities/subscription/plans";
 
@@ -48,10 +51,11 @@ export function PlusOfferDialog({
       offer.onSuccess?.();
     } else offer.onDismiss?.();
   });
-  const submit = () =>
+  const submit = (method?: PaymentMethod) =>
     mutation.mutate({
       action: !checkout && trialAvailable ? "trial" : "pay",
       billingPeriod: period,
+      method,
     });
   const dismiss = () => {
     onClose();

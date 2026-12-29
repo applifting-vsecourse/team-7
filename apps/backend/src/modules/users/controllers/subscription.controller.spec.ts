@@ -191,7 +191,11 @@ describe("mock subscriptions API", () => {
     const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept-Language": "en" },
-      body: JSON.stringify({ action: "pay", billingPeriod: "monthly" }),
+      body: JSON.stringify({
+        action: "pay",
+        billingPeriod: "monthly",
+        method: "apple",
+      }),
     });
     expect(response.status).toBe(201);
     await act("pay");
@@ -205,6 +209,7 @@ describe("mock subscriptions API", () => {
       userId: "owner",
       amountCzk: 69,
       billingPeriod: "monthly",
+      method: "apple",
       periodStart: new Date(trial.trialEndsAt),
       language: "en",
       cardLast4: "4242",

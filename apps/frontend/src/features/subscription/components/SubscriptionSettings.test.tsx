@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +25,15 @@ import { server } from "@/test/msw";
 
 import { SubscriptionSettings } from "./SubscriptionSettings";
 
+vi.mock("@/features/auth/hooks/useSession", () => ({
+  useSession: () => ({ user: { email: "handler@example.com" } }),
+}));
+async function openGateway(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    await screen.findByRole("button", { name: "Continue to payment" }),
+  );
+  return within(await screen.findByRole("dialog", { name: "Secure payment" }));
+}
 const subscription = endpoint("users/me/subscription");
 const state = {
   data: createFreeSubscription(),
@@ -159,14 +174,17 @@ describe("subscription settings", () => {
       checkout.getByRole("radio", { name: "Yearly · CZK 490" }),
     ).toBeChecked();
     await user.click(checkout.getByRole("radio", { name: "Monthly · CZK 69" }));
-    await user.click(
-      checkout.getByRole("button", { name: "Confirm mock payment" }),
-    );
-    await waitFor(() =>
-      expect(state.save).toHaveBeenCalledWith({
-        action: "pay",
-        billingPeriod: "monthly",
-      }),
+    const gateway = await openGateway(user);
+    await user.click(gateway.getByRole("checkbox"));
+    await user.click(gateway.getByRole("button", { name: "Google Pay" }));
+    await waitFor(
+      () =>
+        expect(state.save).toHaveBeenCalledWith({
+          action: "pay",
+          billingPeriod: "monthly",
+          method: "google",
+        }),
+      { timeout: 5000 },
     );
     await waitFor(() =>
       expect(screen.queryByRole("article")).not.toBeInTheDocument(),
@@ -203,23 +221,122 @@ describe("subscription settings", () => {
     await user.click(
       await screen.findByRole("button", { name: "Pay for Plus" }),
     );
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByText("Mock payment only. No money will be charged."),
-    ).toBeVisible();
-    expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
-    await user.click(
-      within(dialog).getByRole("button", { name: "Confirm mock payment" }),
+    const gateway = await openGateway(user);
+    expect(gateway.getByText("Test mode")).toBeVisible();
+    expect(gateway.getByLabelText("Confirmation email")).toHaveValue(
+      "handler@example.com",
     );
-    expect(await screen.findByText("Visa •••• 4242")).toBeVisible();
-    expect(await screen.findByText("CZK 490")).toBeVisible();
-    expect(screen.getByText("Plus yearly")).toBeVisible();
+    expect(gateway.getByLabelText("Confirmation email")).toHaveAttribute(
+      "readonly",
+    );
+    await user.click(gateway.getByRole("button", { name: "Pay CZK 490" }));
+    expect(await gateway.findByText("Invalid card number")).toBeVisible();
+    expect(
+      gateway.getByText("Agree to recurring payments to pay for Plus."),
+    ).toBeVisible();
+    expect(state.save).toHaveBeenCalledTimes(1);
+    for (const [label, value] of [
+      ["Card number", "4242424242424242"],
+      ["Expiry", "1299"],
+      ["CVC", "123"],
+      ["Name on card", "Test User"],
+    ] as const) {
+      fireEvent.change(gateway.getByLabelText(label), { target: { value } });
+    }
+    await user.click(gateway.getByRole("checkbox"));
+    await user.click(gateway.getByRole("button", { name: "Pay CZK 490" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Cancel payment" }),
+    );
+    expect(state.save).toHaveBeenCalledTimes(1);
+    await user.click(gateway.getByRole("button", { name: "Pay CZK 490" }));
+    expect(
+      await screen.findByText("Visa •••• 4242", {}, { timeout: 5000 }),
+    ).toBeVisible();
     expect(state.save).toHaveBeenLastCalledWith({
       action: "pay",
       billingPeriod: "yearly",
+      method: "card",
     });
+    expect(await screen.findByText("CZK 490")).toBeVisible();
+    expect(screen.getByText("Plus yearly")).toBeVisible();
   });
 
+  it("opens the gateway for the unpaid period from payment history", async () => {
+    state.data = createFreeSubscription({
+      status: "pastDue",
+      isPlus: true,
+      trialUsed: true,
+      billingPeriod: "monthly",
+      paidUntil: "2026-01-25T12:00:00Z",
+    });
+    server.use(
+      http.get(endpoint("users/me/subscription/payments"), () =>
+        HttpResponse.json([
+          {
+            id: 1,
+            date: "2026-01-25",
+            from: "2026-01-25",
+            through: "2026-02-24",
+            billingPeriod: "monthly",
+            amountCzk: 69,
+            paid: false,
+          },
+        ]),
+      ),
+    );
+    const { user } = setup();
+    await user.click(await screen.findByRole("button", { name: "Pay" }));
+    const gateway = await openGateway(user);
+    expect(gateway.getByText("1/25/2026 – 2/24/2026")).toBeVisible();
+    expect(gateway.getByRole("button", { name: "Pay CZK 69" })).toBeVisible();
+  });
+
+  it("keeps the cursor at the edit when card digits regroup", async () => {
+    state.data = createFreeSubscription({ trialUsed: true });
+    const { user } = setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Pay for Plus" }),
+    );
+    const gateway = await openGateway(user);
+    const input = gateway.getByLabelText<HTMLInputElement>("Card number");
+    await user.type(input, "42424242");
+    input.setSelectionRange(2, 2);
+    await user.keyboard("19");
+    expect(input).toHaveValue("4219 4242 42");
+    expect(input.selectionStart).toBe(4);
+  });
+
+  it("expires the selected monthly order even while verification is open", async () => {
+    state.data = createFreeSubscription({ trialUsed: true });
+    const { user } = setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Pay for Plus" }),
+    );
+    await user.click(await screen.findByRole("radio", { name: /Monthly/ }));
+    const gateway = await openGateway(user);
+    expect(
+      gateway.getByText("TrainLoop Plus · monthly subscription"),
+    ).toBeVisible();
+    expect(gateway.getByRole("button", { name: "Pay CZK 69" })).toBeVisible();
+    await user.click(gateway.getByRole("checkbox"));
+    await user.click(gateway.getByRole("button", { name: "Google Pay" }));
+    expect(await screen.findByText("Payment verification")).toBeVisible();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 901000);
+    try {
+      fireEvent(document, new Event("visibilitychange"));
+      expect(await screen.findByText("Payment expired")).toBeVisible();
+      expect(
+        screen.queryByText("Payment verification"),
+      ).not.toBeInTheDocument();
+    } finally {
+      clock.mockRestore();
+    }
+    await user.click(
+      screen.getByRole("button", { name: "Return to TrainLoop" }),
+    );
+    expect(state.save).not.toHaveBeenCalled();
+  });
   it("confirms cancellation, retains the paid period, and resumes without checkout", async () => {
     state.data = {
       ...state.data,
@@ -454,15 +571,23 @@ describe("subscription settings", () => {
     await user.click(
       await screen.findByRole("button", { name: "Pay for Plus" }),
     );
-    const dialog = await screen.findByRole("dialog");
-    await user.click(
-      within(dialog).getByRole("radio", { name: "Declined payment" }),
+    const gateway = await openGateway(user);
+    for (const [label, value] of [
+      ["Card number", "4000000000000002"],
+      ["Expiry", "1299"],
+      ["CVC", "123"],
+      ["Name on card", "Test User"],
+    ] as const) {
+      fireEvent.change(gateway.getByLabelText(label), { target: { value } });
+    }
+    await user.click(gateway.getByRole("checkbox"));
+    await user.click(gateway.getByRole("button", { name: "Pay CZK 490" }));
+    expect(
+      await gateway.findByText("Payment declined", {}, { timeout: 5000 }),
+    ).toBeVisible();
+    expect(gateway.getByLabelText("Card number")).toHaveValue(
+      "4000 0000 0000 0002",
     );
-    await user.click(
-      within(dialog).getByRole("button", { name: "Confirm mock payment" }),
-    );
-    expect(within(dialog).getByText("Payment declined")).toBeVisible();
-    expect(dialog).toBeVisible();
     expect(state.save).not.toHaveBeenCalled();
   });
 
@@ -521,16 +646,22 @@ describe("subscription settings", () => {
       await screen.findByRole("button", { name: "Pay for Plus" }),
     );
     state.saveError = true;
-    await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Confirm mock payment",
-      }),
-    );
+    const gateway = await openGateway(user);
+    await user.click(gateway.getByRole("tab", { name: "Bank transfer" }));
+    await user.click(gateway.getByRole("checkbox"));
+    await user.click(gateway.getByRole("button", { name: "Pay CZK 490" }));
     expect(
       await screen.findByText(
         "Could not update your subscription. Please try again.",
+        {},
+        { timeout: 5000 },
       ),
     ).toBeVisible();
+    expect(state.save).toHaveBeenLastCalledWith({
+      action: "pay",
+      billingPeriod: "yearly",
+      method: "bank",
+    });
     expect(screen.getByRole("dialog")).toBeVisible();
   });
 });

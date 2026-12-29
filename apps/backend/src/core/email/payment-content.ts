@@ -1,4 +1,5 @@
 import type { EmailLanguage } from "./messages";
+import type { PaymentMethod } from "@/generated/prisma/enums";
 import { receiptText } from "./receipt-messages";
 
 export type PaymentStatus =
@@ -14,6 +15,7 @@ export interface ReceiptProps {
   through: string;
   billingPeriod: "monthly" | "yearly";
   amountCzk: number;
+  method: PaymentMethod;
   cardLast4: string;
   status: PaymentStatus;
 }
@@ -26,6 +28,7 @@ export function paymentContent({
   through,
   billingPeriod,
   amountCzk,
+  method,
   cardLast4,
   status,
 }: ReceiptProps): {
@@ -61,7 +64,9 @@ export function paymentContent({
   ];
   const card: Detail = [t("card"), `Visa •••• ${cardLast4}`];
   if (status.kind === "paid") {
-    details.push([t("paid"), full.format(new Date(status.date))], card, [
+    const paidWith: Detail =
+      method === "card" ? card : [t("method"), t(method)];
+    details.push([t("paid"), full.format(new Date(status.date))], paidWith, [
       t("number"),
       `TL-${status.date.slice(0, 4)}-${String(status.id).padStart(6, "0")}`,
     ]);

@@ -18,7 +18,7 @@ export function CardFields({
   pending,
 }: {
   control: Control<PaymentFields>;
-  onWallet: () => void;
+  onWallet: (method: "apple" | "google") => void;
   pending: boolean;
 }) {
   const { t } = useTranslation();
@@ -30,7 +30,7 @@ export function CardFields({
           className="hidden flex-1 lg:flex"
           variant="outline"
           isDisabled={pending}
-          onPress={onWallet}
+          onPress={() => onWallet("apple")}
         >
           <LogoApple aria-hidden="true" />
           {t(($) => $.gateway.apple)}
@@ -40,7 +40,7 @@ export function CardFields({
           className="flex-1 [&>svg]:size-4"
           variant="outline"
           isDisabled={pending}
-          onPress={onWallet}
+          onPress={() => onWallet("google")}
         >
           <GoogleIcon />
           {t(($) => $.gateway.google)}

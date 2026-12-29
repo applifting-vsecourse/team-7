@@ -9,6 +9,7 @@ import {
 
 import { FreePlanUsage } from "./FreePlanUsage";
 import { PaymentHistory } from "./PaymentHistory";
+import { PlusOfferDialog } from "./PlusOfferDialog";
 import { SubscriptionSaveError } from "./SubscriptionSaveError";
 import { SubscriptionSettingsActions } from "./SubscriptionSettingsActions";
 import { SubscriptionSettingsDialog } from "./SubscriptionSettingsDialog";
@@ -114,7 +115,16 @@ export function SubscriptionSettings({ userId }: { userId: string }) {
         />
       )}
       {failed && !dialog && <SubscriptionSaveError />}
-      <SubscriptionSettingsDialog paidUntil={s.paidUntil} {...settings} />
+      {dialog === "payment" ? (
+        <PlusOfferDialog
+          offer={{ reason: "renew" }}
+          subscription={s}
+          onSaved={settings.savePayment}
+          onClose={settings.close}
+        />
+      ) : (
+        <SubscriptionSettingsDialog paidUntil={s.paidUntil} {...settings} />
+      )}
       <PaymentHistory
         userId={userId}
         onPay={pastDue ? () => open("payment") : undefined}

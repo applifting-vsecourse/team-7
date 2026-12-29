@@ -4,7 +4,11 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
-import type { AnalyticsEventType, Prisma } from "@/generated/prisma/client";
+import type {
+  AnalyticsEventType,
+  PaymentMethod,
+  Prisma,
+} from "@/generated/prisma/client";
 import { paymentDates, paymentPeriod } from "@/modules/users/domain/payment";
 import { renewalSchedule } from "@/modules/users/domain/renewal-schedule";
 import {
@@ -152,9 +156,15 @@ export class SubscriptionService {
     billingPeriod?: "yearly" | "monthly",
     {
       language = "cs",
+      method,
       ...cancellation
-    }: CancellationInput & { language?: "cs" | "en" } = {},
+    }: CancellationInput & {
+      language?: "cs" | "en";
+      method?: PaymentMethod;
+    } = {},
   ) {
+    if (method && action !== "pay")
+      throw new BadRequestException("Only checkout takes a payment method");
     const cancellationData = cancellationRecord(action, cancellation);
     await this.prisma.$transaction(async (tx) => {
       await lockSubscription(tx, userId);
@@ -169,7 +179,9 @@ export class SubscriptionService {
           ? current.cardLast4 === "4242"
             ? "5556"
             : "4242"
-          : current.cardLast4;
+          : action === "pay" && method === "card"
+            ? "4242"
+            : current.cardLast4;
       // Settle the original renewal even when paying several days into grace.
       // An early mock failure must never shorten already paid time.
       const start =
@@ -228,6 +240,7 @@ export class SubscriptionService {
           : action === "pay"
             ? {
                 paidUntil,
+                cardLast4,
                 renewalLanguage: language,
                 cancelled: false,
                 ...resolved,
@@ -282,6 +295,7 @@ export class SubscriptionService {
           language,
           now,
           paid,
+          method ?? "card",
         );
       }
       const analyticsType = analyticsTypes[settleOnCardChange ? "pay" : action];

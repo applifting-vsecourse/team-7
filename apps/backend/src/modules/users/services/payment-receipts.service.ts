@@ -148,6 +148,7 @@ export class PaymentReceiptsService {
       url: url.href,
       amountCzk: payment.amountCzk,
       billingPeriod: payment.billingPeriod,
+      method: payment.method,
       cardLast4: payment.cardLast4,
     });
     await this.email.sendEmail(

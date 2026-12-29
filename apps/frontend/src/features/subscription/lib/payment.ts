@@ -67,20 +67,31 @@ export function paymentOrder(
   period: Subscription["billingPeriod"],
   now: Date,
 ) {
-  const covered =
-    subscription.status === "trial"
-      ? subscription.trialEndsAt
-      : subscription.status === "pastDue"
-        ? subscription.paidUntil
-        : null;
-  const start = covered && new Date(covered) > now ? new Date(covered) : now;
+  const trialEnd =
+    subscription.trialEndsAt && new Date(subscription.trialEndsAt);
+  const start =
+    subscription.status === "pastDue" && subscription.paidUntil
+      ? new Date(subscription.paidUntil)
+      : subscription.status === "trial" && trialEnd && trialEnd > now
+        ? trialEnd
+        : now;
   const renewal = new Date(start);
   renewal.setUTCMonth(start.getUTCMonth() + (period === "monthly" ? 1 : 12), 1);
   const endOfMonth = new Date(renewal);
   endOfMonth.setUTCMonth(renewal.getUTCMonth() + 1, 0);
   renewal.setUTCDate(Math.min(start.getUTCDate(), endOfMonth.getUTCDate()));
-  const end = new Date(renewal);
-  end.setDate(end.getDate() - 1);
+  // Receipts use the previous Prague calendar day, even across DST.
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: "Europe/Prague",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(renewal);
+  const part = (type: "year" | "month" | "day") =>
+    Number(parts.find((item) => item.type === type)?.value);
+  const end = new Date(
+    Date.UTC(part("year"), part("month") - 1, part("day") - 1),
+  );
   const price = PLUS_PRICE[period];
   const net = Math.round((price * 100) / 1.21) / 100;
   return {

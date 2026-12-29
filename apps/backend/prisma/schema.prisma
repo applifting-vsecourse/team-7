@@ -438,6 +438,15 @@ model SubscriptionCancellationDetail {
   @@map("subscription_cancellation_detail")
 }
 
+enum PaymentMethod {
+  card
+  bank
+  apple
+  google
+
+  @@map("payment_method")
+}
+
 // Billing periods are half-open. A late payment settles the existing attempt.
 model SubscriptionPayment {
   id            Int           @id @default(autoincrement())
@@ -450,6 +459,7 @@ model SubscriptionPayment {
   billingPeriod BillingPeriod
   amountCzk     Int
   cardLast4     String
+  method        PaymentMethod @default(card)
   language      String
   // Null for unpaid periods and after successful receipt delivery.
   sendReceiptAt DateTime?

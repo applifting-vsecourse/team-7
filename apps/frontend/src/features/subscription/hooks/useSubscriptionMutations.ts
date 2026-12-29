@@ -4,6 +4,7 @@ import {
   chooseActiveDog,
   updateSubscription,
   type Subscription,
+  type PaymentMethod,
   type SubscriptionAction,
 } from "@/entities/subscription/api/subscriptionQueryOptions";
 import type { Cancellation } from "@/entities/subscription/cancellation";
@@ -16,11 +17,13 @@ export function useUpdateSubscription(onSaved: OnSaved) {
       action,
       billingPeriod,
       cancellation,
+      method,
     }: {
       action: SubscriptionAction;
       billingPeriod?: Subscription["billingPeriod"];
       cancellation?: Cancellation;
-    }) => updateSubscription(action, billingPeriod, cancellation),
+      method?: PaymentMethod;
+    }) => updateSubscription(action, billingPeriod, cancellation, method),
     onSuccess: onSaved,
   });
 }

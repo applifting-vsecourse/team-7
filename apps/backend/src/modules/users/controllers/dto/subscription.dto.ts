@@ -1,5 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsIn, IsOptional, IsString, MaxLength } from "class-validator";
+import { IsEnum, IsIn, IsOptional, IsString, MaxLength } from "class-validator";
+import { PaymentMethod } from "@/generated/prisma/enums";
 import {
   CANCELLATION_DETAIL_MAX,
   cancellationReasons,
@@ -21,6 +22,10 @@ export class SubscriptionActionDto {
   @IsOptional()
   @IsIn(["yearly", "monthly"])
   billingPeriod?: "yearly" | "monthly";
+  @ApiProperty({ required: false, enum: PaymentMethod })
+  @IsOptional()
+  @IsEnum(PaymentMethod)
+  method?: PaymentMethod;
   @ApiProperty({
     required: false,
     enum: cancellationReasons,

@@ -1,4 +1,4 @@
-import type { Prisma } from "@/generated/prisma/client";
+import type { PaymentMethod, Prisma } from "@/generated/prisma/client";
 import type { paymentPeriod } from "@/modules/users/domain/payment";
 
 // The caller holds the account lock. Never overwrite a settled period.
@@ -10,6 +10,7 @@ export async function recordPayment(
   language: string,
   now: Date,
   paid: boolean,
+  method: PaymentMethod = "card",
 ) {
   const settlement = paid
     ? { paidAt: now, sendReceiptAt: now, sendNoticeAt: null }
@@ -22,11 +23,14 @@ export async function recordPayment(
     create: {
       userId,
       ...period,
+      method,
       cardLast4,
       language,
       attemptedAt: now,
       ...settlement,
     },
-    update: paid ? { ...period, cardLast4, language, ...settlement } : {},
+    update: paid
+      ? { ...period, method, cardLast4, language, ...settlement }
+      : {},
   });
 }

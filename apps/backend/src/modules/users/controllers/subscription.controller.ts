@@ -95,6 +95,7 @@ export class SubscriptionController {
   ): Promise<SubscriptionDto> {
     return this.subscriptions.update(user.id, body.action, body.billingPeriod, {
       language: /^en\b/i.test(language ?? "") ? "en" : "cs",
+      method: body.method,
       reason: body.cancelReason,
       detail: body.cancelDetail,
     });

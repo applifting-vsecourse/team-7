@@ -30,6 +30,29 @@ describe("mock checkout", () => {
     expect(order.vat).toBeCloseTo(85.04);
     expect(order.expires - now.getTime()).toBe(900000);
   });
+  it("settles an overdue renewal from the original deadline", () => {
+    const order = paymentOrder(
+      createPlusSubscription({
+        status: "pastDue",
+        paidUntil: "2026-12-25T12:00:00Z",
+      }),
+      "monthly",
+      new Date("2026-12-29T12:00:00Z"),
+    );
+    expect(order.start.toISOString()).toBe("2026-12-25T12:00:00.000Z");
+    expect(order.renewal.toISOString()).toBe("2027-01-25T12:00:00.000Z");
+    expect(order.end.toISOString().slice(0, 10)).toBe("2027-01-24");
+  });
+
+  it("uses the inclusive Prague date across the spring clock change", () => {
+    const order = paymentOrder(
+      createFreeSubscription(),
+      "yearly",
+      new Date("2026-03-28T22:30:00Z"),
+    );
+    expect(order.end.toISOString().slice(0, 10)).toBe("2027-03-28");
+  });
+
   it("clamps monthly renewals and ignores expired trials", () => {
     const now = new Date("2027-01-31T12:00:00Z");
     const order = paymentOrder(

@@ -103,12 +103,19 @@ describe.skipIf(!process.env.DATABASE_URL)(
         where: { userId, paidAt: null },
       });
       expect(pending.sendNoticeAt).toEqual(pending.periodStart);
-      await service.update(userId, "pay", "monthly", { language: "en" });
+      await service.update(userId, "pay", "monthly", {
+        language: "en",
+        method: "bank",
+      });
       expect(
         await prisma.subscriptionPayment.findUniqueOrThrow({
           where: { id: pending.id },
         }),
-      ).toMatchObject({ paidAt: expect.any(Date), sendNoticeAt: null });
+      ).toMatchObject({
+        paidAt: expect.any(Date),
+        sendNoticeAt: null,
+        method: "bank",
+      });
       await service.update(userId, "cancel");
       await prisma.subscription.update({
         where: { userId },

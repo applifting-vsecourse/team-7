@@ -42,6 +42,7 @@ export const subscriptionSchema = z.object({
 });
 
 export type Subscription = z.infer<typeof subscriptionSchema>;
+export type PaymentMethod = "card" | "bank" | "apple" | "google";
 export type SubscriptionAction =
   | "trial"
   | "pay"
@@ -65,6 +66,7 @@ export async function updateSubscription(
   action: SubscriptionAction,
   billingPeriod?: "yearly" | "monthly",
   cancellation?: Cancellation,
+  method?: PaymentMethod,
 ) {
   return subscriptionSchema.parse(
     await api
@@ -72,6 +74,7 @@ export async function updateSubscription(
         headers: { "Accept-Language": i18n.resolvedLanguage ?? "cs" },
         json: {
           action,
+          ...(action === "pay" && method ? { method } : {}),
           ...(billingPeriod ? { billingPeriod } : {}),
           ...(action === "cancel" && cancellation
             ? cancellationPayload(cancellation)

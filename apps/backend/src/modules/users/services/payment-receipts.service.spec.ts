@@ -27,6 +27,7 @@ describe("payment receipts", () => {
     language: "cs",
     billingPeriod: "monthly",
     amountCzk: 69,
+    method: "card",
     cardLast4: "4242",
   } as const;
 
@@ -89,6 +90,23 @@ describe("payment receipts", () => {
         where: { id: 123, sendReceiptAt: expect.any(Date) },
         data: { sendReceiptAt: null },
       });
+    },
+  );
+
+  it.each([
+    ["bank", "Bankovní převod"],
+    ["apple", "Apple Pay"],
+    ["google", "Google Pay"],
+  ] as const)(
+    "identifies a %s payment without card details",
+    async (method, label) => {
+      prisma.subscriptionPayment.findMany.mockResolvedValue([
+        { ...payment, method },
+      ]);
+      await service.sendDue();
+      const html = email.sendEmail.mock.calls[0]![2];
+      expect(html).toContain(label);
+      expect(html).not.toContain("Visa");
     },
   );
 
