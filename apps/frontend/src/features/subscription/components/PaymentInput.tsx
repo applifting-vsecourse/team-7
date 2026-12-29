@@ -9,6 +9,22 @@ import {
   type PaymentFields,
 } from "@/features/subscription/lib/payment";
 
+function preserveCardCaret(input: HTMLInputElement) {
+  const { value, selectionStart } = input;
+  if (selectionStart === null || selectionStart === value.length) return;
+  const formatted = formatCardInput("number", value);
+  if (formatted === value) return;
+
+  // Restore the position after the same digits once React applies the spaces.
+  const caret = formatCardInput(
+    "number",
+    value.slice(0, selectionStart),
+  ).length;
+  queueMicrotask(() => {
+    if (input.value === formatted) input.setSelectionRange(caret, caret);
+  });
+}
+
 type Props = {
   control: Control<PaymentFields>;
   name: Exclude<keyof PaymentFields, "consent">;
@@ -40,6 +56,9 @@ export function PaymentInput({ control, name, label, placeholder }: Props) {
           <Label>{label}</Label>
           <Input
             ref={ref}
+            onInput={(event) => {
+              if (name === "number") preserveCardCaret(event.currentTarget);
+            }}
             variant="secondary"
             inputMode={
               name === "email" ? "email" : name === "name" ? "text" : "numeric"
