@@ -45,6 +45,8 @@ function setup() {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   const root = createRootRoute({
+    validateSearch: (search: Record<string, unknown>): { lng?: string } =>
+      typeof search.lng === "string" ? { lng: search.lng } : {},
     search: { middlewares: [retainSearchParams(["lng"])] },
   });
   const settings = createRoute({
