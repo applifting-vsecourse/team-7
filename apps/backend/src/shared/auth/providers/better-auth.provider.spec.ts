@@ -270,3 +270,41 @@ it("only records the registration for new accounts: the library starts empty (th
   });
   expect(prisma.discipline.create).not.toHaveBeenCalled();
 });
+
+it("attributes a new account only to a recent footer click and clears the cookie", async () => {
+  vi.clearAllMocks();
+  const prisma = mockDeep<PrismaService>();
+  (betterAuthProvider as FactoryProvider).useFactory(
+    prisma,
+    mock<Config>({
+      frontendUrl: "http://localhost:3050",
+      additionalFrontendOrigins: "",
+    }),
+    mock<EmailService>(),
+  );
+  const after =
+    vi.mocked(betterAuth).mock.calls[0]![0]!.databaseHooks?.user?.create?.after;
+  const ctx = { getCookie: vi.fn(() => "click"), setCookie: vi.fn() };
+  prisma.sharedPageEvent.findUnique
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ linkHash: "hash" } as never);
+  await after!({ id: "a" } as never, ctx as never);
+  expect(prisma.sharedPageEvent.createMany).not.toHaveBeenCalled();
+  await after!({ id: "b" } as never, ctx as never);
+  expect(ctx.setCookie).toHaveBeenCalledWith("trainloop_share", "", {
+    path: "/api/auth",
+    maxAge: 0,
+  });
+  expect(prisma.sharedPageEvent.findUnique).toHaveBeenCalledWith({
+    where: {
+      id: "click",
+      type: "clicked",
+      occurredAt: { gte: expect.any(Date) },
+    },
+    select: { linkHash: true },
+  });
+  expect(prisma.sharedPageEvent.createMany).toHaveBeenCalledWith({
+    data: [{ id: expect.any(String), type: "registered", linkHash: "hash" }],
+    skipDuplicates: true,
+  });
+});

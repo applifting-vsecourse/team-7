@@ -109,7 +109,7 @@ export function SharedExerciseView({
         exerciseName={exercise.name}
         emptyDescription={t(($) => $.sharing.historyEmpty)}
       />
-      <SharedFooter />
+      <SharedFooter token={token} preview={shared.viewer.isOwner} />
     </>
   );
 }

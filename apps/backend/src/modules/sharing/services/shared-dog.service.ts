@@ -8,6 +8,7 @@ import type {
   SharedExerciseInfo,
 } from "@/modules/sharing/domain/shared-dog";
 import { sharedSummary } from "@/modules/sharing/domain/shared-summary";
+import { analyticsActor } from "@/shared/analytics/analytics-events";
 import { dogExerciseOrder } from "@/shared/domain/exercise-order";
 import { readExerciseSteps } from "@/shared/domain/exercise-steps";
 
@@ -69,6 +70,19 @@ export class SharedDogService {
     private readonly prisma: PrismaService,
     private readonly avatars: DogAvatarsService,
   ) {}
+
+  async recordVisit(token: string, type: "opened" | "clicked") {
+    const share = await this.prisma.dogShare.findUnique({
+      where: { token },
+      select: { id: true },
+    });
+    if (!share) throw new NotFoundException("Not found");
+    const { id } = await this.prisma.sharedPageEvent.create({
+      data: { type, linkHash: analyticsActor("share:" + share.id) },
+      select: { id: true },
+    });
+    return id;
+  }
 
   async getSummary(token: string, viewerId: string | null): Promise<SharedDog> {
     const dog = await this.findSharedDog(token);

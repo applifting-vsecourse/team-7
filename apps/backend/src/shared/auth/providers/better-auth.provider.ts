@@ -9,6 +9,10 @@ import { ResetPassword } from "@/core/email/templates/reset-password";
 import { VerifyEmail } from "@/core/email/templates/verify-email";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { recordAnalyticsEventBestEffort } from "@/shared/analytics/analytics-events";
+import {
+  recordSharedRegistration,
+  referralCookie,
+} from "@/shared/analytics/shared-page";
 import { betterAuthCoreConfig } from "@/shared/auth/config/better-auth.config";
 import { registrationConsent } from "@/shared/auth/plugins/registration-consent";
 import { EmailChangeService } from "@/shared/auth/services/email-change.service";
@@ -36,12 +40,20 @@ const createAuth = (
         create: {
           ...consent.databaseHooks?.user?.create,
           // Product analytics (#39): a registration, nothing else is created.
-          after: async (user) => {
+          after: async (user, ctx) => {
             await recordAnalyticsEventBestEffort(
               prismaService,
               user.id,
               "user_registered",
             );
+            const click = ctx?.getCookie(referralCookie);
+            if (ctx && click) {
+              ctx.setCookie(referralCookie, "", {
+                path: "/api/auth",
+                maxAge: 0,
+              });
+              await recordSharedRegistration(prismaService, click);
+            }
           },
         },
       },

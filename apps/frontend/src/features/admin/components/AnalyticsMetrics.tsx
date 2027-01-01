@@ -11,6 +11,7 @@ import {
 import { AnalyticsFeatureUsage } from "./AnalyticsFeatureUsage";
 import { AnalyticsFunnel } from "./AnalyticsFunnel";
 import { AnalyticsQueryState } from "./AnalyticsQueryState";
+import { AnalyticsRevenue } from "./AnalyticsRevenue";
 import { AnalyticsSummary } from "./AnalyticsSummary";
 import { AnalyticsWeeks } from "./AnalyticsWeeks";
 
@@ -46,6 +47,7 @@ export function AnalyticsMetrics({ period }: { period: AnalyticsPeriod }) {
       aria-busy={query.isPlaceholderData}
     >
       <AnalyticsSummary data={data} rate={rate} />
+      <AnalyticsRevenue data={data.revenue} rate={rate} />
       <AnalyticsWeeks weeks={data.weeks} rate={rate} />
       <AnalyticsFeatureUsage data={data} />
       <AnalyticsFunnel funnel={data.funnel} />

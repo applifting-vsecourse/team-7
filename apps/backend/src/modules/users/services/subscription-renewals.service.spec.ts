@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import type { PrismaService } from "@/core/prisma/prisma.service";
+import { analyticsActor } from "@/shared/analytics/analytics-events";
 import { SubscriptionRenewalsService } from "./subscription-renewals.service";
 
 it.each(["apple", "google", "bank", "card", null] as const)(

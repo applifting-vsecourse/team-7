@@ -1,5 +1,8 @@
 import {
   Controller,
+  Post,
+  HttpCode,
+  ParseEnumPipe,
   Get,
   Header,
   Headers,
@@ -9,6 +12,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiNotFoundResponse,
+  ApiParam,
   ApiOkResponse,
   ApiOperation,
   ApiResponse,
@@ -17,6 +21,10 @@ import {
 import type { Request, Response } from "express";
 import { sendAvatar } from "@/modules/dogs/avatars/send-avatar";
 import { SharedDogService } from "@/modules/sharing/services/shared-dog.service";
+import {
+  referralCookie,
+  referralLifetimeMs,
+} from "@/shared/analytics/shared-page";
 import {
   type BetterAuth,
   InjectBetterAuth,
@@ -28,7 +36,9 @@ import { SharedDogDto, SharedExerciseDetailDto } from "./dto/sharing.dto";
 // link must stop working at once: no shared or browser cache may keep it.
 const NO_STORE = "private, no-store";
 
-/** Public, read-only: no auth guard. Unknown or revoked tokens are 404. */
+const actions = { opened: "opened", clicked: "clicked" } as const;
+
+/** Public: no auth guard. Unknown or revoked tokens are 404. */
 @ApiTags("sharing")
 @ApiNotFoundResponse({ description: "Not found" })
 @Controller("shared/:token")
@@ -37,6 +47,27 @@ export class SharedDogController {
     private readonly shared: SharedDogService,
     @InjectBetterAuth private readonly betterAuth: BetterAuth,
   ) {}
+
+  @Post("visits/:action")
+  @HttpCode(200)
+  @ApiParam({ name: "action", enum: actions })
+  @ApiOkResponse({ type: Boolean })
+  async visit(
+    @Param("token") token: string,
+    @Param("action", new ParseEnumPipe(actions)) action: keyof typeof actions,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<boolean> {
+    const id = await this.shared.recordVisit(token, action);
+    if (action === "clicked")
+      response.cookie(referralCookie, id, {
+        path: "/api/auth",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: response.req.secure,
+        maxAge: referralLifetimeMs,
+      });
+    return true;
+  }
 
   @Get()
   @ApiOperation({ summary: "Get a shared dog's progress (public link)" })
