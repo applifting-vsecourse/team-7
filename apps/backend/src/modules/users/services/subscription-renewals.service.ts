@@ -39,6 +39,11 @@ export class SubscriptionRenewalsService {
             },
           });
           if (!current?.renewalLanguage) return;
+          const lastPaid = await tx.subscriptionPayment.findFirst({
+            where: { userId, paidAt: { not: null } },
+            orderBy: [{ paidAt: "desc" }, { id: "desc" }],
+            select: { method: true },
+          });
           const payment = paymentPeriod(paidUntil, current.billingPeriod);
           await recordPayment(
             tx,
@@ -48,6 +53,7 @@ export class SubscriptionRenewalsService {
             current.renewalLanguage,
             now,
             true,
+            lastPaid?.method ?? "card",
           );
           await tx.subscription.update({
             where: { userId },

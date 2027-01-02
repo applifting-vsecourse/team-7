@@ -1009,7 +1009,6 @@
     "afterwards": "Afterwards",
     "freeAfterTrial": "Free plan unless you pay",
     "nextPayment": "Next payment",
-    "retryPayment": "Next payment attempt",
     "validUntil": "Valid until",
     "card": "Payment card",
     "mockCard": "Visa •••• {{last4}}",

@@ -93,7 +93,7 @@ describe("subscription settings", () => {
             graceEndsAt:
               body.action === "failPayment" ? "2027-12-08T00:00:00.000Z" : null,
             retryAt:
-              body.action === "failPayment" ? "2026-12-04T00:00:00.000Z" : null,
+              body.action === "failPayment" ? "2027-12-04T00:00:00.000Z" : null,
             cardLast4: body.action === "changeCard" ? "5556" : "4242",
           };
           return HttpResponse.json(state.data);
@@ -615,6 +615,8 @@ describe("subscription settings", () => {
     expect(
       screen.getByText("Pay by 12/8/2027 or your plan will switch to Free."),
     ).toBeVisible();
+    expect(screen.queryByText("Next payment attempt")).not.toBeInTheDocument();
+    expect(screen.queryByText("12/4/2027")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Change card" }));
     dialog = await screen.findByRole("dialog");
     await user.click(

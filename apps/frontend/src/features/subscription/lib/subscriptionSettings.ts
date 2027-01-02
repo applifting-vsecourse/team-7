@@ -46,24 +46,21 @@ export function subscriptionSummaryRows(
       dogUsage,
     ];
   }
-  return [
-    plan,
-    [
+  const rows = [plan];
+  if (!pastDue) {
+    rows.push([
       cancelled
         ? t(($) => $.subscription.validUntil)
-        : pastDue
-          ? t(($) => $.subscription.retryPayment)
-          : t(($) => $.subscription.nextPayment),
-      date(pastDue ? s.retryAt : s.paidUntil),
-    ],
-    ...(!cancelled
-      ? [
-          [
-            t(($) => $.subscription.card),
-            t(($) => $.subscription.mockCard, { last4: s.cardLast4 }),
-          ],
-        ]
-      : []),
-    ...(s.isPlus ? [dogUsage] : []),
-  ];
+        : t(($) => $.subscription.nextPayment),
+      date(s.paidUntil),
+    ]);
+  }
+  if (!cancelled) {
+    rows.push([
+      t(($) => $.subscription.card),
+      t(($) => $.subscription.mockCard, { last4: s.cardLast4 }),
+    ]);
+  }
+  if (s.isPlus) rows.push(dogUsage);
+  return rows;
 }

@@ -10,7 +10,7 @@ export async function recordPayment(
   language: string,
   now: Date,
   paid: boolean,
-  method: PaymentMethod = "card",
+  method: PaymentMethod,
 ) {
   const settlement = paid
     ? { paidAt: now, sendReceiptAt: now, sendNoticeAt: null }
