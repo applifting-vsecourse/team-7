@@ -11,10 +11,12 @@ import {
   eventsKey,
   planningExercisesKey,
 } from "@/entities/event/api/eventsQueryOptions";
+import { paymentsQueryOptions } from "@/entities/subscription/api/paymentsQueryOptions";
 import {
   cancellationPayload,
   type Cancellation,
 } from "@/entities/subscription/cancellation";
+import i18n from "@/i18n";
 import { api } from "@/lib/api-client";
 
 export const subscriptionSchema = z.object({
@@ -66,6 +68,7 @@ export async function updateSubscription(
   return subscriptionSchema.parse(
     await api
       .post("users/me/subscription", {
+        headers: { "Accept-Language": i18n.resolvedLanguage ?? "cs" },
         json: {
           action,
           ...(billingPeriod ? { billingPeriod } : {}),
@@ -118,7 +121,13 @@ export async function applySubscription(
   const { queryKey } = subscriptionQueryOptions(userId);
   await client.cancelQueries({ queryKey, exact: true });
   // Keep the write's one-time pausedGoals count until the next regular read.
+  const previous = client.getQueryData<Subscription>(queryKey);
   client.setQueryData(queryKey, data);
+  if (previous?.paidUntil !== data.paidUntil || data.status === "pastDue") {
+    void client.invalidateQueries({
+      queryKey: paymentsQueryOptions(userId).queryKey,
+    });
+  }
   const gated = [
     dogsQueryOptions(userId).queryKey,
     archivedDogsQueryOptions(userId).queryKey,

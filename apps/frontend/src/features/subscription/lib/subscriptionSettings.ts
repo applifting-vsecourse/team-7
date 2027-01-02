@@ -6,11 +6,19 @@ import { planValues } from "@/entities/subscription/plans";
 export function subscriptionDate(value: string | null, language: string) {
   return value
     ? new Intl.DateTimeFormat(language, {
+        timeZone: "Europe/Prague",
         day: "numeric",
         month: "numeric",
         year: "numeric",
       }).format(new Date(value))
     : "";
+}
+
+export function planLabel(s: Subscription, t: TFunction) {
+  if (s.status === "free") return t(($) => $.subscription.free);
+  return s.billingPeriod === "monthly"
+    ? t(($) => $.subscription.plusMonthly, planValues)
+    : t(($) => $.subscription.plus, planValues);
 }
 
 export function subscriptionSummaryRows(
@@ -28,14 +36,7 @@ export function subscriptionSummaryRows(
     t(($) => $.subscription.usage, { count: s.dogs, limit: s.dogLimit }),
   ];
   const rows = [
-    [
-      t(($) => $.subscription.plan),
-      free
-        ? t(($) => $.subscription.free)
-        : s.billingPeriod === "monthly"
-          ? t(($) => $.subscription.plusMonthly, planValues)
-          : t(($) => $.subscription.plus, planValues),
-    ],
+    ...(free ? [] : [[t(($) => $.subscription.plan), planLabel(s, t)]]),
     ...(free
       ? [
           dogUsage,

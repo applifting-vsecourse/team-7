@@ -1,4 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+  retainSearchParams,
+} from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -11,7 +19,7 @@ import { server } from "@/test/msw";
 
 import { pendingEmailChangeQueryOptions } from "@/features/settings/api/pendingEmailChangeQueryOptions";
 import { AccountSettings } from "@/features/settings/components/AccountSettings";
-import { SubscriptionSettings } from "@/features/subscription/components/SubscriptionSettings";
+import { SubscriptionLink } from "@/features/subscription/components/SubscriptionLink";
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -36,18 +44,47 @@ function setup() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  const view = render(
-    <QueryClientProvider client={client}>
+  const root = createRootRoute({
+    search: { middlewares: [retainSearchParams(["lng"])] },
+  });
+  const settings = createRoute({
+    getParentRoute: () => root,
+    path: "/settings",
+    component: () => (
       <AccountSettings
-        subscription={<SubscriptionSettings userId="owner" />}
+        subscription={<SubscriptionLink userId="owner" />}
         userId="owner"
       />
+    ),
+  });
+  const subscription = createRoute({
+    getParentRoute: () => root,
+    path: "/subscription",
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([settings, subscription]),
+    history: createMemoryHistory({ initialEntries: ["/settings?lng=en"] }),
+  });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
   return { ...view, client, user: userEvent.setup() };
 }
 
 describe("account settings", () => {
+  it("links to subscription management and keeps the selected language", async () => {
+    setup();
+    expect(
+      await screen.findByRole("link", { name: "Manage subscription" }),
+    ).toHaveAttribute("href", "/subscription?lng=en");
+    expect(await screen.findByText("Free")).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "Payments" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("rejects malformed pending email changes before caching them", async () => {
     server.use(
       http.get(emailChange, () =>
