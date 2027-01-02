@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import type { PrismaService } from "@/core/prisma/prisma.service";
+import { analyticsActor } from "@/shared/analytics/analytics-events";
 import { SubscriptionRenewalsService } from "./subscription-renewals.service";
 
 it.each(["apple", "google", "bank", "card", null] as const)(
@@ -22,6 +23,7 @@ it.each(["apple", "google", "bank", "card", null] as const)(
     db.subscriptionPayment.findFirst.mockResolvedValue(
       method ? ({ method } as never) : null,
     );
+    db.subscriptionPayment.upsert.mockResolvedValue({ id: 42 } as never);
     const service = new SubscriptionRenewalsService(db);
     await service.renewDue();
     await service.renewDue();
@@ -56,6 +58,15 @@ it.each(["apple", "google", "bank", "card", null] as const)(
         }),
       }),
     );
+    expect(db.revenueEvent.create).toHaveBeenCalledExactlyOnceWith({
+      data: {
+        paymentId: 42,
+        paidAt: expect.any(Date),
+        actorHash: analyticsActor(old.userId),
+        amountCzk: 69,
+        billingPeriod: "monthly",
+      },
+    });
     expect(db.subscription.update).toHaveBeenCalledTimes(1);
     expect(db.analyticsEvent.createMany).toHaveBeenCalledTimes(1);
   },

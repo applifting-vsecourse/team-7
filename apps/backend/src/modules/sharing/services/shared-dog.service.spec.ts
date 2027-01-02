@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import { PrismaService } from "@/core/prisma/prisma.service";
 import { DogAvatarsService } from "@/modules/dogs/avatars/avatars.service";
+import { analyticsActor } from "@/shared/analytics/analytics-events";
 import { SharedDogService } from "./shared-dog.service";
 
 const dog = {
@@ -41,6 +42,23 @@ describe("shared dog (public link)", () => {
     groupBy.mockResolvedValue([] as never);
     prisma.scheduledExercise.findMany.mockResolvedValue([]);
     prisma.exercise.findMany.mockResolvedValue([]);
+  });
+
+  it("stores only the action and a pseudonymous link key for an active share", async () => {
+    prisma.dogShare.findUnique.mockResolvedValue({ id: "link" } as never);
+    prisma.sharedPageEvent.create.mockResolvedValue({ id: "click" } as never);
+    await expect(service.recordVisit("secret", "clicked")).resolves.toBe(
+      "click",
+    );
+    expect(prisma.sharedPageEvent.create).toHaveBeenCalledWith({
+      data: { type: "clicked", linkHash: analyticsActor("share:link") },
+      select: { id: true },
+    });
+    prisma.dogShare.findUnique.mockResolvedValue(null);
+    await expect(service.recordVisit("secret", "opened")).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(prisma.sharedPageEvent.create).toHaveBeenCalledTimes(1);
   });
 
   it("answers 404 for an unknown or revoked token on every endpoint", async () => {

@@ -1,4 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
+import { CancellationReason } from "@/generated/prisma/enums";
 import { type Feature, features } from "@/modules/admin/domain/feature-usage";
 import { analyticsEventTypes } from "@/shared/analytics/analytics-events";
 
@@ -51,7 +52,33 @@ export class NewUserFunnelDto {
   savedResult!: number;
 }
 
+class RevenueMonthDto {
+  @ApiProperty({ example: "2026-11" }) month!: string;
+  @ApiProperty() amountCzk!: number;
+}
+class ReasonCountDto {
+  @ApiProperty({ enum: CancellationReason, nullable: true })
+  reason!: CancellationReason | null;
+  @ApiProperty() count!: number;
+}
+class SharedPageCountsDto {
+  @ApiProperty() opened!: number;
+  @ApiProperty() clicked!: number;
+  @ApiProperty() registered!: number;
+}
+class RevenueDto {
+  @ApiProperty({ type: [RevenueMonthDto] }) months!: RevenueMonthDto[];
+  @ApiProperty() yearly!: number;
+  @ApiProperty() monthly!: number;
+  @ApiProperty({ type: Number, nullable: true }) yearlyShare!: number | null;
+  @ApiProperty({ type: Number, nullable: true }) monthlyShare!: number | null;
+  @ApiProperty({ type: [ReasonCountDto] }) reasons!: ReasonCountDto[];
+  @ApiProperty({ type: SharedPageCountsDto }) shared!: SharedPageCountsDto;
+}
+
 export class ProductAnalyticsDto {
+  @ApiProperty({ type: RevenueDto }) revenue!: RevenueDto;
+
   @ApiProperty({ example: "2026-11-01" })
   from!: string;
 

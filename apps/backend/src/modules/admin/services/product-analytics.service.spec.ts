@@ -20,6 +20,9 @@ describe("product analytics service", () => {
   };
   beforeEach(() => {
     vi.resetAllMocks();
+    prisma.revenueEvent.findMany.mockResolvedValue([]);
+    prisma.subscriptionCancellation.findMany.mockResolvedValue([]);
+    prisma.sharedPageEvent.findMany.mockResolvedValue([]);
     prisma.analyticsEvent.findMany.mockResolvedValue([]);
   });
 
@@ -48,6 +51,21 @@ describe("product analytics service", () => {
       to: range.to,
       activeUsers: 0,
       actingUsers: 0,
+    });
+    const bounds = {
+      gte: new Date("2026-11-01T23:00Z"),
+      lt: new Date("2026-11-15T23:00Z"),
+    };
+    expect(prisma.revenueEvent.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { paidAt: bounds } }),
+    );
+    expect(prisma.subscriptionCancellation.findMany).toHaveBeenCalledWith({
+      where: { cancelledAt: bounds },
+      select: { reason: true },
+    });
+    expect(prisma.sharedPageEvent.findMany).toHaveBeenCalledWith({
+      where: { occurredAt: bounds },
+      select: { type: true },
     });
     // From Monday 2 Nov to Sunday 22 Nov, with a day of time zone padding.
     expect(prisma.analyticsEvent.findMany).toHaveBeenCalledWith({

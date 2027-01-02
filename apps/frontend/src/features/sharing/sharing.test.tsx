@@ -5,7 +5,13 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { http, HttpResponse } from "msw";
@@ -174,6 +180,9 @@ beforeEach(() => {
     http.get(endpoint("dogs/archived"), () => HttpResponse.json([])),
     http.get(endpoint("dogs/dog-1"), () => HttpResponse.json(dog)),
     http.get(dogShare, () => HttpResponse.json({ share: null })),
+    http.post(endpoint("shared/tok/visits/opened"), () =>
+      HttpResponse.json(true),
+    ),
     http.get(sharedDog, () => HttpResponse.json(shared)),
   );
   vi.spyOn(window, "matchMedia").mockImplementation((media) => ({
@@ -228,10 +237,38 @@ describe("shared dog page", () => {
     expect(
       screen.getByRole("button", { name: /Completed disciplines \(1\)/ }),
     ).toHaveAttribute("aria-expanded", "false");
+    expect(
+      within(document.querySelector("footer")!).getByRole("link", {
+        name: "TrainLoop",
+      }),
+    ).toHaveAttribute("href", "/signup?lng=en");
     // No app navigation or sign-in menu for a visitor.
     expect(
       screen.queryByRole("link", { name: "Back to the app" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("records one open and a signup click without sending viewer data", async () => {
+    state.signedIn = false;
+    const actions: string[] = [];
+    server.use(
+      http.post(
+        endpoint("shared/tok/visits/:action"),
+        async ({ params, request }) => {
+          actions.push(String(params.action) + (await request.text()));
+          return HttpResponse.json(true);
+        },
+      ),
+    );
+    const { user } = renderRoute("/s/tok?lng=en");
+    await screen.findByRole("heading", { name: "Mája", level: 1 });
+    await waitFor(() => expect(actions).toEqual(["opened"]));
+    await user.click(
+      within(document.querySelector("footer")!).getByRole("link", {
+        name: "TrainLoop",
+      }),
+    );
+    await waitFor(() => expect(actions).toEqual(["opened", "clicked"]));
   });
 
   it("explains an empty plan", async () => {
@@ -271,7 +308,7 @@ describe("shared dog page", () => {
     expect(reads).toBe(1);
   });
 
-  it("opens an exercise's history read-only and leads back to the dog", async () => {
+  it("counts one open from the dog to read-only exercise history and back", async () => {
     const exerciseDetail = {
       id: "e1",
       name: "Recall from 5 m",
@@ -317,13 +354,20 @@ describe("shared dog page", () => {
         },
       ],
     };
+    const opened = vi.fn();
     server.use(
+      http.post(endpoint("shared/tok/visits/opened"), () => {
+        opened();
+        return HttpResponse.json(true);
+      }),
       http.get(endpoint("shared/tok/exercises/e1"), () =>
         HttpResponse.json(detail),
       ),
     );
     state.signedIn = false;
-    const { user } = renderRoute("/s/tok/exercises/e1?lng=en");
+    const { user } = renderRoute("/s/tok?lng=en");
+    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole("link", { name: "Recall from 5 m" }));
     expect(
       await screen.findByRole("heading", { name: "Recall from 5 m", level: 1 }),
     ).toBeInTheDocument();
@@ -343,6 +387,7 @@ describe("shared dog page", () => {
     expect(
       await screen.findByRole("heading", { name: "Mája", level: 1 }),
     ).toBeInTheDocument();
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it("answers a revoked or unknown link with a plain 404", async () => {

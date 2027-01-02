@@ -1247,6 +1247,20 @@
     "en": "English"
   },
   "analytics": {
+    "revenue": {
+      "title": "Monthly revenue",
+      "hint": "Successful simulated payments in the selected period, including renewals.",
+      "plans": "Paid subscriptions",
+      "plansHint": "Each subscriber counts once, by their latest payment in the period.",
+      "yearly": "Yearly",
+      "monthly": "Monthly",
+      "reasons": "Cancellation reasons",
+      "unknown": "No reason given",
+      "shared": "Shared dog pages",
+      "opened": "Page opens",
+      "clicked": "Registration clicks",
+      "registered": "Registrations from clicks"
+    },
     "period": "Period",
     "periodTooLong": "Choose at most {{days}} days.",
     "loading": "Loading analytics",

@@ -9,6 +9,7 @@ import {
   productAnalytics,
   weekStartOf,
 } from "@/modules/admin/domain/product-analytics";
+import { periodBounds, revenueAnalytics } from "@/modules/admin/domain/revenue";
 import { dayMs, localDayOf, shiftDay } from "@/shared/domain/local-calendar";
 
 export type AnalyticsRange = { from: string; to: string; timeZone: string };
@@ -67,16 +68,44 @@ export class ProductAnalyticsService {
           .map((event) => event.actorHash),
       ),
     ];
-    const [payments, funnelSteps] = await Promise.all([
-      this.later(windowEnd, ["subscription_paid"], actorsOf("trial_started")),
-      this.later(windowEnd, funnelStepTypes, actorsOf("user_registered")),
-    ]);
-    const events = [...window, ...payments, ...funnelSteps];
     const period = { from, to, today: dayOf(now), dayOf };
+    const bounds = periodBounds(period);
+    const [payments, funnelSteps, settlements, cancellations, visits] =
+      await Promise.all([
+        this.later(windowEnd, ["subscription_paid"], actorsOf("trial_started")),
+        this.later(windowEnd, funnelStepTypes, actorsOf("user_registered")),
+        this.prisma.revenueEvent.findMany({
+          where: { paidAt: bounds },
+          select: {
+            paidAt: true,
+            billingPeriod: true,
+            amountCzk: true,
+            actorHash: true,
+          },
+          orderBy: [{ paidAt: "asc" }, { paymentId: "asc" }],
+        }),
+        this.prisma.subscriptionCancellation.findMany({
+          where: { cancelledAt: bounds },
+          select: { reason: true },
+        }),
+        this.prisma.sharedPageEvent.findMany({
+          where: { occurredAt: bounds },
+          select: { type: true },
+        }),
+      ]);
+    const events = [...window, ...payments, ...funnelSteps];
+    const metrics = productAnalytics(events, period);
     return {
       from,
       to,
-      ...productAnalytics(events, period),
+      ...metrics,
+      revenue: revenueAnalytics(
+        period,
+        settlements,
+        cancellations,
+        metrics.cancellations,
+        visits,
+      ),
       ...featureUsage(events, period),
     };
   }

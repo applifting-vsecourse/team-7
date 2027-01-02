@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 export type HorizontalBar = {
   key: string;
   label: string;
@@ -11,10 +12,10 @@ export type HorizontalBar = {
 export function AnalyticsHorizontalBars({ rows }: { rows: HorizontalBar[] }) {
   return (
     <dl className="flex flex-col gap-3">
-      {rows.map((row) => (
+      {rows.map((row, index) => (
         <div
           key={row.key}
-          className="grid grid-cols-[minmax(8rem,12rem)_1fr] items-center gap-3"
+          className="grid gap-1 sm:grid-cols-[minmax(8rem,12rem)_1fr] sm:items-center sm:gap-3"
         >
           <dt className="text-sm text-muted">{row.label}</dt>
           <dd className="flex items-center gap-3">
@@ -23,8 +24,8 @@ export function AnalyticsHorizontalBars({ rows }: { rows: HorizontalBar[] }) {
               className="h-3 flex-1 rounded-md bg-default"
             >
               <span
-                className="block h-full rounded-md bg-accent"
-                style={{ width: `${row.ratio * 100}%` }}
+                className="block h-full bar-fill-horizontal rounded-md bg-accent"
+                style={{ "--ratio": row.ratio, "--i": index } as CSSProperties}
               />
             </span>
             <span className="min-w-20 text-sm font-semibold whitespace-nowrap tabular-nums">

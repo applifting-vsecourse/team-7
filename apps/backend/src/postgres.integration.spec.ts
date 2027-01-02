@@ -72,6 +72,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
     afterEach(async () => {
       await prisma.$transaction([
         prisma.user.deleteMany({ where: { id: userId } }),
+        prisma.revenueEvent.deleteMany({
+          where: { actorHash: analyticsActor(userId) },
+        }),
         prisma.analyticsEvent.deleteMany({
           where: { actorHash: analyticsActor(userId) },
         }),
@@ -102,6 +105,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const pending = await prisma.subscriptionPayment.findFirstOrThrow({
         where: { userId, paidAt: null },
       });
+      const revenue = () =>
+        prisma.revenueEvent.findMany({
+          where: { actorHash: analyticsActor(userId) },
+          orderBy: { paymentId: "asc" },
+        });
+      expect(await revenue()).toHaveLength(1);
       expect(pending.sendNoticeAt).toEqual(pending.periodStart);
       await service.update(userId, "pay", "monthly", {
         language: "en",
@@ -116,6 +125,19 @@ describe.skipIf(!process.env.DATABASE_URL)(
         sendNoticeAt: null,
         method: "bank",
       });
+      const history = await prisma.subscriptionPayment.findMany({
+        where: { userId },
+        orderBy: { id: "asc" },
+      });
+      expect(await revenue()).toEqual(
+        history.map(({ id, amountCzk, billingPeriod, paidAt }) => ({
+          paymentId: id,
+          actorHash: analyticsActor(userId),
+          amountCzk,
+          billingPeriod,
+          paidAt,
+        })),
+      );
       await service.update(userId, "cancel");
       await prisma.subscription.update({
         where: { userId },

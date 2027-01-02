@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { cancellationReasons } from "@/entities/subscription/cancellation";
 import { api } from "@/lib/api-client";
 
 export const analyticsEventTypes = [
@@ -41,6 +42,29 @@ const ratio = z.number().min(0).max(1).nullable();
 export const analyticsSchema = z.object({
   from: z.string(),
   to: z.string(),
+  revenue: z.object({
+    months: z.array(
+      z.object({
+        month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+        amountCzk: z.int().nonnegative(),
+      }),
+    ),
+    yearly: z.int().nonnegative(),
+    monthly: z.int().nonnegative(),
+    monthlyShare: ratio,
+    yearlyShare: ratio,
+    reasons: z.array(
+      z.object({
+        reason: z.enum(cancellationReasons).nullable(),
+        count: z.int().nonnegative(),
+      }),
+    ),
+    shared: z.object({
+      opened: z.int().nonnegative(),
+      clicked: z.int().nonnegative(),
+      registered: z.int().nonnegative(),
+    }),
+  }),
   activeUsers: z.number(),
   weeks: z.array(
     z.object({

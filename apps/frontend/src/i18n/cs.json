@@ -1247,6 +1247,20 @@
     "en": "English"
   },
   "analytics": {
+    "revenue": {
+      "title": "Měsíční příjem",
+      "hint": "Úspěšné simulované platby ve zvoleném období včetně obnovení.",
+      "plans": "Placená předplatná",
+      "plansHint": "Každého předplatitele počítáme jednou podle poslední platby v období.",
+      "yearly": "Roční",
+      "monthly": "Měsíční",
+      "reasons": "Důvody zrušení",
+      "unknown": "Bez uvedení důvodu",
+      "shared": "Sdílené stránky psů",
+      "opened": "Otevření stránky",
+      "clicked": "Kliknutí na registraci",
+      "registered": "Registrace po kliknutí"
+    },
     "period": "Období",
     "periodTooLong": "Vyberte nejvýš {{days}} dní.",
     "loading": "Načítání analytiky",

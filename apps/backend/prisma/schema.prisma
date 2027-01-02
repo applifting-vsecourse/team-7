@@ -529,3 +529,32 @@ model AnalyticsEvent {
   @@index([actorHash, type, occurredAt])
   @@map("analytics_event")
 }
+
+// Anonymous snapshot of each settlement, retained after account deletion.
+model RevenueEvent {
+  paymentId     Int           @id
+  paidAt        DateTime
+  actorHash     String
+  billingPeriod BillingPeriod
+  amountCzk     Int
+
+  @@index([paidAt])
+  @@map("revenue_event")
+}
+
+enum SharedPageAction {
+  opened
+  clicked
+  registered
+}
+
+// Separate from user events so a link can never count as a user.
+model SharedPageEvent {
+  id         String           @id @default(uuid())
+  type       SharedPageAction
+  occurredAt DateTime         @default(now())
+  linkHash   String
+
+  @@index([occurredAt])
+  @@map("shared_page_event")
+}

@@ -27,6 +27,7 @@ describe("mock subscriptions API", () => {
   let url: string;
   let record: Record<string, unknown> | null;
   const prisma = {
+    revenueEvent: { create: vi.fn() },
     subscriptionPayment: { upsert: vi.fn(), findMany: vi.fn() },
     subscription: { findUnique: vi.fn(), upsert: vi.fn() },
     dog: { count: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
@@ -56,6 +57,7 @@ describe("mock subscriptions API", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     record = null;
+    prisma.subscriptionPayment.upsert.mockResolvedValue({ id: 42 });
     prisma.dog.findMany.mockResolvedValue([{ id: "dog" }]);
     vi.mocked(getSessionFromRequest).mockResolvedValue({
       user: { id: "owner", emailVerified: true, role: "user" },

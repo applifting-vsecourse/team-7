@@ -137,3 +137,21 @@ export function sharedAvatarUrl(
   url.searchParams.set("v", avatarVersion);
   return url.href;
 }
+
+export async function recordVisit({
+  token,
+  action,
+}: {
+  token: string;
+  action: "opened" | "clicked";
+}) {
+  return z.literal(true).parse(
+    await api
+      .post(`${sharedPath(token)}/visits/${action}`, {
+        keepalive: true,
+        referrerPolicy: "no-referrer",
+        timeout: 3000,
+      })
+      .json(),
+  );
+}

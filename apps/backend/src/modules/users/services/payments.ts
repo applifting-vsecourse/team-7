@@ -1,5 +1,6 @@
 import type { PaymentMethod, Prisma } from "@/generated/prisma/client";
 import type { paymentPeriod } from "@/modules/users/domain/payment";
+import { analyticsActor } from "@/shared/analytics/analytics-events";
 
 // The caller holds the account lock. Never overwrite a settled period.
 export async function recordPayment(
@@ -15,7 +16,8 @@ export async function recordPayment(
   const settlement = paid
     ? { paidAt: now, sendReceiptAt: now, sendNoticeAt: null }
     : { sendNoticeAt: period.periodStart };
-  await tx.subscriptionPayment.upsert({
+  const { id } = await tx.subscriptionPayment.upsert({
+    select: { id: true },
     where: {
       userId_periodStart: { userId, periodStart: period.periodStart },
       paidAt: null,
@@ -33,4 +35,15 @@ export async function recordPayment(
       ? { ...period, method, cardLast4, language, ...settlement }
       : {},
   });
+  // Same fields as the historical settlement backfill in 20270101120000.
+  if (paid)
+    await tx.revenueEvent.create({
+      data: {
+        paymentId: id,
+        paidAt: now,
+        actorHash: analyticsActor(userId),
+        amountCzk: period.amountCzk,
+        billingPeriod: period.billingPeriod,
+      },
+    });
 }

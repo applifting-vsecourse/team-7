@@ -237,6 +237,16 @@
     clip-path: inset(100% 0 0 0 round var(--radius-md));
   }
 }
+@utility bar-fill-horizontal {
+  transform-origin: left;
+  scale: var(--ratio, 0) 1;
+  transition: scale var(--motion-slow) var(--ease-enter)
+    calc(var(--motion-stagger) * var(--i, 0));
+  @starting-style {
+    scale: 0 1;
+  }
+}
+
 /* The value label above a bar-fill bar (of height --bar-height) rides its
    top edge. */
 @utility bar-label {

@@ -23,6 +23,15 @@ const usageLog = endpoint("admin/reports/usage-log");
 const metrics: AnalyticsData = {
   from: "2026-11-02",
   to: "2026-11-15",
+  revenue: {
+    months: [{ month: "2026-11", amountCzk: 690 }],
+    yearly: 1,
+    monthly: 0,
+    yearlyShare: 1,
+    monthlyShare: 0,
+    reasons: [{ reason: null, count: 1 }],
+    shared: { opened: 17, clicked: 8, registered: 3 },
+  },
   activeUsers: 2,
   weeks: [
     {
@@ -119,6 +128,15 @@ describe("product analytics page", () => {
       "Cannot be calculated",
     );
     expect(metric("Subscription cancellations")).toHaveTextContent("1");
+
+    const revenue = screen.getByRole("region", { name: "Monthly revenue" });
+    expect(revenue).toHaveTextContent("November 2026");
+    expect(revenue).toHaveTextContent("690");
+    expect(revenue).toHaveTextContent("100%");
+    expect(revenue).toHaveTextContent("No reason given");
+    expect(revenue).toHaveTextContent("Page opens17");
+    expect(revenue).toHaveTextContent("Registration clicks8");
+    expect(revenue).toHaveTextContent("Registrations from clicks3");
 
     // Weekly charts; the table below carries the same data for screen readers.
     expect(

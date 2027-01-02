@@ -136,7 +136,7 @@ export function SharedDogView({
           )}
         </>
       )}
-      <SharedFooter />
+      <SharedFooter token={token} preview={data.viewer.isOwner} />
     </>
   );
 }
