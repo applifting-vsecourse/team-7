@@ -308,7 +308,7 @@ describe("shared dog page", () => {
     expect(reads).toBe(1);
   });
 
-  it("opens an exercise's history read-only and leads back to the dog", async () => {
+  it("counts one open from the dog to read-only exercise history and back", async () => {
     const exerciseDetail = {
       id: "e1",
       name: "Recall from 5 m",
@@ -354,13 +354,20 @@ describe("shared dog page", () => {
         },
       ],
     };
+    const opened = vi.fn();
     server.use(
+      http.post(endpoint("shared/tok/visits/opened"), () => {
+        opened();
+        return HttpResponse.json(true);
+      }),
       http.get(endpoint("shared/tok/exercises/e1"), () =>
         HttpResponse.json(detail),
       ),
     );
     state.signedIn = false;
-    const { user } = renderRoute("/s/tok/exercises/e1?lng=en");
+    const { user } = renderRoute("/s/tok?lng=en");
+    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole("link", { name: "Recall from 5 m" }));
     expect(
       await screen.findByRole("heading", { name: "Recall from 5 m", level: 1 }),
     ).toBeInTheDocument();
@@ -380,6 +387,7 @@ describe("shared dog page", () => {
     expect(
       await screen.findByRole("heading", { name: "Mája", level: 1 }),
     ).toBeInTheDocument();
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it("answers a revoked or unknown link with a plain 404", async () => {
