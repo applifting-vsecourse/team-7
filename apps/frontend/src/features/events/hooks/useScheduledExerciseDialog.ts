@@ -38,11 +38,14 @@ export function useScheduledExerciseDialog({
   );
   const [scope, setScope] = useState<EventScope>("single");
   const [videosBusy, setVideosBusy] = useState(false);
-  const actions = useScheduledEventActions(event.id, () => {
-    onSaved?.();
+  const result = useScheduledExerciseResult(event, initialMeasurement);
+  const actions = useScheduledEventActions(event.id, (action) => {
+    // A deleted training may come back with Undo; its draft's base decides then.
+    if (action === "saveResult" || action === "reopen") result.discardDraft();
+    // Moving a training leaves its result, e.g. the clicker's attempts, unsaved.
+    if (action !== "reschedule") onSaved?.();
     onClose();
   });
-  const result = useScheduledExerciseResult(event, initialMeasurement);
   const reschedule = useEventRescheduleForm(event);
   const { schedule, ruleChanged } = reschedule;
   const busy = actions.isPending || videosBusy;
@@ -50,7 +53,7 @@ export function useScheduledExerciseDialog({
   const completed = Boolean(event.completedAt);
   const overdue = isBefore(parseISO(event.startsAt), startOfDay(today));
   const close = () => {
-    result.storeDraft();
+    result.syncClickerReview();
     onClose();
   };
   const saveSchedule = (selectedScope: EventScope) => {

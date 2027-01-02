@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAtom } from "jotai";
@@ -21,6 +21,8 @@ import {
   type EventResultValues,
 } from "@/features/events/schemas/eventResultSchema";
 
+import { useResultDraft } from "./useResultDraft";
+
 export function useScheduledExerciseResult(
   event: ScheduledEvent,
   initialMeasurement?: Measurement,
@@ -28,6 +30,7 @@ export function useScheduledExerciseResult(
   const { t } = useTranslation();
   const { user } = useSession();
   const [activeClicker, setActiveClicker] = useAtom(clickerAtom);
+  const draft = useResultDraft(event);
   const [measurement, setMeasurement] = useState(
     () => initialMeasurement ?? eventMeasurement(event),
   );
@@ -36,12 +39,16 @@ export function useScheduledExerciseResult(
   const clickerBlocked = Boolean(activeClicker && !review);
   const form = useForm<EventResultValues>({
     resolver: zodResolver(eventResultSchema),
-    defaultValues: (initialMeasurement && session?.resultDraft) || {
-      rating: event.rating ?? 0,
-      note: event.note ?? "",
-    },
+    defaultValues: (initialMeasurement && session?.resultDraft) ||
+      draft.values || {
+        rating: event.rating ?? 0,
+        note: event.note ?? "",
+      },
   });
   const rating = useWatch({ control: form.control, name: "rating" });
+  // Esc, back navigation or starting the clicker: whatever unmounts the dialog keeps the draft.
+  const keepDraft = useEffectEvent(() => draft.keep(form.getValues()));
+  useEffect(() => () => keepDraft(), []);
 
   // Stars that change animate one after another, counted from the previous rating.
   const [shownRating, setShownRating] = useState(rating);
@@ -51,7 +58,7 @@ export function useScheduledExerciseResult(
     setShownRating(rating);
   }
 
-  const storeDraft = () => {
+  const syncClickerReview = () => {
     const resultDraft = form.getValues();
     // Closing a review after deleting its attempts discards the clicker session.
     const discardClicker = Boolean(initialMeasurement) && !measurement;
@@ -126,7 +133,8 @@ export function useScheduledExerciseResult(
     measurement,
     activeClicker,
     clickerBlocked,
-    storeDraft,
+    syncClickerReview,
+    discardDraft: draft.discard,
     startClicker,
     removeMeasurement,
   };
