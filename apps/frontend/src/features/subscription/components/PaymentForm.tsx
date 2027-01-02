@@ -73,7 +73,7 @@ export function PaymentForm(props: PaymentFormProps) {
           <CardFields
             control={control}
             pending={pending}
-            onWallet={() => void alternative()}
+            onWallet={(method) => void alternative(method)}
           />
         </Tabs.Panel>
         <Tabs.Panel id="bank" className="pt-4">

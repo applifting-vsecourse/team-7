@@ -5,7 +5,10 @@ import { useTranslation } from "react-i18next";
 
 import { DiscardChangesDialog } from "@/components/DiscardChangesDialog";
 import { Logo } from "@/components/Logo";
-import type { Subscription } from "@/entities/subscription/api/subscriptionQueryOptions";
+import type {
+  PaymentMethod,
+  Subscription,
+} from "@/entities/subscription/api/subscriptionQueryOptions";
 import { useDiscardGuard } from "@/hooks/useDiscardGuard";
 
 import { paymentOrder } from "@/features/subscription/lib/payment";
@@ -19,7 +22,7 @@ type Props = {
   pending: boolean;
   failed: boolean;
   onCancel: () => void;
-  onPay: () => void;
+  onPay: (method: PaymentMethod) => void;
 };
 export function PaymentGateway({
   subscription,

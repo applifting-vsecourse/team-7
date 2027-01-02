@@ -45,6 +45,7 @@ export function PaymentInput({ control, name, label, placeholder }: Props) {
           {...field}
           fullWidth
           className="min-w-0"
+          isReadOnly={name === "email"}
           isDisabled={disabled}
           isInvalid={!!error}
           onChange={(value) => onChange(formatCardInput(name, value))}

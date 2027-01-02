@@ -7,6 +7,7 @@
 export const emailTheme = {
   background: "#f5f5f5",
   foreground: "#18181b",
+  danger: "#ff383c",
   surface: "#ffffff",
   muted: "#71717a",
   accent: "#0485f7",

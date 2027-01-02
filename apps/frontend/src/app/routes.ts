@@ -8,6 +8,7 @@ export const ROUTES = {
   overview: "/overview",
   calendar: "/calendar",
   settings: "/settings",
+  subscription: "/subscription",
   disciplines: "/disciplines",
   discipline: "/disciplines/$disciplineId",
   dog: "/dogs/$dogId",

@@ -8,9 +8,10 @@ export type Benefit = {
   text: string;
 };
 
-/** One plan on the landing pricing: avatars, name, price, terms and benefits. */
+/** A pricing card with the action supplied by its owning route. */
 export function PlanCard({
   isPlus = false,
+  compact = false,
   dogs,
   name,
   badge,
@@ -22,6 +23,7 @@ export function PlanCard({
   action,
 }: {
   isPlus?: boolean;
+  compact?: boolean;
   dogs: string[];
   name: string;
   badge?: string;
@@ -33,12 +35,12 @@ export function PlanCard({
   action?: ReactNode;
 }) {
   return (
-    // Both cards fill the row height so the Plus action lines up on desktop.
     <article
       className={cn(
-        "flex h-full flex-col gap-6 rounded-2xl bg-background p-6 shadow-card",
+        "flex flex-col rounded-2xl bg-background shadow-card",
+        compact ? "gap-4 p-4" : "h-full gap-6 p-6",
         isPlus &&
-          "border border-accent bg-linear-to-br from-accent/2 to-accent/15",
+          "border border-accent bg-linear-to-br from-accent/2 to-accent/16",
       )}
     >
       <div className="flex flex-col gap-2">

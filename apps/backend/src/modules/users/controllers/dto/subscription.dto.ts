@@ -1,5 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsIn, IsOptional, IsString, MaxLength } from "class-validator";
+import { IsEnum, IsIn, IsOptional, IsString, MaxLength } from "class-validator";
+import { PaymentMethod } from "@/generated/prisma/enums";
 import {
   CANCELLATION_DETAIL_MAX,
   cancellationReasons,
@@ -21,6 +22,10 @@ export class SubscriptionActionDto {
   @IsOptional()
   @IsIn(["yearly", "monthly"])
   billingPeriod?: "yearly" | "monthly";
+  @ApiProperty({ required: false, enum: PaymentMethod })
+  @IsOptional()
+  @IsEnum(PaymentMethod)
+  method?: PaymentMethod;
   @ApiProperty({
     required: false,
     enum: cancellationReasons,
@@ -59,6 +64,8 @@ export class SubscriptionDto {
   trialUsed!: boolean;
   @ApiProperty({ nullable: true, type: String })
   retryAt!: Date | null;
+  @ApiProperty({ nullable: true, type: String })
+  graceEndsAt!: Date | null;
   @ApiProperty()
   cardLast4!: string;
   @ApiProperty()
@@ -103,4 +110,21 @@ export class DogChoiceDto {
   avatarVersion!: string | null;
   @ApiProperty()
   unfinishedGoals!: number;
+}
+
+export class PaymentDto {
+  @ApiProperty()
+  id!: number;
+  @ApiProperty({ format: "date" })
+  date!: string;
+  @ApiProperty({ format: "date" })
+  from!: string;
+  @ApiProperty({ format: "date" })
+  through!: string;
+  @ApiProperty({ enum: ["monthly", "yearly"] })
+  billingPeriod!: "monthly" | "yearly";
+  @ApiProperty()
+  amountCzk!: number;
+  @ApiProperty()
+  paid!: boolean;
 }

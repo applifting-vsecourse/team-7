@@ -8,6 +8,7 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
+import type { PaymentMethod } from "@/entities/subscription/api/subscriptionQueryOptions";
 import { useReportDirty } from "@/hooks/useDiscardGuard";
 
 import { useSession } from "@/features/auth/hooks/useSession";
@@ -21,7 +22,7 @@ export type PaymentFormProps = {
   order: PaymentOrder;
   pending: boolean;
   failed: boolean;
-  onPay: () => void;
+  onPay: (method: PaymentMethod) => void;
   setIsDirty: (dirty: boolean) => void;
 };
 export function usePaymentForm({
@@ -33,7 +34,7 @@ export function usePaymentForm({
 }: PaymentFormProps) {
   const { user } = useSession();
   const [card, setCard] = useState(true);
-  const [result, setResult] = useState<"approve" | "decline" | null>(null);
+  const [result, setResult] = useState<PaymentMethod | "decline" | null>(null);
   const [declined, setDeclined] = useState(false);
   const alert = useRef<HTMLDivElement>(null);
   const form = useForm({
@@ -54,7 +55,7 @@ export function usePaymentForm({
     setResult(null);
     if (Date.now() >= order.expires || pending) return;
     if (result === "decline") setDeclined(true);
-    else onPay();
+    else if (result) onPay(result);
   });
   useEffect(() => {
     if (!result) return;
@@ -64,10 +65,10 @@ export function usePaymentForm({
   useEffect(() => {
     if (!result && (declined || failed)) alert.current?.focus();
   }, [declined, failed, result]);
-  const alternative = async () => {
+  const alternative = async (method: Exclude<PaymentMethod, "card">) => {
     if (await form.trigger(["email", "consent"], { shouldFocus: true })) {
       setDeclined(false);
-      setResult("approve");
+      setResult(method);
     }
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -76,9 +77,9 @@ export function usePaymentForm({
     setDeclined(false);
     if (card) {
       void form.handleSubmit((data) =>
-        setResult(data.number === declinedCard ? "decline" : "approve"),
+        setResult(data.number === declinedCard ? "decline" : "card"),
       )(event);
-    } else void alternative();
+    } else void alternative("bank");
   };
   return {
     control,
